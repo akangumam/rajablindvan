@@ -158,7 +158,7 @@ class DashboardController extends Controller
                 }
             }
         }
-        usort($stnkMonitoring, fn($a, $b) => $a['sort_key'] - $b['sort_key']);
+        usort($stnkMonitoring, fn($a, $b) => $a['sort_key'] <=> $b['sort_key']);
         return array_map(function($item) { unset($item['sort_key']); return $item; }, $stnkMonitoring);
     }
     
@@ -185,7 +185,7 @@ class DashboardController extends Controller
                 }
             }
         }
-        usort($kirMonitoring, fn($a, $b) => $a['sort_key'] - $b['sort_key']);
+        usort($kirMonitoring, fn($a, $b) => $a['sort_key'] <=> $b['sort_key']);
         return array_map(function($item) { unset($item['sort_key']); return $item; }, $kirMonitoring);
     }
     
@@ -212,7 +212,7 @@ class DashboardController extends Controller
                 }
             }
         }
-        usort($gpsMonitoring, fn($a, $b) => $a['sort_key'] - $b['sort_key']);
+        usort($gpsMonitoring, fn($a, $b) => $a['sort_key'] <=> $b['sort_key']);
         return array_map(function($item) { unset($item['sort_key']); return $item; }, $gpsMonitoring);
     }
 
@@ -241,9 +241,12 @@ class DashboardController extends Controller
             ->get(['vehicle_id', 'service_date', 'maintenance_date'])
             ->groupBy('vehicle_id')
             ->map(function ($rows) use ($today) {
-                return $rows->map(function ($r) {
+                return $rows->map(function (Maintenance $r) {
                     $d = $r->service_date ?? $r->maintenance_date;
-                    return $d ? Carbon::parse($d)->startOfDay() : null;
+                    if (!$d) return null;
+                    return $d instanceof \Carbon\CarbonInterface
+                        ? $d->copy()->startOfDay()
+                        : Carbon::parse((string) $d)->startOfDay();
                 })->filter(fn($d) => $d && $d->lte($today))->max();
             });
 
@@ -258,8 +261,12 @@ class DashboardController extends Controller
             ->get(['vehicle_id', 'date'])
             ->groupBy('vehicle_id')
             ->map(function ($rows) {
-                return $rows->map(fn($r) => $r->date ? Carbon::parse($r->date)->startOfDay() : null)
-                    ->filter()->max();
+                return $rows->map(function (HistoryRecord $r) {
+                    if (!$r->date) return null;
+                    return $r->date instanceof \Carbon\CarbonInterface
+                        ? $r->date->copy()->startOfDay()
+                        : Carbon::parse((string) $r->date)->startOfDay();
+                })->filter()->max();
             });
 
         $oilMonitoring = [];
