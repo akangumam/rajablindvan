@@ -317,6 +317,75 @@
     </div>
 </div>
 
+{{-- ===== 3B. MONITORING GANTI OLI ===== --}}
+<div class="section-label mb-3">
+    <i class="fas fa-oil-can me-2"></i>
+    Monitoring Ganti Oli
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="monitoring-card">
+            <div class="card-header-custom">
+                <div class="card-title-custom">
+                    <div class="card-icon icon-orange">
+                        <i class="fas fa-oil-can"></i>
+                    </div>
+                    <span>Kendaraan Perlu / Mendekati Jadwal Ganti Oli (Siklus 30 Hari)</span>
+                </div>
+                <span class="badge-count {{ count($oilChangeMonitoring) > 0 ? 'bg-danger' : 'bg-success' }} text-white">
+                    {{ count($oilChangeMonitoring) > 0 ? count($oilChangeMonitoring) . ' item' : '✓ Aman' }}
+                </span>
+            </div>
+            <div class="vehicle-list">
+                @forelse($oilChangeMonitoring as $item)
+                <div class="vehicle-item flex-column align-items-start p-3">
+                    <div class="d-flex justify-content-between align-items-start w-100 mb-2 gap-2">
+                        <div class="vehicle-name mb-0" style="white-space: normal; word-break: break-word; line-height: 1.3;">
+                            {{ $item['vehicle_name'] }}
+                            <small class="text-muted">({{ $item['license_plate'] }})</small>
+                        </div>
+                        <span class="status-badge status-{{ $item['status'] }} shrink-0 mt-1">
+                            {{ $item['status'] == 'yellow' ? 'PERINGATAN' : 'MENDESAK' }}
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-end w-100 flex-wrap gap-2">
+                        <div class="countdown-info flex-wrap">
+                            <i class="fas fa-clock"></i>
+                            <span>
+                                @if($item['status'] == 'red')
+                                    <strong class="text-danger">Lewat {{ $item['days_overdue'] }} hari</strong>
+                                    <small class="text-muted">({{ $item['days_since_oil'] }} hari sejak {{ $item['has_history'] ? 'ganti oli terakhir' : 'kendaraan terdaftar' }})</small>
+                                @else
+                                    <strong class="text-warning">{{ $item['days_remaining'] }} hari tersisa</strong>
+                                    <small class="text-muted">({{ $item['days_since_oil'] }} hari berjalan, batas 30 hari)</small>
+                                @endif
+                            </span>
+                            <span class="text-muted mx-1">•</span>
+                            <span>Terakhir: <strong>{{ $item['last_oil_date'] }}</strong></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 shrink-0">
+                            <a href="{{ route('maintenances.create-for-vehicle', ['vehicle' => $item['id']]) }}" class="action-link text-success">
+                                <i class="fas fa-plus-circle me-1"></i>Catat Ganti Oli
+                            </a>
+                            <a href="{{ route('vehicles.show', ['vehicle' => $item['id']]) }}" class="action-link">
+                                Detail <i class="fas fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                @empty
+                <div class="empty-state">
+                    <div class="empty-icon"><i class="fas fa-check-circle text-success"></i></div>
+                    <p class="mb-1">Semua kendaraan masih dalam jadwal ganti oli aman</p>
+                    <small class="text-muted">Tidak ada kendaraan yang melewati atau mendekati batas 30 hari ganti oli</small>
+                </div>
+                @endforelse
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- ===== 4. STATUS ARMADA PER LOKASI (Hanya Super Admin) ===== --}}
 @if(!empty($locationStats))
 <div class="section-label mb-3">

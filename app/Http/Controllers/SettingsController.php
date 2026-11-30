@@ -535,6 +535,7 @@ class SettingsController extends Controller
      */
     public function serviceTypes()
     {
+        ServiceType::ensureSystemDefaults();
         $serviceTypes = ServiceType::orderBy('name')->get();
         return view('settings.service-types', compact('serviceTypes'));
     }
@@ -596,8 +597,10 @@ class SettingsController extends Controller
                 'price.min' => 'Harga tidak boleh negatif',
             ]);
 
-            // Update fields explicitly
-            $serviceType->name = $validated['name'];
+            // Update fields explicitly (keep system default name locked)
+            if (!$serviceType->is_system) {
+                $serviceType->name = $validated['name'];
+            }
             $serviceType->description = $validated['description'] ?? null;
             $serviceType->price = $validated['price'] ?? null;
             $serviceType->save();
@@ -623,6 +626,14 @@ class SettingsController extends Controller
     public function destroyServiceType($id)
     {
         $serviceType = ServiceType::findOrFail($id);
+
+        if ($serviceType->is_system) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Jenis service default system tidak dapat dihapus.'
+            ], 403);
+        }
+
         $serviceType->delete();
 
         return response()->json([

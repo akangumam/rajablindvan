@@ -10,6 +10,7 @@ use App\Models\Maintenance;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Location;
+use App\Models\HistoryRecord;
 use App\Http\Middleware\LocationFilter;
 use Carbon\Carbon;
 
@@ -33,6 +34,7 @@ class DashboardController extends Controller
         $stnkMonitoring = $this->getStnkMonitoring($vehicles);
         $kirMonitoring = $this->getKirMonitoring($vehicles);
         $gpsMonitoring = $this->getGpsMonitoring($vehicles);
+        $oilChangeMonitoring = $this->getOilChangeMonitoring($vehicles);
         
         $fleetStats = $this->getFleetStats($locationId);
         
@@ -49,6 +51,7 @@ class DashboardController extends Controller
             'stnkMonitoring' => $stnkMonitoring,
             'kirMonitoring' => $kirMonitoring,
             'gpsMonitoring' => $gpsMonitoring,
+            'oilChangeMonitoring' => $oilChangeMonitoring,
             'locationStats' => $locationStats,
             'locations' => $locations,
             'selectedLocation' => $selectedLocation,
@@ -211,6 +214,114 @@ class DashboardController extends Controller
         }
         usort($gpsMonitoring, fn($a, $b) => $a['sort_key'] - $b['sort_key']);
         return array_map(function($item) { unset($item['sort_key']); return $item; }, $gpsMonitoring);
+    }
+
+    /**
+     * Monitoring Ganti Oli (siklus 30 hari dari ganti oli terakhir).
+     * - Lewat 30 hari (> 30 hari) => Mendesak (red)
+     * - Mendekati / kurang dari 30 hari (23 - 30 hari / H-7) => Peringatan (yellow)
+     */
+    private function getOilChangeMonitoring($vehicles): array
+    {
+        if ($vehicles->isEmpty()) {
+            return [];
+        }
+
+        $vehicleIds = $vehicles->pluck('id');
+        $today      = Carbon::today();
+
+        $maintenanceDates = Maintenance::whereIn('vehicle_id', $vehicleIds)
+            ->where(function ($q) {
+                $q->whereRaw('LOWER(service_type) LIKE ?', ['%ganti oli%'])
+                  ->orWhereRaw('LOWER(service_type) LIKE ?', ['%oil change%'])
+                  ->orWhereRaw('LOWER(service_type) LIKE ?', ['%oli mesin%'])
+                  ->orWhereRaw('LOWER(type) LIKE ?', ['%ganti oli%'])
+                  ->orWhereRaw('LOWER(type) LIKE ?', ['%oil%']);
+            })
+            ->get(['vehicle_id', 'service_date', 'maintenance_date'])
+            ->groupBy('vehicle_id')
+            ->map(function ($rows) use ($today) {
+                return $rows->map(function ($r) {
+                    $d = $r->service_date ?? $r->maintenance_date;
+                    return $d ? Carbon::parse($d)->startOfDay() : null;
+                })->filter(fn($d) => $d && $d->lte($today))->max();
+            });
+
+        $historyDates = HistoryRecord::whereIn('vehicle_id', $vehicleIds)
+            ->where(function ($q) {
+                $q->where('type', 'oil_change')
+                  ->orWhereRaw('LOWER(title) LIKE ?', ['%ganti oli%'])
+                  ->orWhereRaw('LOWER(extra_data) LIKE ?', ['%ganti oli%'])
+                  ->orWhereRaw('LOWER(extra_data) LIKE ?', ['%oil change%']);
+            })
+            ->where('date', '<=', $today->toDateString())
+            ->get(['vehicle_id', 'date'])
+            ->groupBy('vehicle_id')
+            ->map(function ($rows) {
+                return $rows->map(fn($r) => $r->date ? Carbon::parse($r->date)->startOfDay() : null)
+                    ->filter()->max();
+            });
+
+        $oilMonitoring = [];
+
+        foreach ($vehicles as $vehicle) {
+            $mDate = $maintenanceDates[$vehicle->id] ?? null;
+            $hDate = $historyDates[$vehicle->id] ?? null;
+
+            $lastOilDate = ($mDate && $hDate)
+                ? ($mDate->gt($hDate) ? $mDate : $hDate)
+                : ($mDate ?? $hDate);
+
+            if ($lastOilDate) {
+                $daysSinceOil = (int) $lastOilDate->diffInDays($today);
+                $daysUntilDue = 30 - $daysSinceOil;
+                $lastDateStr  = $lastOilDate->format('d M Y');
+                $hasHistory   = true;
+            } else {
+                $createdDate  = $vehicle->created_at ? Carbon::parse($vehicle->created_at)->startOfDay() : $today;
+                $daysSinceOil = (int) $createdDate->diffInDays($today);
+                $daysUntilDue = 30 - $daysSinceOil;
+                $lastDateStr  = 'Belum pernah';
+                $hasHistory   = false;
+            }
+
+            if ($daysSinceOil > 30) {
+                $oilMonitoring[] = [
+                    'id'             => $vehicle->id,
+                    'vehicle_name'   => $vehicle->name,
+                    'license_plate'  => $vehicle->license_plate,
+                    'location'       => $vehicle->location ? $vehicle->location->name : '-',
+                    'status'         => 'red',
+                    'days_since_oil' => $daysSinceOil,
+                    'days_overdue'   => $daysSinceOil - 30,
+                    'days_remaining' => 0,
+                    'last_oil_date'  => $lastDateStr,
+                    'has_history'    => $hasHistory,
+                    'sort_key'       => $daysUntilDue,
+                ];
+            } elseif ($daysUntilDue <= 7) {
+                $oilMonitoring[] = [
+                    'id'             => $vehicle->id,
+                    'vehicle_name'   => $vehicle->name,
+                    'license_plate'  => $vehicle->license_plate,
+                    'location'       => $vehicle->location ? $vehicle->location->name : '-',
+                    'status'         => 'yellow',
+                    'days_since_oil' => $daysSinceOil,
+                    'days_overdue'   => 0,
+                    'days_remaining' => max(0, $daysUntilDue),
+                    'last_oil_date'  => $lastDateStr,
+                    'has_history'    => $hasHistory,
+                    'sort_key'       => $daysUntilDue,
+                ];
+            }
+        }
+
+        usort($oilMonitoring, fn($a, $b) => $a['sort_key'] <=> $b['sort_key']);
+
+        return array_map(function ($item) {
+            unset($item['sort_key']);
+            return $item;
+        }, $oilMonitoring);
     }
     
     private function getFleetStats($locationId)

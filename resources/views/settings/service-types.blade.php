@@ -517,12 +517,19 @@
                                 </div>
                             </div>
                             <div class="service-actions">
-                                <button class="btn-edit" onclick="openEditModal({{ $serviceType->id }}, '{{ $serviceType->name }}', '{{ $serviceType->description }}', '{{ $serviceType->price }}')">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn-delete" onclick="confirmDelete({{ $serviceType->id }}, '{{ $serviceType->name }}')">
-                                    <i class="fas fa-trash"></i>
-                                </button>
+                                @if($serviceType->is_system)
+                                    <span class="badge bg-secondary me-2" style="font-size: 11px; padding: 6px 10px; border-radius: 4px;">DEFAULT SYSTEM</span>
+                                    <button class="btn-edit" onclick="openEditModal({{ $serviceType->id }}, @js($serviceType->name), @js($serviceType->description ?? ''), '{{ $serviceType->price }}', true)" title="Edit Harga Referensi">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                @else
+                                    <button class="btn-edit" onclick="openEditModal({{ $serviceType->id }}, @js($serviceType->name), @js($serviceType->description ?? ''), '{{ $serviceType->price }}', false)">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn-delete" onclick="confirmDelete({{ $serviceType->id }}, @js($serviceType->name))">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                @endif
                             </div>
                         </div>
                         @endforeach
@@ -573,17 +580,23 @@ function openAddModal() {
     isEditMode = false;
     document.getElementById('modalTitle').textContent = 'TAMBAH BARU SERVICE';
     document.getElementById('serviceId').value = '';
-    document.getElementById('serviceName').value = '';
+    const nameInput = document.getElementById('serviceName');
+    nameInput.value = '';
+    nameInput.readOnly = false;
+    nameInput.style.backgroundColor = '';
     document.getElementById('servicePrice').value = '';
     document.getElementById('serviceDescription').value = '';
     document.getElementById('serviceModal').classList.add('show');
 }
 
-function openEditModal(id, name, description, price) {
+function openEditModal(id, name, description, price, isSystem = false) {
     isEditMode = true;
-    document.getElementById('modalTitle').textContent = 'Edit Jenis Service';
+    document.getElementById('modalTitle').textContent = isSystem ? 'Edit Referensi Service (Default System)' : 'Edit Jenis Service';
     document.getElementById('serviceId').value = id;
-    document.getElementById('serviceName').value = name;
+    const nameInput = document.getElementById('serviceName');
+    nameInput.value = name;
+    nameInput.readOnly = !!isSystem;
+    nameInput.style.backgroundColor = isSystem ? '#e9ecef' : '';
     const priceInput = document.getElementById('servicePrice');
     if (price) {
         priceInput.value = formatNumberWithDots(price);

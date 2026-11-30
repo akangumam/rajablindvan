@@ -59,6 +59,7 @@ class MaintenanceController extends Controller
         $users = \App\Models\User::orderBy('name')->get();
 
         // Get reference data for dropdowns
+        \App\Models\ServiceType::ensureSystemDefaults();
         $serviceTypes = \App\Models\ServiceType::active()->orderBy('name')->get();
         $paymentMethods = \App\Models\PaymentMethod::active()->orderBy('name')->get();
 
@@ -97,6 +98,7 @@ class MaintenanceController extends Controller
         $users = \App\Models\User::whereIn('user_type', ['manager', 'super_admin', 'sopir'])->orderBy('name')->get();
 
         // Get service types
+        \App\Models\ServiceType::ensureSystemDefaults();
         $serviceTypes = \App\Models\ServiceType::where('is_active', true)->orderBy('name')->get();
 
         // Get payment methods
