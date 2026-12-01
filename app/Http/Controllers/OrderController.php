@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderPhoto;
 use App\Models\Vehicle;
 use App\Models\Customer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
@@ -14,7 +17,8 @@ class OrderController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Order::with(['vehicle', 'customer']);
+        OrderPhoto::ensureTableExists();
+        $query = Order::with(['vehicle', 'customer', 'photos']);
         
         $status = strtolower($request->get('status', 'active'));
         if ($status !== 'all') {
@@ -85,15 +89,30 @@ class OrderController extends Controller
      */
     public function store(Request $request)
     {
+        OrderPhoto::ensureTableExists();
+
         $validated = $request->validate([
-            'vehicle_id' => 'required|exists:vehicles,id',
-            'customer_id' => 'required|exists:customers,id',
-            'rental_type' => 'required|in:Sewa Harian,Sewa Bulanan',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
+            'vehicle_id'       => 'required|exists:vehicles,id',
+            'customer_id'      => 'required|exists:customers,id',
+            'rental_type'      => 'required|in:Sewa Harian,Sewa Bulanan',
+            'start_date'       => 'required|date',
+            'end_date'         => 'required|date|after_or_equal:start_date',
+            'handover_photos'  => 'nullable|array',
+            'handover_photos.*'=> 'image|mimes:jpg,jpeg,png,webp|max:5120',
+            'photo_captions'   => 'nullable|array',
+            'photo_captions.*' => 'nullable|string|max:255',
         ]);
 
-        Order::create(array_merge($validated, ['status' => Order::STATUS_ACTIVE]));
+        $order = Order::create([
+            'vehicle_id'  => $validated['vehicle_id'],
+            'customer_id' => $validated['customer_id'],
+            'rental_type' => $validated['rental_type'],
+            'start_date'  => $validated['start_date'],
+            'end_date'    => $validated['end_date'],
+            'status'      => Order::STATUS_ACTIVE,
+        ]);
+
+        $this->saveUploadedPhotos($request, $order);
 
         return redirect()->route('orders.index')->with('success', 'Order created successfully.');
     }
@@ -101,9 +120,11 @@ class OrderController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Order $order)
     {
-        //
+        OrderPhoto::ensureTableExists();
+        $order->load(['vehicle', 'customer', 'photos.uploader']);
+        return view('orders.show', compact('order'));
     }
 
     /**
@@ -111,6 +132,8 @@ class OrderController extends Controller
      */
     public function edit(Order $order)
     {
+        OrderPhoto::ensureTableExists();
+        $order->load(['vehicle', 'customer', 'photos']);
         $vehicles = Vehicle::where('is_active', true)->orderBy('name')->get();
         $customers = Customer::orderBy('name')->get();
         return view('orders.edit', compact('order', 'vehicles', 'customers'));
@@ -121,18 +144,111 @@ class OrderController extends Controller
      */
     public function update(Request $request, Order $order)
     {
+        OrderPhoto::ensureTableExists();
+
         $validated = $request->validate([
-            'vehicle_id' => 'required|exists:vehicles,id',
-            'customer_id' => 'required|exists:customers,id',
-            'rental_type' => 'required|in:Sewa Harian,Sewa Bulanan',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'status' => 'required|in:active,completed,cancelled',
+            'vehicle_id'         => 'required|exists:vehicles,id',
+            'customer_id'        => 'required|exists:customers,id',
+            'rental_type'        => 'required|in:Sewa Harian,Sewa Bulanan',
+            'start_date'         => 'required|date',
+            'end_date'           => 'required|date|after_or_equal:start_date',
+            'status'             => 'required|in:active,completed,cancelled',
+            'handover_photos'    => 'nullable|array',
+            'handover_photos.*'  => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+            'photo_captions'     => 'nullable|array',
+            'photo_captions.*'   => 'nullable|string|max:255',
+            'existing_captions'  => 'nullable|array',
+            'delete_photo_ids'   => 'nullable|array',
+            'delete_photo_ids.*' => 'integer',
         ]);
 
-        $order->update($validated);
+        $order->update([
+            'vehicle_id'  => $validated['vehicle_id'],
+            'customer_id' => $validated['customer_id'],
+            'rental_type' => $validated['rental_type'],
+            'start_date'  => $validated['start_date'],
+            'end_date'    => $validated['end_date'],
+            'status'      => $validated['status'],
+        ]);
+
+        // Delete checked existing photos
+        if (!empty($validated['delete_photo_ids'])) {
+            $photosToDelete = $order->photos()->whereIn('id', $validated['delete_photo_ids'])->get();
+            foreach ($photosToDelete as $photo) {
+                if ($photo->file_path && Storage::disk('public')->exists($photo->file_path)) {
+                    Storage::disk('public')->delete($photo->file_path);
+                }
+                $photo->delete();
+            }
+        }
+
+        // Update captions on remaining photos
+        if (!empty($validated['existing_captions'])) {
+            foreach ($validated['existing_captions'] as $photoId => $caption) {
+                $order->photos()->where('id', (int) $photoId)->update([
+                    'caption' => $caption !== null ? trim((string) $caption) : null,
+                ]);
+            }
+        }
+
+        // Upload new handover photos
+        $this->saveUploadedPhotos($request, $order);
 
         return redirect()->route('orders.index')->with('success', 'Order updated successfully.');
+    }
+
+    /**
+     * Save uploaded handover photos for an order.
+     */
+    private function saveUploadedPhotos(Request $request, Order $order): void
+    {
+        if (!$request->hasFile('handover_photos')) {
+            return;
+        }
+
+        $files    = $request->file('handover_photos');
+        $captions = $request->input('photo_captions', []);
+
+        foreach ($files as $idx => $file) {
+            if (!$file || !$file->isValid()) {
+                continue;
+            }
+
+            $originalName = $file->getClientOriginalName();
+            $extension    = $file->getClientOriginalExtension() ?: 'jpg';
+            $storedName   = Str::uuid() . '.' . $extension;
+            $path         = $file->storeAs('order-handovers', $storedName, 'public');
+
+            OrderPhoto::create([
+                'order_id'      => $order->id,
+                'file_path'     => $path,
+                'original_name' => $originalName,
+                'caption'       => isset($captions[$idx]) ? trim((string) $captions[$idx]) : null,
+                'uploaded_by'   => auth()->id(),
+            ]);
+        }
+    }
+
+    /**
+     * Delete a single handover photo via AJAX or form.
+     */
+    public function destroyPhoto(Request $request, Order $order, OrderPhoto $photo)
+    {
+        if ($photo->order_id !== $order->id) {
+            abort(404);
+        }
+
+        if ($photo->file_path && Storage::disk('public')->exists($photo->file_path)) {
+            Storage::disk('public')->delete($photo->file_path);
+        }
+
+        $photo->delete();
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Foto berhasil dihapus.']);
+        }
+
+        return back()->with('success', 'Foto serah terima berhasil dihapus.');
     }
 
     /**
@@ -157,7 +273,14 @@ class OrderController extends Controller
         if (!auth()->user()->canDeleteRecords()) {
             abort(403, 'Unauthorized action. Only Administrator and Sales can delete orders.');
         }
-        
+
+        OrderPhoto::ensureTableExists();
+        foreach ($order->photos as $photo) {
+            if ($photo->file_path && Storage::disk('public')->exists($photo->file_path)) {
+                Storage::disk('public')->delete($photo->file_path);
+            }
+        }
+
         $order->delete();
         return redirect()->route('orders.index')->with('success', 'Order deleted successfully.');
     }

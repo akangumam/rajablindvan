@@ -62,12 +62,27 @@ class CustomerController extends Controller
                 'is_active' => true,
             ];
             
-            Customer::create($customerData);
-            
+            $customer = Customer::create($customerData);
+
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Customer berhasil ditambahkan!',
+                    'data'    => $customer,
+                ]);
+            }
+
             return redirect()->route('customers.index')
                 ->with('success', 'Customer berhasil ditambahkan!');
-                
+
         } catch (\Exception $e) {
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal menyimpan data: ' . $e->getMessage(),
+                ], 500);
+            }
+
             return redirect()->back()
                 ->withErrors(['error' => 'Gagal menyimpan data: ' . $e->getMessage()])
                 ->withInput();

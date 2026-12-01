@@ -16,7 +16,7 @@
             <h5 class="mb-0">Order Information</h5>
         </div>
         <div class="card-body">
-            <form action="{{ route('orders.store') }}" method="POST">
+            <form action="{{ route('orders.store') }}" method="POST" enctype="multipart/form-data">
                 @csrf
 
                 <div class="row">
@@ -50,24 +50,23 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label for="customer_id" class="form-label">4. Customer <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <select class="form-select @error('customer_id') is-invalid @enderror" id="customer_id" name="customer_id" required>
-                                <option value="">Select Customer</option>
-                                @foreach($customers as $customer)
-                                <option value="{{ $customer->id }}" {{ old('customer_id') == $customer->id ? 'selected' : '' }}>
-                                    {{ $customer->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                            <a href="{{ route('customers.create') }}" class="btn btn-outline-primary" title="Add New Customer">
-                                <i class="bi bi-person-plus"></i> ADD Customer
-                            </a>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label for="customer_id" class="form-label mb-0">4. Customer <span class="text-danger">*</span></label>
+                            <button type="button" class="btn-quick-add-customer" data-bs-toggle="modal" data-bs-target="#quickAddCustomerModal">
+                                <i class="fas fa-plus-circle"></i> Tambah Customer
+                            </button>
                         </div>
+                        <select class="form-select @error('customer_id') is-invalid @enderror" id="customer_id" name="customer_id" required>
+                            <option value="">Select Customer</option>
+                            @foreach($customers as $customer)
+                            <option value="{{ $customer->id }}" {{ old('customer_id') == $customer->id ? 'selected' : '' }}>
+                                {{ $customer->name }}
+                            </option>
+                            @endforeach
+                        </select>
                         @error('customer_id')
                         <div class="invalid-feedback d-block">{{ $message }}</div>
                         @enderror
-                        <small class="text-muted">Click "ADD Customer" to create new customer</small>
                     </div>
                 </div>
 
@@ -103,32 +102,26 @@
                     </div>
                 </div>
 
-                <div class="mt-4">
-                    <button type="submit" class="btn btn-success">
-                        <i class="bi bi-check-circle"></i> 7. Save
+                @include('orders.partials._handover_photos_field')
+
+                <div class="mt-4 pt-3 border-top d-flex gap-2">
+                    <button type="submit" class="btn btn-success px-4">
+                        <i class="bi bi-check-circle me-1"></i> Save Order
                     </button>
-                    <a href="{{ route('orders.index') }}" class="btn btn-secondary">
-                        <i class="bi bi-x-circle"></i> Cancel
+                    <a href="{{ route('orders.index') }}" class="btn btn-secondary px-4">
+                        <i class="bi bi-x-circle me-1"></i> Cancel
                     </a>
                 </div>
             </form>
         </div>
     </div>
-
-    <!-- Information Box -->
-    <div class="alert alert-info mt-3">
-        <h6 class="alert-heading"><i class="bi bi-info-circle"></i> Information:</h6>
-        <ul class="mb-0">
-            <li>Menampilkan seluruh kendaraan dengan status <strong>Active</strong> baik yang sudah tersewa atau belum tersewa</li>
-            <li>License Plate dan Year akan otomatis terisi setelah memilih kendaraan</li>
-            <li>Untuk menambah customer baru, klik tombol <strong>ADD Customer</strong></li>
-        </ul>
-    </div>
 </div>
+
+@include('orders.partials._quick_add_customer_modal')
 
 <style>
 .page-header {
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
 }
 
 .page-title {
@@ -177,7 +170,6 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 $(document).ready(function() {
-    // Initialize Select2
     $('#vehicle_id').select2({
         theme: 'bootstrap-5',
         placeholder: "Select Vehicle",
@@ -189,15 +181,13 @@ $(document).ready(function() {
         theme: 'bootstrap-5',
         placeholder: "Select Customer",
         allowClear: true,
-        width: '100%' // Fix for input group
+        width: '100%'
     });
 
-    // Vehicle data from backend
     const vehicles = @json($vehicles);
 
-    // Handle change event using jQuery for Select2 compatibility
-    $('#vehicle_id').on('change', function() {
-        const selectedId = $(this).val();
+    function syncVehicleInfo() {
+        const selectedId = $('#vehicle_id').val();
         const vehicle = vehicles.find(v => v.id == selectedId);
 
         if (vehicle) {
@@ -207,7 +197,10 @@ $(document).ready(function() {
             $('#license_plate_display').val('');
             $('#year_display').val('');
         }
-    });
+    }
+
+    $('#vehicle_id').on('change', syncVehicleInfo);
+    syncVehicleInfo();
 });
 </script>
 @endpush

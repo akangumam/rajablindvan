@@ -32,6 +32,11 @@ class Order extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    public function photos()
+    {
+        return $this->hasMany(OrderPhoto::class)->orderBy('id');
+    }
+
     public const STATUS_ACTIVE = 'active';
     public const STATUS_INACTIVE = 'inactive';
     public const STATUS_COMPLETED = 'completed';

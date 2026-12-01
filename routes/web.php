@@ -133,6 +133,8 @@ Route::resource('reminders', \App\Http\Controllers\ReminderController::class);
 // Orders - All roles can view and create
 Route::post('orders/{order}/complete', [\App\Http\Controllers\OrderController::class, 'complete'])
     ->name('orders.complete');
+Route::delete('orders/{order}/photos/{photo}', [\App\Http\Controllers\OrderController::class, 'destroyPhoto'])
+    ->name('orders.photos.destroy');
 Route::resource('orders', \App\Http\Controllers\OrderController::class);
 
 // Rentals - All roles can view and create

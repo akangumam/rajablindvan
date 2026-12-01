@@ -8,7 +8,7 @@
         <h1 class="page-title">
             <i class="bi bi-pencil"></i> Edit Order
         </h1>
-        <p class="page-subtitle">Update order information</p>
+        <p class="page-subtitle">Update order information &amp; handover photos</p>
     </div>
 
     <div class="card">
@@ -16,7 +16,7 @@
             <h5 class="mb-0">Order Information</h5>
         </div>
         <div class="card-body">
-            <form action="{{ route('orders.update', $order->id) }}" method="POST">
+            <form action="{{ route('orders.update', $order->id) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
 
@@ -27,7 +27,7 @@
                             <option value="">Select Vehicle</option>
                             @foreach($vehicles as $vehicle)
                             <option value="{{ $vehicle->id }}" {{ (old('vehicle_id', $order->vehicle_id) == $vehicle->id) ? 'selected' : '' }}>
-                                {{ $vehicle->name }}
+                                {{ $vehicle->name }} - {{ $vehicle->license_plate }}
                             </option>
                             @endforeach
                         </select>
@@ -49,20 +49,20 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label for="customer_id" class="form-label">4. Customer <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                            <select class="form-select @error('customer_id') is-invalid @enderror" id="customer_id" name="customer_id" required>
-                                <option value="">Select Customer</option>
-                                @foreach($customers as $customer)
-                                <option value="{{ $customer->id }}" {{ (old('customer_id', $order->customer_id) == $customer->id) ? 'selected' : '' }}>
-                                    {{ $customer->name }}
-                                </option>
-                                @endforeach
-                            </select>
-                            <a href="{{ route('customers.index') }}" class="btn btn-outline-secondary" title="Manage Customer">
-                                <i class="bi bi-person-gear"></i> Manage
-                            </a>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label for="customer_id" class="form-label mb-0">4. Customer <span class="text-danger">*</span></label>
+                            <button type="button" class="btn-quick-add-customer" data-bs-toggle="modal" data-bs-target="#quickAddCustomerModal">
+                                <i class="fas fa-plus-circle"></i> Tambah Customer
+                            </button>
                         </div>
+                        <select class="form-select @error('customer_id') is-invalid @enderror" id="customer_id" name="customer_id" required>
+                            <option value="">Select Customer</option>
+                            @foreach($customers as $customer)
+                            <option value="{{ $customer->id }}" {{ (old('customer_id', $order->customer_id) == $customer->id) ? 'selected' : '' }}>
+                                {{ $customer->name }}
+                            </option>
+                            @endforeach
+                        </select>
                         @error('customer_id')
                         <div class="invalid-feedback d-block">{{ $message }}</div>
                         @enderror
@@ -85,9 +85,9 @@
                     <div class="col-md-6 mb-3">
                         <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
                         <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" required>
-                            <option value="active" {{ old('status', $order->status) == 'active' ? 'selected' : '' }}>Active</option>
-                            <option value="completed" {{ old('status', $order->status) == 'completed' ? 'selected' : '' }}>Completed</option>
-                            <option value="cancelled" {{ old('status', $order->status) == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                            <option value="active" {{ old('status', strtolower($order->status)) == 'active' ? 'selected' : '' }}>Active</option>
+                            <option value="completed" {{ old('status', strtolower($order->status)) == 'completed' ? 'selected' : '' }}>Completed</option>
+                            <option value="cancelled" {{ old('status', strtolower($order->status)) == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                         </select>
                         @error('status')
                         <div class="invalid-feedback">{{ $message }}</div>
@@ -113,12 +113,14 @@
                     </div>
                 </div>
 
-                <div class="mt-4">
-                    <button type="submit" class="btn btn-success">
-                        <i class="bi bi-check-circle"></i> 7. Save Changes
+                @include('orders.partials._handover_photos_field', ['existingPhotos' => $order->photos])
+
+                <div class="mt-4 pt-3 border-top d-flex gap-2">
+                    <button type="submit" class="btn btn-success px-4">
+                        <i class="bi bi-check-circle me-1"></i> Save Changes
                     </button>
-                    <a href="{{ route('orders.index') }}" class="btn btn-secondary">
-                        <i class="bi bi-x-circle"></i> Cancel
+                    <a href="{{ route('orders.index') }}" class="btn btn-secondary px-4">
+                        <i class="bi bi-x-circle me-1"></i> Cancel
                     </a>
                 </div>
             </form>
@@ -126,9 +128,11 @@
     </div>
 </div>
 
+@include('orders.partials._quick_add_customer_modal')
+
 <style>
 .page-header {
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
 }
 
 .page-title {
@@ -167,27 +171,45 @@
 }
 </style>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const vehicleSelect = document.getElementById('vehicle_id');
-    const licensePlateInput = document.getElementById('license_plate_display');
-    const yearInput = document.getElementById('year_display');
+@push('styles')
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+@endpush
 
-    // Vehicle data from backend
+@push('scripts')
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+$(document).ready(function() {
+    $('#vehicle_id').select2({
+        theme: 'bootstrap-5',
+        placeholder: "Select Vehicle",
+        allowClear: true,
+        width: '100%'
+    });
+
+    $('#customer_id').select2({
+        theme: 'bootstrap-5',
+        placeholder: "Select Customer",
+        allowClear: true,
+        width: '100%'
+    });
+
     const vehicles = @json($vehicles);
 
-    vehicleSelect.addEventListener('change', function() {
-        const selectedId = this.value;
+    $('#vehicle_id').on('change', function() {
+        const selectedId = $(this).val();
         const vehicle = vehicles.find(v => v.id == selectedId);
 
         if (vehicle) {
-            licensePlateInput.value = vehicle.license_plate || '-';
-            yearInput.value = vehicle.year || '-';
+            $('#license_plate_display').val(vehicle.license_plate || '-');
+            $('#year_display').val(vehicle.year || '-');
         } else {
-            licensePlateInput.value = '';
-            yearInput.value = '';
+            $('#license_plate_display').val('');
+            $('#year_display').val('');
         }
     });
 });
 </script>
+@endpush
 @endsection

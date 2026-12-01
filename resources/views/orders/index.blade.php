@@ -295,6 +295,13 @@
                             </td>
                             <td data-label="Actions">
                                 <div class="action-buttons">
+                                    <a href="{{ route('orders.show', $order->id) }}" class="action-icon-btn" style="background: #3498db; position: relative;" title="Detail & Foto Serah Terima ({{ $order->photos->count() }})">
+                                        <i class="fas fa-eye"></i>
+                                        @if($order->photos->count() > 0)
+                                            <span style="position: absolute; top: -5px; right: -5px; background: #1a73e8; color: #fff; font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff;">{{ $order->photos->count() }}</span>
+                                        @endif
+                                    </a>
+
                                     @if($order->status === \App\Models\Order::STATUS_ACTIVE)
                                     <form action="{{ route('orders.complete', $order->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Mark this order as completed?')">
                                         @csrf
