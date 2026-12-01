@@ -20,7 +20,7 @@ class OrderController extends Controller
         OrderPhoto::ensureTableExists();
         $query = Order::with(['vehicle', 'customer', 'photos']);
         
-        $status = strtolower($request->get('status', 'active'));
+        $status = strtolower((string) $request->input('status', 'active'));
         if ($status !== 'all') {
             $query->whereIn('status', [$status, ucfirst($status), strtoupper($status)]);
         }
@@ -45,8 +45,10 @@ class OrderController extends Controller
                                 'vehicle_name', 'license_plate', 'year', 'customer_name'];
         $allowedSortOrders  = ['asc', 'desc'];
 
-        $sortBy    = in_array($request->get('sort_by'), $allowedSortColumns) ? $request->get('sort_by') : 'created_at';
-        $sortOrder = in_array(strtolower($request->get('sort_order')), $allowedSortOrders) ? strtolower($request->get('sort_order')) : 'desc';
+        $requestedSortBy    = $request->input('sort_by');
+        $requestedSortOrder = strtolower((string) $request->input('sort_order', 'desc'));
+        $sortBy             = in_array($requestedSortBy, $allowedSortColumns, true) ? $requestedSortBy : 'created_at';
+        $sortOrder          = in_array($requestedSortOrder, $allowedSortOrders, true) ? $requestedSortOrder : 'desc';
 
         // Handle relationship sorting
         if ($sortBy === 'vehicle_name') {

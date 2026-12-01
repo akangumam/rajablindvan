@@ -2,8 +2,14 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property Carbon|null $start_date
+ * @property Carbon|null $end_date
+ * @property Carbon|null $completed_at
+ */
 class Order extends Model
 {
     protected $fillable = [
@@ -44,7 +50,11 @@ class Order extends Model
 
     public function getTotalDaysAttribute(): int
     {
-        return max(1, (int) $this->start_date->diffInDays($this->end_date));
+        if (!$this->start_date || !$this->end_date) {
+            return 1;
+        }
+
+        return max(1, (int) Carbon::parse($this->start_date)->diffInDays(Carbon::parse($this->end_date)));
     }
 
     public function getTotalPriceAttribute(): float
@@ -66,9 +76,9 @@ class Order extends Model
 
     public function getRemainingDaysAttribute()
     {
-        if ($this->rental_type === 'Sewa Bulanan' && $this->status === self::STATUS_ACTIVE) {
-            $today = now()->startOfDay();
-            $endDate = $this->end_date->startOfDay();
+        if ($this->rental_type === 'Sewa Bulanan' && $this->status === self::STATUS_ACTIVE && $this->end_date) {
+            $today = Carbon::today();
+            $endDate = Carbon::parse($this->end_date)->startOfDay();
             return $today->diffInDays($endDate, false);
         }
         return null;
