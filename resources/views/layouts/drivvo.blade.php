@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Mobile Responsive CSS -->
-    <link rel="stylesheet" href="{{ asset('css/mobile-responsive.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/mobile-responsive.css') }}?v=20261202">
 
     <!-- Flatpickr CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -77,9 +77,14 @@
             max-height: 40px !important;
         }
 
+        .drivvo-sidebar.collapsed .drivvo-nav-item {
+            margin: 0 10px 8px 10px;
+        }
+
         .drivvo-sidebar.collapsed .drivvo-nav-link {
             justify-content: center;
             padding: 12px;
+            gap: 0;
         }
 
         .drivvo-sidebar.collapsed .drivvo-nav-link i {
@@ -88,27 +93,6 @@
 
         .drivvo-sidebar.collapsed .language-switcher {
             padding: 10px;
-        }
-
-        /* Tooltip for collapsed sidebar */
-        .drivvo-sidebar.collapsed .drivvo-nav-link::after {
-            content: attr(title);
-            position: absolute;
-            left: 70px;
-            background: #2c3e50;
-            color: white;
-            padding: 8px 12px;
-            border-radius: 6px;
-            white-space: nowrap;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.2s ease;
-            z-index: 1001;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-        }
-
-        .drivvo-sidebar.collapsed .drivvo-nav-link:hover::after {
-            opacity: 1;
         }
 
         .drivvo-sidebar.collapsed .drivvo-brand {
@@ -183,6 +167,7 @@
         .drivvo-nav-link {
             display: flex;
             align-items: center;
+            gap: 12px;
             padding: 12px 16px;
             color: rgba(255,255,255,0.7);
             text-decoration: none;
@@ -227,8 +212,10 @@
 
         .drivvo-nav-link i {
             width: 20px;
-            margin-right: 12px;
+            min-width: 20px;
+            margin-right: 0;
             text-align: center;
+            font-size: 16px;
             flex-shrink: 0;
         }
 
@@ -286,42 +273,44 @@
             padding: 20px;
             min-height: 100vh;
             background-color: #f8f9fa;
-            width: calc(100vw - 240px);
-            overflow: visible;
+            width: calc(100% - 240px);
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: clip;
             transition: margin-left 0.3s ease, width 0.3s ease;
         }
 
         .main-content.sidebar-collapsed {
             margin-left: 70px;
-            width: calc(100vw - 70px);
+            width: calc(100% - 70px);
         }
 
         /* Sidebar Toggle Button for Desktop */
         .sidebar-toggle-btn {
             position: fixed;
-            top: 20px;
-            left: 250px;
-            z-index: 999;
+            top: 26px;
+            left: 222px;
+            z-index: 1005;
             background: white;
             border: 1px solid #e0e0e0;
             border-radius: 50%;
-            width: 36px;
-            height: 36px;
+            width: 34px;
+            height: 34px;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.14);
             transition: left 0.3s ease;
         }
 
         .sidebar-toggle-btn:hover {
             background: #f8f9fa;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.18);
         }
 
         .sidebar-toggle-btn.collapsed {
-            left: 80px;
+            left: 52px;
         }
 
         .sidebar-toggle-btn i {
@@ -784,7 +773,7 @@
 
                 <!-- Tambah Baru -->
                 <div class="drivvo-nav-item">
-                    <button type="button" class="drivvo-nav-link btn-highlight-blue" onclick="showAddNewModal()" style="width: 100%; text-align: left; border: none; cursor: pointer; padding: 12px 16px;">
+                    <button type="button" class="drivvo-nav-link btn-highlight-blue" onclick="showAddNewModal()" style="width: 100%; text-align: left; border: none; cursor: pointer;">
                         <i class="fas fa-plus-circle"></i>
                         <span class="nav-text">Add New</span>
                     </button>
@@ -875,7 +864,7 @@
 
                 <!-- Logout -->
                 <div class="drivvo-nav-item">
-                    <button type="button" class="drivvo-nav-link" onclick="showLogoutModal()" style="width: 100%; text-align: left; background: none; border: none; cursor: pointer; color: #ff6b6b; padding: 12px 20px;">
+                    <button type="button" class="drivvo-nav-link" onclick="showLogoutModal()" style="width: 100%; text-align: left; background: none; border: none; cursor: pointer; color: #ff6b6b;">
                         <i class="fas fa-sign-out-alt" style="color: #ff6b6b;"></i>
                         <span class="nav-text">{{ __('common.logout') }}</span>
                     </button>
@@ -902,12 +891,12 @@
                         <div class="user-email" style="font-size: 13px; color: #7f8c8d;">{{ Auth::user()->email }}</div>
                     </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="user-info-actions" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                     <!-- Location Selector (Only for Super Admin) -->
                     @if(Auth::user()->isSuperAdmin())
                     <div class="location-selector" style="display: flex; align-items: center; gap: 8px;">
                         <i class="fas fa-map-marker-alt" style="color: #e74c3c;"></i>
-                        <select id="locationFilter" class="form-select form-select-sm" style="min-width: 150px; border-radius: 6px; border: 1px solid #ddd; padding: 6px 12px;" onchange="changeLocation(this.value)">
+                        <select id="locationFilter" class="form-select form-select-sm" style="min-width: 155px; border-radius: 6px; border: 1px solid #ddd; padding: 6px 34px 6px 12px;" onchange="changeLocation(this.value)">
                             @php
                                 $locations = \App\Models\Location::active()->get();
                                 $selectedLocationId = session('selected_location_id');
@@ -1235,9 +1224,9 @@
             const mainContent = document.querySelector('.main-content');
             const overlay = document.getElementById('sidebarOverlay');
 
-            // Load sidebar state from localStorage (for desktop)
+            // Load sidebar state from localStorage (for desktop > 1024px)
             const sidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
-            if (sidebarCollapsed && window.innerWidth > 768) {
+            if (sidebarCollapsed && window.innerWidth > 1024) {
                 sidebar.classList.add('collapsed');
                 mainContent.classList.add('sidebar-collapsed');
                 sidebarToggleBtn.classList.add('collapsed');
@@ -1256,7 +1245,7 @@
                 });
             }
 
-            // Mobile Menu Functions
+            // Mobile & Tablet Drawer Menu Functions
             function openSidebar() {
                 sidebar.classList.add('active');
                 overlay.classList.add('active');
@@ -1281,11 +1270,11 @@
                 overlay.addEventListener('click', closeSidebar);
             }
 
-            // Close sidebar when clicking a link on mobile
+            // Close sidebar when clicking a link on mobile/tablet
             const sidebarLinks = sidebar.querySelectorAll('.drivvo-nav-link');
             sidebarLinks.forEach(link => {
                 link.addEventListener('click', function() {
-                    if (window.innerWidth <= 768) {
+                    if (window.innerWidth <= 1024) {
                         closeSidebar();
                     }
                 });
@@ -1296,7 +1285,7 @@
             window.addEventListener('resize', function() {
                 clearTimeout(resizeTimer);
                 resizeTimer = setTimeout(function() {
-                    if (window.innerWidth > 768) {
+                    if (window.innerWidth > 1024) {
                         closeSidebar();
                         // Restore collapsed state on desktop
                         const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
@@ -1306,23 +1295,21 @@
                             sidebarToggleBtn.classList.add('collapsed');
                         }
                     } else {
-                        // Remove collapsed state on mobile
+                        // Remove collapsed state on mobile/tablet drawer
                         sidebar.classList.remove('collapsed');
                         mainContent.classList.remove('sidebar-collapsed');
                     }
                 }, 250);
             });
 
-            // Tooltip for collapsed sidebar (optional enhancement)
-            if (window.innerWidth > 768) {
-                const navLinks = sidebar.querySelectorAll('.drivvo-nav-link');
-                navLinks.forEach(link => {
-                    const text = link.querySelector('.nav-text');
-                    if (text) {
-                        link.setAttribute('title', text.textContent.trim());
-                    }
-                });
-            }
+            // Tooltip attributes for sidebar items
+            const navLinks = sidebar.querySelectorAll('.drivvo-nav-link');
+            navLinks.forEach(link => {
+                const text = link.querySelector('.nav-text');
+                if (text && !link.getAttribute('title')) {
+                    link.setAttribute('title', text.textContent.trim());
+                }
+            });
         });
     </script>
 

@@ -29,6 +29,9 @@
         padding: 10px 14px;
         font-size: 14px;
     }
+    .form-select:not([multiple]) {
+        padding-right: 38px;
+    }
     .form-control:focus, .form-select:focus {
         border-color: #3498db;
         box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);

@@ -671,6 +671,10 @@
         transition: all 0.3s ease;
     }
 
+    .form-select:not([multiple]) {
+        padding-right: 40px;
+    }
+
     .form-control:focus, .form-select:focus {
         border-color: #fd7e14;
         box-shadow: 0 0 0 3px rgba(253, 126, 20, 0.1);

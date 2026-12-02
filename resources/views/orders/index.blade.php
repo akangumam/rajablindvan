@@ -653,13 +653,14 @@
     }
 
     .action-icon-btn {
-        width: auto;
-        padding: 8px 16px;
-        font-size: 13px;
+        min-width: 36px;
+        height: 36px;
+        padding: 8px 12px;
+        font-size: 14px;
     }
 
     .action-icon-btn i {
-        margin-right: 6px;
+        margin-right: 0;
     }
 
     /* Keterangan Indikator Mobile */

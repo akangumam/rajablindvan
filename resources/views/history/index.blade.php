@@ -487,7 +487,7 @@
 
     .period-select {
         height: 36px;
-        padding: 0 12px;
+        padding: 0 28px 0 12px;
         border: 1.5px solid #cbd5e1;
         border-radius: 8px;
         font-size: 13px;
@@ -1437,7 +1437,7 @@
                             <label class="form-label fw-semibold" style="font-size: 13px; color: #2c3e50;" id="label_location">
                                 <i class="fas fa-map-marker-alt me-1 text-primary"></i>Tempat / Lokasi
                             </label>
-                            <select id="edit_location_select" class="form-select" style="border-radius: 10px; padding: 10px 14px;">
+                            <select id="edit_location_select" class="form-select" style="border-radius: 10px; padding: 10px 38px 10px 14px;">
                                 <option value="">-- Pilih Tempat --</option>
                                 @foreach($places ?? [] as $pl)
                                     <option value="{{ $pl->name }}">{{ $pl->name }}</option>
@@ -1453,7 +1453,7 @@
                             <label class="form-label fw-semibold" style="font-size: 13px; color: #2c3e50;">
                                 <i class="fas fa-user me-1 text-primary"></i>Pengemudi / Penanggung Jawab
                             </label>
-                            <select name="user_id" id="edit_user_id" class="form-select" style="border-radius: 10px; padding: 10px 14px;">
+                            <select name="user_id" id="edit_user_id" class="form-select" style="border-radius: 10px; padding: 10px 38px 10px 14px;">
                                 <option value="">-- Pilih Pengemudi / Pengguna --</option>
                                 @foreach($users ?? [] as $u)
                                     <option value="{{ $u->id }}">{{ $u->name }} @if($u->user_type)({{ $u->user_type }})@endif</option>
@@ -1464,7 +1464,7 @@
                             <label class="form-label fw-semibold" style="font-size: 13px; color: #2c3e50;">
                                 <i class="fas fa-credit-card me-1 text-primary"></i>Metode Pembayaran
                             </label>
-                            <select name="payment_method" id="edit_payment_method" class="form-select" style="border-radius: 10px; padding: 10px 14px;">
+                            <select name="payment_method" id="edit_payment_method" class="form-select" style="border-radius: 10px; padding: 10px 38px 10px 14px;">
                                 <option value="">-- Pilih Metode Pembayaran --</option>
                                 @foreach($paymentMethods ?? [] as $pm)
                                     <option value="{{ $pm->name }}">{{ $pm->name }}</option>

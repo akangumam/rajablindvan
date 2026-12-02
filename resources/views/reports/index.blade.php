@@ -83,6 +83,9 @@
         border-radius: 6px;
         padding: 8px 12px;
     }
+    .form-select:not([multiple]) {
+        padding-right: 36px;
+    }
     .form-select[multiple] {
         padding: 8px;
         cursor: pointer;
@@ -376,7 +379,8 @@
     /* Vehicle Table */
     .vehicle-table-container {
         border-radius: 8px;
-        overflow: hidden;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
         border: 1px solid #e9ecef;
     }
     .vehicle-table {

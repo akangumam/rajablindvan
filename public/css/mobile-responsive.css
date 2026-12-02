@@ -1,0 +1,300 @@
+/* ==========================================================================
+   Global Responsive, Dropdown & Icon Alignment Fixes
+   Covers Desktop, Tablet (769px - 1024px), and Mobile (<= 768px)
+   ========================================================================== */
+
+/* 1. Prevent horizontal overflow while keeping vertical dropdowns visible */
+html,
+body {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.main-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: clip;
+}
+
+/* 2. Global Dropdown & Select Padding Fixes (prevent text hitting chevron arrow) */
+select.form-select:not([multiple]),
+.form-select:not([multiple]) {
+    padding-right: 2.35rem !important;
+    text-overflow: ellipsis;
+}
+
+select.form-select.form-select-sm:not([multiple]),
+.form-select.form-select-sm:not([multiple]) {
+    padding-right: 2rem !important;
+}
+
+button.form-select {
+    padding-right: 2.35rem !important;
+    gap: 8px;
+}
+
+button.form-select > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dropdown-menu {
+    max-width: 100%;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+}
+
+.dropdown-menu .dropdown-item {
+    white-space: normal;
+    word-break: break-word;
+    border-radius: 6px;
+    padding: 8px 12px;
+}
+
+/* Select2 Bootstrap 5 Theme Polish */
+.select2-container {
+    max-width: 100% !important;
+}
+
+.select2-container--bootstrap-5 .select2-selection--single {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    padding-right: 2.4rem !important;
+    border-radius: 8px;
+}
+
+.select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+    padding-left: 2px;
+    padding-right: 18px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.select2-container--bootstrap-5 .select2-selection--single .select2-selection__clear {
+    right: 2.1rem;
+}
+
+/* 3. Global Icon & Alignment Polish */
+.page-title,
+.section-title,
+.card-title-custom,
+.card-header h5,
+.card-header h6 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.form-label i {
+    width: 16px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* User Info Bar Polish */
+.user-info-bar {
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.user-info-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.location-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.role-badge,
+.location-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+/* Scrollable Data Tables (prevents clipped columns on tablet & desktop) */
+.vehicle-table-container,
+.user-table-container,
+.table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* 4. Tablet & Mobile Sidebar + Layout (<= 1024px) */
+@media (max-width: 1024px) {
+    .sidebar-toggle-btn {
+        display: none !important;
+    }
+
+    .mobile-menu-toggle {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 0 !important;
+    }
+
+    .drivvo-sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        width: 270px !important;
+        z-index: 1050;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .drivvo-sidebar.active {
+        transform: translateX(0);
+    }
+
+    .drivvo-sidebar.collapsed {
+        width: 270px !important;
+    }
+
+    .drivvo-sidebar.collapsed .brand-text,
+    .drivvo-sidebar.collapsed .nav-text,
+    .drivvo-sidebar.collapsed .language-label,
+    .drivvo-sidebar.collapsed .language-buttons {
+        opacity: 1 !important;
+        visibility: visible !important;
+        width: auto !important;
+        overflow: visible !important;
+    }
+
+    .drivvo-sidebar.collapsed .drivvo-nav-link {
+        justify-content: flex-start !important;
+        padding: 12px 16px !important;
+        gap: 12px !important;
+    }
+
+    .drivvo-sidebar.collapsed .app-brand-logo {
+        max-width: 180px !important;
+        max-height: 60px !important;
+    }
+
+    .mobile-menu-close {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        top: 14px;
+        right: 14px;
+    }
+
+    .sidebar-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1040;
+    }
+
+    .sidebar-overlay.active {
+        display: block;
+    }
+
+    .main-content,
+    .main-content.sidebar-collapsed {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 16px !important;
+        padding-top: 72px !important;
+    }
+
+    .user-info-bar {
+        padding: 14px 16px !important;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center !important;
+    }
+
+    .page-header {
+        padding: 18px 18px !important;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .page-header > .d-flex {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .status-tabs {
+        flex-wrap: wrap;
+    }
+
+    .status-tab {
+        flex: 1 1 calc(50% - 8px);
+        min-width: 180px;
+    }
+
+    .filter-actions {
+        flex-wrap: wrap;
+    }
+
+    .filter-actions .btn {
+        flex: 1 1 auto;
+    }
+}
+
+/* 5. Small Mobile Adjustments (<= 576px) */
+@media (max-width: 576px) {
+    .main-content,
+    .main-content.sidebar-collapsed {
+        padding: 12px !important;
+        padding-top: 68px !important;
+    }
+
+    .user-info-bar {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+
+    .user-info-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .location-selector {
+        flex: 1 1 100%;
+    }
+
+    .location-selector select {
+        width: 100%;
+        min-width: 0 !important;
+    }
+
+    .status-tab {
+        flex: 1 1 100%;
+        min-width: 100%;
+    }
+
+    .nav-tabs {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 0 10px !important;
+    }
+
+    .nav-tabs .nav-link {
+        white-space: nowrap;
+        padding: 12px 16px !important;
+        font-size: 13px !important;
+    }
+}
