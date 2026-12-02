@@ -625,13 +625,18 @@
     /* History Timeline Search Box */
     .history-search-wrapper {
         position: relative;
-        min-width: 280px;
+        flex: 1 1 260px;
+        max-width: 360px;
+        min-width: 220px;
     }
 
-    @media (max-width: 576px) {
+    @media (max-width: 768px) {
         .history-search-wrapper {
+            flex: 1 1 100%;
+            max-width: 100%;
             min-width: 100%;
             width: 100%;
+            order: 3;
         }
     }
 
@@ -915,37 +920,36 @@
                     </div>
                     <span>History View - {{ $selectedVehicle->name }}</span>
                 </div>
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <!-- History Item Live Search Box -->
-                    <div class="history-search-wrapper">
-                        <i class="fas fa-search history-search-icon"></i>
-                        <input type="text" 
-                               id="historyItemSearch" 
-                               class="form-control form-control-sm history-search-input" 
-                               placeholder="Cari riwayat (misal: aki, oli, servis)..."
-                               autocomplete="off">
-                        <button type="button" 
-                                id="clearHistoryItemSearch" 
-                                class="btn-clear-history-search" 
-                                title="Hapus pencarian" 
-                                style="display: none;">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
 
-                    <form method="GET" action="{{ route('history.download') }}" style="display: inline;">
-                        <input type="hidden" name="vehicle_id" value="{{ $selectedVehicle->id }}">
-                        <button type="submit" class="btn-action btn-download">
-                            <i class="fas fa-download"></i>
-                            Download Detail
-                        </button>
-                    </form>
+                <!-- History Item Live Search Box -->
+                <div class="history-search-wrapper">
+                    <i class="fas fa-search history-search-icon"></i>
+                    <input type="text"
+                           id="historyItemSearch"
+                           class="form-control form-control-sm history-search-input"
+                           placeholder="Cari riwayat (misal: aki, oli, servis)..."
+                           autocomplete="off">
+                    <button type="button"
+                            id="clearHistoryItemSearch"
+                            class="btn-clear-history-search"
+                            title="Hapus pencarian"
+                            style="display: none;">
+                        <i class="fas fa-times"></i>
+                    </button>
                 </div>
+
+                <form method="GET" action="{{ route('history.download') }}" style="display: inline;">
+                    <input type="hidden" name="vehicle_id" value="{{ $selectedVehicle->id }}">
+                    <button type="submit" class="btn-action btn-download">
+                        <i class="fas fa-download"></i>
+                        Download Detail
+                    </button>
+                </form>
             </div>
 
             @if($groupedHistory && count($groupedHistory) > 0)
             <!-- Search Results Notice -->
-            <div id="historySearchNotice" class="alert alert-light py-2 px-3 border mb-3 d-flex align-items-center justify-content-between" style="display: none; border-radius: 8px; font-size: 13px;">
+            <div id="historySearchNotice" class="alert alert-light py-2 px-3 border mb-3 d-none align-items-center justify-content-between" style="border-radius: 8px; font-size: 13px;">
                 <div>
                     <i class="fas fa-filter text-primary me-2"></i>
                     Menampilkan <strong id="historyMatchCount" class="text-primary">0</strong> riwayat transaksi untuk "<strong id="historyMatchQuery"></strong>"
@@ -996,8 +1000,8 @@
                             \Carbon\Carbon::parse($record->date)->format('d M Y'),
                             \Carbon\Carbon::parse($record->date)->format('d F Y'),
                             \Carbon\Carbon::parse($record->date)->format('d-m-Y'),
-                            $record->odometer ? $record->odometer . ' km' : null,
-                            $record->cost ? 'rp ' . number_format($record->cost, 0, ',', '.') : null,
+                            $record->odometer ? $record->odometer . ' km ' . number_format($record->odometer) : null,
+                            $record->cost ? ((int) $record->cost . ' rp ' . number_format($record->cost, 0, ',', '.')) : null,
                             $recordDetails['service_type'] ?? null,
                             $serviceItemNames ?: null,
                             $recordDetails['workshop'] ?? null,
@@ -2045,8 +2049,8 @@ if (historyItemSearch) {
         if (words.length > 0) {
             if (totalMatches > 0) {
                 if (historyNotice) {
-                    historyNotice.style.removeProperty('display');
-                    historyNotice.style.display = 'flex';
+                    historyNotice.classList.remove('d-none');
+                    historyNotice.classList.add('d-flex');
                     const countEl = document.getElementById('historyMatchCount');
                     const queryEl = document.getElementById('historyMatchQuery');
                     if (countEl) countEl.textContent = totalMatches;
@@ -2055,7 +2059,10 @@ if (historyItemSearch) {
                 if (historyEmpty) historyEmpty.style.display = 'none';
                 if (historyTimelineContainer) historyTimelineContainer.style.display = 'block';
             } else {
-                if (historyNotice) historyNotice.style.display = 'none';
+                if (historyNotice) {
+                    historyNotice.classList.remove('d-flex');
+                    historyNotice.classList.add('d-none');
+                }
                 if (historyEmpty) {
                     historyEmpty.style.display = 'block';
                     const keywordEl = document.getElementById('historySearchKeyword');
@@ -2064,9 +2071,19 @@ if (historyItemSearch) {
                 if (historyTimelineContainer) historyTimelineContainer.style.display = 'none';
             }
         } else {
-            if (historyNotice) historyNotice.style.display = 'none';
+            if (historyNotice) {
+                historyNotice.classList.remove('d-flex');
+                historyNotice.classList.add('d-none');
+            }
             if (historyEmpty) historyEmpty.style.display = 'none';
             if (historyTimelineContainer) historyTimelineContainer.style.display = 'block';
+        }
+    });
+
+    historyItemSearch.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && this.value) {
+            this.value = '';
+            this.dispatchEvent(new Event('input'));
         }
     });
 
