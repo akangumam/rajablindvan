@@ -61,59 +61,37 @@
     flex-shrink: 0;
 }
 
-/* Icon colors based on type */
-.timeline-icon.refueling {
-    background: rgba(255, 152, 0, 0.15);
-    border-color: #FF9800;
-    color: #FF9800;
-}
-
+/* Icon colors grouped by category: Service (Merah), Expense (Orange), Income (Hijau) */
+.timeline-icon.category-service,
+.timeline-icon.service,
 .timeline-icon.oil_change {
-    background: rgba(121, 85, 72, 0.15);
-    border-color: #795548;
-    color: #795548;
+    background: rgba(239, 68, 68, 0.14);
+    border-color: #ef4444;
+    color: #ef4444;
 }
 
-.timeline-icon.service {
-    background: rgba(33, 150, 243, 0.15);
-    border-color: #2196F3;
-    color: #2196F3;
-}
-
-.timeline-icon.registration {
-    background: rgba(0, 150, 136, 0.15);
-    border-color: #009688;
-    color: #009688;
-}
-
-.timeline-icon.labor_cost {
-    background: rgba(156, 39, 176, 0.15);
-    border-color: #9C27B0;
-    color: #9C27B0;
-}
-
-.timeline-icon.transport_application {
-    background: rgba(76, 175, 80, 0.15);
-    border-color: #4CAF50;
-    color: #4CAF50;
-}
-
-.timeline-icon.work {
-    background: rgba(255, 193, 7, 0.15);
-    border-color: #FFC107;
-    color: #FFC107;
-}
-
-.timeline-icon.checklist {
-    background: rgba(0, 188, 212, 0.15);
-    border-color: #00BCD4;
-    color: #00BCD4;
-}
-
+.timeline-icon.category-expense,
+.timeline-icon.expense,
+.timeline-icon.refueling,
+.timeline-icon.registration,
+.timeline-icon.labor_cost,
+.timeline-icon.transport_application,
+.timeline-icon.work,
+.timeline-icon.checklist,
+.timeline-icon.wash,
+.timeline-icon.parking,
+.timeline-icon.toll,
 .timeline-icon.other {
-    background: rgba(158, 158, 158, 0.15);
-    border-color: #9E9E9E;
-    color: #9E9E9E;
+    background: rgba(249, 115, 22, 0.15);
+    border-color: #f97316;
+    color: #f97316;
+}
+
+.timeline-icon.category-income,
+.timeline-icon.income {
+    background: rgba(22, 163, 74, 0.15);
+    border-color: #16a34a;
+    color: #16a34a;
 }
 
 .timeline-content {

@@ -4,7 +4,7 @@
 @section('title', 'Vehicle History')
 
 @section('content')
-<link rel="stylesheet" href="{{ asset('css/timeline-history.css') }}">
+<link rel="stylesheet" href="{{ asset('css/timeline-history.css') }}?v=20261202">
 
 <!-- Page Header -->
 <div class="page-header">
@@ -1013,13 +1013,23 @@
                             isset($recordDetails['liters']) ? $recordDetails['liters'] . ' liter' : null,
                         ];
                         $searchKeywords = strtolower(implode(' ', array_filter($searchTokens)));
+
+                        $recordTypeLower = strtolower((string) $record->type);
+                        $relatedTypeStr  = (string) ($record->related_type ?? '');
+                        if (in_array($recordTypeLower, ['service', 'oil_change'], true) || str_ends_with($relatedTypeStr, 'Maintenance')) {
+                            $historyCategoryClass = 'category-service';
+                        } elseif ($recordTypeLower === 'income' || str_ends_with($relatedTypeStr, 'Income')) {
+                            $historyCategoryClass = 'category-income';
+                        } else {
+                            $historyCategoryClass = 'category-expense';
+                        }
                     @endphp
                     <div class="timeline-item" data-search-text="{{ $searchKeywords }}">
                         <div class="timeline-indicator">
                             @if($index > 0)
                             <div class="timeline-line-top"></div>
                             @endif
-                            <div class="timeline-icon {{ strtolower($record->type) }}">
+                            <div class="timeline-icon {{ strtolower($record->type) }} {{ $historyCategoryClass }}">
                                 @switch($record->type)
                                     @case('refueling')
                                         <i class="fas fa-gas-pump"></i>
