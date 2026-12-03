@@ -399,7 +399,7 @@
 
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Masa Berlaku STNK</label>
-                    <input type="date" class="form-control" name="stnk_expiry_date" value="{{ old('stnk_expiry_date', $vehicle->stnk_expiry_date ? $vehicle->stnk_expiry_date->format('Y-m-d') : '') }}">
+                    <input type="date" class="form-control" name="stnk_expiry_date" value="{{ old('stnk_expiry_date', $vehicle->stnk_expiry_date ? \Carbon\Carbon::parse($vehicle->stnk_expiry_date)->format('Y-m-d') : '') }}">
                 </div>
             </div>
 
@@ -412,7 +412,7 @@
 
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Masa Berlaku KIR</label>
-                    <input type="date" class="form-control" name="kir_expiry_date" value="{{ old('kir_expiry_date', $vehicle->kir_expiry_date ? $vehicle->kir_expiry_date->format('Y-m-d') : '') }}">
+                    <input type="date" class="form-control" name="kir_expiry_date" value="{{ old('kir_expiry_date', $vehicle->kir_expiry_date ? \Carbon\Carbon::parse($vehicle->kir_expiry_date)->format('Y-m-d') : '') }}">
                 </div>
             </div>
 
@@ -420,7 +420,7 @@
             <div class="row">
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Masa Berlaku GPS</label>
-                    <input type="date" class="form-control" name="gps_expiry_date" value="{{ old('gps_expiry_date', $vehicle->gps_expiry_date ? $vehicle->gps_expiry_date->format('Y-m-d') : '') }}">
+                    <input type="date" class="form-control" name="gps_expiry_date" value="{{ old('gps_expiry_date', $vehicle->gps_expiry_date ? \Carbon\Carbon::parse($vehicle->gps_expiry_date)->format('Y-m-d') : '') }}">
                     <small class="text-muted">Peringatan akan muncul 7 hari sebelum masa berlaku habis</small>
                 </div>
 
