@@ -38,7 +38,7 @@
     }
     .search-input-wrapper {
         position: relative;
-        max-width: 400px;
+        max-width: 460px;
     }
     .search-input {
         width: 100%;
@@ -199,11 +199,19 @@
 
 <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">Active Orders</h5>
+            <h5 class="mb-0">
+                @if($status === 'completed')
+                    History (Completed Orders)
+                @elseif($status === 'all')
+                    All Orders
+                @else
+                    Active Orders
+                @endif
+            </h5>
         </div>
-        <div class="card-body">
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover">
+                <table class="table table-hover orders-table mb-0">
                     <thead>
                         <tr>
                             <th>No</th>
@@ -261,27 +269,27 @@
                     <tbody>
                         @forelse($orders as $index => $order)
                         <tr>
-                            <td>{{ $index + 1 }}</td>
-                            <td data-label="Kendaraan">{{ $order->vehicle->name ?? '-' }}</td>
-                            <td data-label="License Plate">{{ $order->vehicle->license_plate ?? '-' }}</td>
-                            <td data-label="Year">{{ $order->vehicle->year ?? '-' }}</td>
-                            <td data-label="Pelanggan">
-                                {{ $order->customer->name ?? '-' }}
+                            <td class="text-center text-muted">{{ $index + 1 }}</td>
+                            <td data-label="Kendaraan" class="col-vehicle">{{ $order->vehicle->name ?? '-' }}</td>
+                            <td data-label="License Plate" class="text-nowrap">{{ $order->vehicle->license_plate ?? '-' }}</td>
+                            <td data-label="Year" class="text-nowrap">{{ $order->vehicle->year ?? '-' }}</td>
+                            <td data-label="Pelanggan" class="col-customer">
+                                <span>{{ $order->customer->name ?? '-' }}</span>
                                 <a href="{{ route('customers.index') }}" class="btn btn-sm btn-link p-0 ms-1" title="Manage Customer">
-                                    <i class="bi bi-person-gear"></i>
+                                    <i class="fas fa-user-cog" style="font-size: 12px;"></i>
                                 </a>
                             </td>
-                            <td data-label="Rental Type">
+                            <td data-label="Rental Type" class="text-nowrap">
                                 @if($order->rental_type === 'Sewa Harian')
                                     <span class="badge bg-info">{{ $order->rental_type }}</span>
                                 @else
                                     <span class="badge bg-warning text-dark">{{ $order->rental_type }}</span>
                                 @endif
                             </td>
-                            <td data-label="Start Date">{{ $order->start_date->format('d M Y') }}</td>
-                            <td data-label="End Date">{{ $order->end_date->format('d M Y') }}</td>
-                            <td data-label="Status">
-                                <span class="badge bg-{{ $order->status_color }}"
+                            <td data-label="Start Date" class="text-nowrap">{{ $order->start_date->format('d M Y') }}</td>
+                            <td data-label="End Date" class="text-nowrap">{{ $order->end_date->format('d M Y') }}</td>
+                            <td data-label="Status" class="text-nowrap">
+                                <span class="badge bg-{{ $order->status_color }} d-inline-flex align-items-center gap-1"
                                     @if($order->rental_type === 'Sewa Harian')
                                         title="Hijau (Untuk semua sewa Harian)"
                                     @elseif($order->remaining_days < 0)
@@ -290,10 +298,10 @@
                                         title="Kuning (akan jatuh tempo 7 hari sebelum)"
                                     @endif
                                 >
-                                    <i class="bi bi-circle-fill"></i> {{ $order->status_text }}
+                                    <i class="fas fa-circle" style="font-size: 7px;"></i> {{ $order->status_text }}
                                 </span>
                             </td>
-                            <td data-label="Actions">
+                            <td data-label="Actions" class="text-nowrap">
                                 <div class="action-buttons">
                                     <a href="{{ route('orders.show', $order->id) }}" class="action-icon-btn" style="background: #3498db; position: relative;" title="Detail & Foto Serah Terima ({{ $order->photos->count() }})">
                                         <i class="fas fa-eye"></i>
@@ -352,13 +360,13 @@
                     <ul class="list-unstyled">
                         <li class="mb-2">
                             <span class="badge bg-warning text-dark">
-                                <i class="bi bi-circle-fill"></i>
+                                <i class="fas fa-circle" style="font-size: 8px;"></i>
                             </span>
                             <strong>Kuning</strong> (akan jatuh tempo 7 hari sebelum)
                         </li>
                         <li>
                             <span class="badge bg-danger">
-                                <i class="bi bi-circle-fill"></i>
+                                <i class="fas fa-circle" style="font-size: 8px;"></i>
                             </span>
                             <strong>Merah</strong> (Lewat Jatuh tempo)
                         </li>
@@ -369,7 +377,7 @@
                     <ul class="list-unstyled">
                         <li>
                             <span class="badge bg-success">
-                                <i class="bi bi-circle-fill"></i>
+                                <i class="fas fa-circle" style="font-size: 8px;"></i>
                             </span>
                             <strong>Hijau</strong> (Untuk semua sewa Harian)
                         </li>
@@ -402,13 +410,41 @@
     gap: 0.5rem;
 }
 
-.table thead th {
+.orders-table {
+    font-size: 13px;
+    margin-bottom: 0;
+}
+
+.orders-table thead th {
     background-color: #f8f9fa;
     border-bottom: 2px solid #dee2e6;
     font-weight: 600;
     text-transform: uppercase;
-    font-size: 0.85rem;
+    font-size: 11.5px;
+    letter-spacing: 0.3px;
     color: #495057;
+    padding: 11px 10px;
+    white-space: nowrap;
+}
+
+.orders-table tbody td {
+    padding: 11px 10px;
+    vertical-align: middle;
+    font-size: 13px;
+    color: #2c3e50;
+}
+
+.orders-table .col-vehicle {
+    max-width: 195px;
+    word-break: break-word;
+    line-height: 1.35;
+    font-weight: 500;
+}
+
+.orders-table .col-customer {
+    max-width: 175px;
+    word-break: break-word;
+    line-height: 1.35;
 }
 
 .table tbody tr:hover {
@@ -416,30 +452,33 @@
 }
 
 .badge {
-    padding: 0.4em 0.8em;
-    font-size: 0.85rem;
-    font-weight: 500;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
 }
 
 .action-buttons {
     display: flex;
-    gap: 8px;
+    gap: 5px;
     justify-content: flex-end;
+    align-items: center;
 }
 
 .action-icon-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
     border: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     transition: all 0.2s ease;
-    font-size: 16px;
+    font-size: 13px;
     background: #3498db;
     color: white;
+    text-decoration: none;
+    flex-shrink: 0;
 }
 
 .action-icon-btn:hover {
@@ -627,6 +666,7 @@
         padding: 8px 0;
         border: none;
         text-align: left !important;
+        max-width: none !important;
     }
 
     .table tbody td::before {
@@ -646,6 +686,7 @@
 
     .action-buttons {
         flex-wrap: wrap;
+        justify-content: flex-start;
         gap: 8px;
         margin-top: 12px;
         padding-top: 12px;
