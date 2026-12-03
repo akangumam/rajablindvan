@@ -321,7 +321,7 @@
                                         </div>
 
                                         @if($order->status === \App\Models\Order::STATUS_ACTIVE)
-                                        <form action="{{ route('orders.complete', $order->id) }}" method="POST" class="radial-action-item" onsubmit="return confirm('Mark this order as completed?')">
+                                        <form action="{{ route('orders.complete', $order->id) }}" method="POST" class="radial-action-item" data-confirm="Tandai pesanan ini sebagai selesai?" data-confirm-title="Selesaikan Pesanan" data-confirm-btn="Ya, Selesaikan" data-confirm-variant="default">
                                             @csrf
                                             <button type="submit" class="radial-item-btn btn-complete" title="Complete Order">
                                                 <i class="fas fa-check"></i>
@@ -338,7 +338,7 @@
                                         @endif
 
                                         @if(auth()->user()->canDeleteRecords())
-                                        <form action="{{ route('orders.destroy', $order->id) }}" method="POST" class="radial-action-item" onsubmit="return confirm('Are you sure you want to delete this order?')">
+                                        <form action="{{ route('orders.destroy', $order->id) }}" method="POST" class="radial-action-item" data-confirm="Apakah Anda yakin ingin menghapus pesanan ini?" data-confirm-title="Hapus Pesanan" data-confirm-entity="{{ $order->vehicle->name ?? '' }}" data-confirm-note="Tindakan ini tidak dapat dibatalkan." data-confirm-btn="Ya, Hapus">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="radial-item-btn btn-delete" title="Delete">

@@ -612,13 +612,15 @@
 @push('scripts')
 <script>
 function confirmDelete(event, userName) {
-    event.preventDefault();
-
-    if (confirm('Apakah Anda yakin ingin menghapus pengguna "' + userName + '"?\n\nTindakan ini tidak dapat dibatalkan.')) {
-        event.target.submit();
-    }
-
-    return false;
+    return window.confirmFormSubmit(event, {
+        title: 'Hapus Pengguna',
+        description: 'Apakah Anda yakin ingin menghapus pengguna',
+        entity: userName,
+        note: 'Tindakan ini tidak dapat dibatalkan.',
+        confirmText: 'Ya, Hapus Pengguna',
+        cancelText: 'Batal',
+        variant: 'destructive'
+    });
 }
 
 // Live search functionality

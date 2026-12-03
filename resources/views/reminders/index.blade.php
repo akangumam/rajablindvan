@@ -496,7 +496,7 @@
                             <a href="{{ route('reminders.edit', $reminder->id) }}" class="btn-action btn-edit" title="Edit">
                                 <i class="fas fa-edit"></i>
                             </a>
-                            <form action="{{ route('reminders.destroy', $reminder->id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this reminder?');">
+                            <form action="{{ route('reminders.destroy', $reminder->id) }}" method="POST" style="display: inline;" data-confirm="Apakah Anda yakin ingin menghapus pengingat ini?" data-confirm-title="Hapus Pengingat" data-confirm-entity="{{ $reminder->title ?? '' }}" data-confirm-note="Tindakan ini tidak dapat dibatalkan." data-confirm-btn="Ya, Hapus">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn-action btn-delete" title="Delete">

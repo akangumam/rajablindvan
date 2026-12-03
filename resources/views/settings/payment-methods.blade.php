@@ -775,7 +775,16 @@ function SIMPANPayment() {
 }
 
 function confirmDelete(id, name) {
-    if (confirm('Are you sure you want to delete "' + name + '"?')) {
+    window.shadcnConfirm({
+        title: 'Hapus Metode Pembayaran',
+        description: 'Apakah Anda yakin ingin menghapus metode pembayaran',
+        entity: name,
+        note: 'Tindakan ini tidak dapat dibatalkan.',
+        confirmText: 'Ya, Hapus',
+        cancelText: 'Batal',
+        variant: 'destructive'
+    }).then(function(ok) {
+        if (!ok) return;
         fetch('{{ route("settings.payment-methods.destroy", ":id") }}'.replace(':id', id), {
             method: 'DELETE',
             headers: {
@@ -796,7 +805,7 @@ function confirmDelete(id, name) {
             console.error('Error:', error);
             alert('Failed to delete payment method. Please try again.');
         });
-    }
+    });
 }
 
 // Close modal when clicking outside

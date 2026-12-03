@@ -75,7 +75,7 @@
                                                     </a>
                                                 </div>
                                                 @if(Auth::user()->canManageUsers())
-                                                <form action="{{ route('maintenances.destroy', $maintenance->id) }}" method="POST" class="radial-action-item" onsubmit="return confirm('Yakin ingin menghapus data ini?')">
+                                                <form action="{{ route('maintenances.destroy', $maintenance->id) }}" method="POST" class="radial-action-item" data-confirm="Apakah Anda yakin ingin menghapus data servis ini?" data-confirm-title="Hapus Data Servis" data-confirm-entity="{{ $maintenance->vehicle->name ?? '' }}" data-confirm-note="Tindakan ini tidak dapat dibatalkan." data-confirm-btn="Ya, Hapus">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="radial-item-btn btn-delete" title="Hapus">

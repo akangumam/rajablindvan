@@ -1046,7 +1046,16 @@ function clearValidationErrors() {
 }
 
 function confirmDelete(id, name) {
-    if (confirm('Apakah Anda yakin ingin menghapus lokasi cabang "' + name + '"?')) {
+    window.shadcnConfirm({
+        title: 'Hapus Lokasi Cabang',
+        description: 'Apakah Anda yakin ingin menghapus lokasi cabang',
+        entity: name,
+        note: 'Tindakan ini tidak dapat dibatalkan.',
+        confirmText: 'Ya, Hapus',
+        cancelText: 'Batal',
+        variant: 'destructive'
+    }).then(function(ok) {
+        if (!ok) return;
         fetch('{{ route("settings.locations.destroy", ":id") }}'.replace(':id', id), {
             method: 'DELETE',
             headers: {
@@ -1067,7 +1076,7 @@ function confirmDelete(id, name) {
             console.error('Error:', error);
             alert('Gagal menghubungkan ke server. Silakan coba lagi.');
         });
-    }
+    });
 }
 
 // Close modal when clicking outside

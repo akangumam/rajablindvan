@@ -1053,9 +1053,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Delete Barcode Confirmation
 function confirmDeleteBarcode() {
-    if (confirm('Apakah Anda yakin ingin menghapus barcode ini? Tindakan ini tidak dapat dibatalkan.')) {
-        document.getElementById('deleteBarcodeForm').submit();
-    }
+    window.shadcnConfirm({
+        title: 'Hapus Barcode Kendaraan',
+        description: 'Apakah Anda yakin ingin menghapus barcode ini?',
+        note: 'Tindakan ini tidak dapat dibatalkan.',
+        confirmText: 'Ya, Hapus Barcode',
+        cancelText: 'Batal',
+        variant: 'destructive'
+    }).then(function(ok) {
+        if (ok) {
+            document.getElementById('deleteBarcodeForm').submit();
+        }
+    });
 }
 
 // Fullscreen Document View
@@ -1098,7 +1107,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Delete Individual Vehicle Document Confirmation
 function confirmDeleteVehicleDocument(documentId) {
-    if (confirm('Apakah Anda yakin ingin menghapus dokumen ini? Tindakan ini tidak dapat dibatalkan.')) {
+    window.shadcnConfirm({
+        title: 'Hapus Dokumen Kendaraan',
+        description: 'Apakah Anda yakin ingin menghapus dokumen ini?',
+        note: 'Tindakan ini tidak dapat dibatalkan.',
+        confirmText: 'Ya, Hapus Dokumen',
+        cancelText: 'Batal',
+        variant: 'destructive'
+    }).then(function(ok) {
+        if (!ok) return;
+
         // Create and submit form dynamically
         const form = document.createElement('form');
         form.method = 'POST';
@@ -1118,7 +1136,7 @@ function confirmDeleteVehicleDocument(documentId) {
         form.appendChild(methodField);
         document.body.appendChild(form);
         form.submit();
-    }
+    });
 }
 
 // Open Upload Barcode Modal

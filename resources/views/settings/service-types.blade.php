@@ -681,7 +681,16 @@ function SIMPANService() {
 }
 
 function confirmDelete(id, name) {
-    if (confirm('Apakah Anda yakin ingin menghapus "' + name + '"?')) {
+    window.shadcnConfirm({
+        title: 'Hapus Jenis Servis',
+        description: 'Apakah Anda yakin ingin menghapus',
+        entity: name,
+        note: 'Tindakan ini tidak dapat dibatalkan.',
+        confirmText: 'Ya, Hapus',
+        cancelText: 'Batal',
+        variant: 'destructive'
+    }).then(function(ok) {
+        if (!ok) return;
         fetch('{{ route("settings.service-types.destroy", ":id") }}'.replace(':id', id), {
             method: 'DELETE',
             headers: {
@@ -702,7 +711,7 @@ function confirmDelete(id, name) {
             console.error('Error:', error);
             alert('Gagal menghapus jenis service. Silakan coba lagi.');
         });
-    }
+    });
 }
 
 // Close modal when clicking outside

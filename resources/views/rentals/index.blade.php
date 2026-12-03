@@ -155,7 +155,11 @@
                                     @if($rental->Status !== 'active')
                                     <form action="{{ route('rentals.destroy', $rental) }}" method="POST"
                                           class="radial-action-item"
-                                          onsubmit="return confirm('Yakin want to delete rental ini?')">
+                                          data-confirm="Apakah Anda yakin ingin menghapus data rental ini?"
+                                          data-confirm-title="Hapus Rental"
+                                          data-confirm-entity="{{ $rental->rental_code }}"
+                                          data-confirm-note="Tindakan ini tidak dapat dibatalkan."
+                                          data-confirm-btn="Ya, Hapus">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="radial-item-btn btn-delete" title="Hapus">

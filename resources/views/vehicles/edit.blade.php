@@ -684,9 +684,18 @@ if (barcodeUpload) {
 
 // Delete Barcode Confirmation
 function confirmDeleteBarcode() {
-    if (confirm('Apakah Anda yakin ingin menghapus barcode ini? Tindakan ini tidak dapat dibatalkan.')) {
-        document.getElementById('deleteBarcodeForm').submit();
-    }
+    window.shadcnConfirm({
+        title: 'Hapus Barcode Kendaraan',
+        description: 'Apakah Anda yakin ingin menghapus barcode ini?',
+        note: 'Tindakan ini tidak dapat dibatalkan.',
+        confirmText: 'Ya, Hapus Barcode',
+        cancelText: 'Batal',
+        variant: 'destructive'
+    }).then(function(ok) {
+        if (ok) {
+            document.getElementById('deleteBarcodeForm').submit();
+        }
+    });
 }
 
 </script>

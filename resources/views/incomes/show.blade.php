@@ -338,7 +338,10 @@
 
                     @if(auth()->user() && auth()->user()->canDeleteRecords())
                     <form action="{{ route('incomes.destroy', $income) }}" method="POST" class="d-inline"
-                          onsubmit="return confirm('Yakin ingin menghapus data pendapatan ini? Tindakan ini tidak dapat dibatalkan.')">
+                          data-confirm="Apakah Anda yakin ingin menghapus data pendapatan ini?"
+                          data-confirm-title="Hapus Pendapatan"
+                          data-confirm-note="Tindakan ini tidak dapat dibatalkan."
+                          data-confirm-btn="Ya, Hapus">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger">

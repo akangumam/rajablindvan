@@ -917,7 +917,16 @@ function savePlace() {
 }
 
 function confirmDelete(id, name) {
-    if (confirm('Apakah Anda yakin ingin menghapus "' + name + '"?')) {
+    window.shadcnConfirm({
+        title: 'Hapus Tempat',
+        description: 'Apakah Anda yakin ingin menghapus',
+        entity: name,
+        note: 'Tindakan ini tidak dapat dibatalkan.',
+        confirmText: 'Ya, Hapus',
+        cancelText: 'Batal',
+        variant: 'destructive'
+    }).then(function(ok) {
+        if (!ok) return;
         fetch('{{ route("settings.places.destroy", ":id") }}'.replace(':id', id), {
             method: 'DELETE',
             headers: {
@@ -935,7 +944,7 @@ function confirmDelete(id, name) {
             }
         })
         .catch(() => alert('Gagal menghapus data. Silakan coba lagi.'));
-    }
+    });
 }
 
 function clearErrors() {

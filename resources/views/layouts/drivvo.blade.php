@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Mobile Responsive CSS -->
-    <link rel="stylesheet" href="{{ asset('css/mobile-responsive.css') }}?v=20261204">
+    <link rel="stylesheet" href="{{ asset('css/mobile-responsive.css') }}?v=20261206">
 
     <!-- Flatpickr CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -1393,6 +1393,18 @@
             }
 
             document.addEventListener('click', function(e) {
+                const closedMenu = e.target.closest('.radial-ring-menu:not(.is-open)');
+                if (closedMenu) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const wrap = closedMenu.closest('.radial-action-wrap');
+                    const btn  = wrap ? wrap.querySelector('.radial-trigger-btn') : null;
+                    if (btn) btn.click();
+                    return;
+                }
+            }, true);
+
+            document.addEventListener('click', function(e) {
                 const trigger = e.target.closest('.radial-trigger-btn');
                 if (!trigger) {
                     if (!e.target.closest('.radial-ring-menu')) {
@@ -1524,6 +1536,208 @@
             window.addEventListener('scroll', closeAllRadialMenus, true);
             window.addEventListener('resize', closeAllRadialMenus);
         });
+    </script>
+
+    <!-- shadcn/ui Global AlertDialog Component -->
+    <div id="shadcnAlertDialog"
+         class="shadcn-dialog-overlay"
+         role="alertdialog"
+         aria-modal="true"
+         aria-labelledby="shadcnDialogTitle"
+         aria-describedby="shadcnDialogDesc">
+        <div class="shadcn-dialog-panel">
+            <div class="shadcn-dialog-header">
+                <div id="shadcnDialogIcon" class="shadcn-dialog-icon variant-destructive">
+                    <i class="fas fa-trash-alt"></i>
+                </div>
+                <div class="shadcn-dialog-body">
+                    <h2 id="shadcnDialogTitle" class="shadcn-dialog-title">Hapus Data Ini?</h2>
+                    <p id="shadcnDialogDesc" class="shadcn-dialog-desc"></p>
+                    <div id="shadcnDialogNote" class="shadcn-dialog-note" style="display: none;">
+                        <i class="fas fa-info-circle"></i>
+                        <span id="shadcnDialogNoteText"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="shadcn-dialog-footer">
+                <button type="button" id="shadcnDialogCancel" class="shadcn-btn shadcn-btn-outline">Batal</button>
+                <button type="button" id="shadcnDialogConfirm" class="shadcn-btn shadcn-btn-destructive">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const overlay    = document.getElementById('shadcnAlertDialog');
+            const iconBox    = document.getElementById('shadcnDialogIcon');
+            const titleEl    = document.getElementById('shadcnDialogTitle');
+            const descEl     = document.getElementById('shadcnDialogDesc');
+            const noteBox    = document.getElementById('shadcnDialogNote');
+            const noteTextEl = document.getElementById('shadcnDialogNoteText');
+            const cancelBtn  = document.getElementById('shadcnDialogCancel');
+            const confirmBtn = document.getElementById('shadcnDialogConfirm');
+
+            let activeResolver = null;
+            let lastFocusedEl  = null;
+
+            function closeDialog(result) {
+                if (!overlay || !activeResolver) return;
+                const resolve = activeResolver;
+                activeResolver = null;
+                overlay.classList.remove('is-open');
+                document.body.style.overflow = '';
+                if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+                    lastFocusedEl.focus();
+                }
+                lastFocusedEl = null;
+                resolve(result);
+            }
+
+            window.shadcnConfirm = function(options) {
+                const opts = typeof options === 'string' ? { description: options } : (options || {});
+                const variant     = opts.variant === 'default' ? 'default' : 'destructive';
+                const title       = opts.title || (variant === 'destructive' ? 'Konfirmasi Hapus' : 'Konfirmasi Tindakan');
+                const description = opts.description || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+                const entity      = opts.entity || '';
+                const note        = opts.note || '';
+                const cancelText  = opts.cancelText || 'Batal';
+                const confirmText = opts.confirmText || (variant === 'destructive' ? 'Ya, Hapus' : 'Lanjutkan');
+
+                if (!overlay) {
+                    return Promise.resolve(window.confirm(description));
+                }
+
+                // Close any open radial menu before displaying dialog
+                document.querySelectorAll('.radial-action-wrap.is-open').forEach(function(wrap) {
+                    wrap.classList.remove('is-open');
+                    const menu = wrap.querySelector('.radial-ring-menu');
+                    if (menu) menu.classList.remove('is-open');
+                    const trigger = wrap.querySelector('.radial-trigger-btn');
+                    if (trigger) {
+                        trigger.setAttribute('aria-expanded', 'false');
+                        const i = trigger.querySelector('i');
+                        if (i) {
+                            i.classList.remove('fa-times');
+                            i.classList.add('fa-ellipsis-v');
+                        }
+                    }
+                });
+
+                titleEl.textContent = title;
+
+                // Safely render description + highlighted entity without raw HTML injection
+                descEl.textContent = '';
+                if (entity && description.includes(':name')) {
+                    const parts = description.split(':name');
+                    parts.forEach(function(part, idx) {
+                        descEl.appendChild(document.createTextNode(part));
+                        if (idx < parts.length - 1) {
+                            const strong = document.createElement('strong');
+                            strong.className = 'shadcn-dialog-entity';
+                            strong.textContent = entity;
+                            descEl.appendChild(strong);
+                        }
+                    });
+                } else {
+                    descEl.appendChild(document.createTextNode(description));
+                    if (entity) {
+                        descEl.appendChild(document.createTextNode(' '));
+                        const strong = document.createElement('strong');
+                        strong.className = 'shadcn-dialog-entity';
+                        strong.textContent = '"' + entity + '"';
+                        descEl.appendChild(strong);
+                        descEl.appendChild(document.createTextNode('?'));
+                    }
+                }
+
+                if (note) {
+                    noteTextEl.textContent = note;
+                    noteBox.style.display = 'flex';
+                } else {
+                    noteTextEl.textContent = '';
+                    noteBox.style.display = 'none';
+                }
+
+                iconBox.className = 'shadcn-dialog-icon variant-' + variant;
+                iconBox.innerHTML = variant === 'destructive'
+                    ? '<i class="fas fa-trash-alt"></i>'
+                    : '<i class="fas fa-check-circle"></i>';
+
+                cancelBtn.textContent = cancelText;
+                confirmBtn.textContent = confirmText;
+                confirmBtn.className = 'shadcn-btn ' + (variant === 'destructive' ? 'shadcn-btn-destructive' : 'shadcn-btn-primary');
+
+                lastFocusedEl = document.activeElement;
+                overlay.classList.add('is-open');
+                document.body.style.overflow = 'hidden';
+
+                requestAnimationFrame(function() {
+                    // Focus cancel button by default on destructive dialogs (safe UX)
+                    (variant === 'destructive' ? cancelBtn : confirmBtn).focus();
+                });
+
+                return new Promise(function(resolve) {
+                    activeResolver = resolve;
+                });
+            };
+
+            window.confirmFormSubmit = function(event, options) {
+                const form = event.target && event.target.closest ? event.target.closest('form') : event.target;
+                if (!form) return true;
+                if (form.dataset.shadcnConfirmed === '1') {
+                    return true;
+                }
+                event.preventDefault();
+                window.shadcnConfirm(options).then(function(ok) {
+                    if (ok) {
+                        form.dataset.shadcnConfirmed = '1';
+                        HTMLFormElement.prototype.submit.call(form);
+                    }
+                });
+                return false;
+            };
+
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', function() { closeDialog(false); });
+            }
+            if (confirmBtn) {
+                confirmBtn.addEventListener('click', function() { closeDialog(true); });
+            }
+            if (overlay) {
+                overlay.addEventListener('click', function(e) {
+                    if (e.target === overlay) closeDialog(false);
+                });
+            }
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && overlay && overlay.classList.contains('is-open')) {
+                    e.preventDefault();
+                    closeDialog(false);
+                }
+            });
+
+            // Declarative interceptor for <form data-confirm="...">
+            document.addEventListener('submit', function(e) {
+                const form = e.target;
+                if (!form || !form.dataset || !form.dataset.confirm) return;
+                if (form.dataset.shadcnConfirmed === '1') return;
+
+                e.preventDefault();
+                window.shadcnConfirm({
+                    title: form.dataset.confirmTitle || (form.dataset.confirmVariant === 'default' ? 'Konfirmasi Tindakan' : 'Konfirmasi Hapus'),
+                    description: form.dataset.confirm,
+                    entity: form.dataset.confirmEntity || '',
+                    note: form.dataset.confirmNote || '',
+                    confirmText: form.dataset.confirmBtn || (form.dataset.confirmVariant === 'default' ? 'Lanjutkan' : 'Ya, Hapus'),
+                    cancelText: form.dataset.confirmCancel || 'Batal',
+                    variant: form.dataset.confirmVariant || 'destructive'
+                }).then(function(ok) {
+                    if (ok) {
+                        form.dataset.shadcnConfirmed = '1';
+                        HTMLFormElement.prototype.submit.call(form);
+                    }
+                });
+            }, true);
+        })();
     </script>
 
     @stack('scripts')

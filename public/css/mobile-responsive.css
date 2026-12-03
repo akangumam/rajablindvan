@@ -379,7 +379,7 @@ button.form-select > span {
     font-size: 13px;
     transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     position: relative;
-    z-index: 2;
+    z-index: 5;
     padding: 0;
 }
 
@@ -433,14 +433,19 @@ button.form-select > span {
     position: fixed;
     width: 0;
     height: 0;
-    z-index: 1060;
+    z-index: -1;
+    visibility: hidden;
     pointer-events: none;
     opacity: 0;
+    transition: opacity 0.18s ease, visibility 0s linear 0.25s;
 }
 
 .radial-ring-menu.is-open {
+    z-index: 1060;
+    visibility: visible;
     pointer-events: auto;
     opacity: 1;
+    transition: opacity 0.18s ease, visibility 0s linear 0s;
 }
 
 .radial-halo {
@@ -474,13 +479,14 @@ button.form-select > span {
     transform: translate(0px, 0px) scale(0.2) rotate(-90deg);
     opacity: 0;
     transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
-    pointer-events: auto;
+    pointer-events: none;
 }
 
 .radial-ring-menu.is-open .radial-action-item {
     transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(1) rotate(0deg);
     opacity: 1;
     transition-delay: calc(var(--idx, 0) * 45ms);
+    pointer-events: auto;
 }
 
 .radial-action-item:hover {
@@ -625,4 +631,207 @@ button.form-select > span {
 .drivvo-main .display-4.text-muted,
 .drivvo-main .display-6.text-muted {
     font-size: 2.1rem;
+}
+
+/* ==========================================================================
+   8. shadcn/ui AlertDialog (Modern Confirmation Modal)
+   ========================================================================== */
+.shadcn-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2050;
+    background: rgba(9, 9, 11, 0.52);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.16s ease, visibility 0s linear 0.16s;
+}
+
+.shadcn-dialog-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 0.16s ease, visibility 0s linear 0s;
+}
+
+.shadcn-dialog-panel {
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border: 1px solid #e4e4e7;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 20px 25px -5px rgba(9, 9, 11, 0.12), 0 8px 10px -6px rgba(9, 9, 11, 0.08);
+    transform: scale(0.96) translateY(4px);
+    opacity: 0;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.shadcn-dialog-overlay.is-open .shadcn-dialog-panel {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+}
+
+.shadcn-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.shadcn-dialog-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    margin-top: 1px;
+}
+
+.shadcn-dialog-icon.variant-destructive {
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fee2e2;
+}
+
+.shadcn-dialog-icon.variant-default {
+    background: #f4f4f5;
+    color: #18181b;
+    border: 1px solid #e4e4e7;
+}
+
+.shadcn-dialog-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.shadcn-dialog-title {
+    font-size: 16.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #09090b;
+    letter-spacing: -0.015em;
+    margin: 0;
+}
+
+.shadcn-dialog-desc {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #71717a;
+    margin: 6px 0 0 0;
+    word-break: break-word;
+}
+
+.shadcn-dialog-desc .shadcn-dialog-entity {
+    color: #18181b;
+    font-weight: 600;
+}
+
+.shadcn-dialog-note {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fafafa;
+    border: 1px solid #e4e4e7;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #52525b;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.shadcn-dialog-note i {
+    color: #71717a;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.shadcn-dialog-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    margin-top: 22px;
+}
+
+.shadcn-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 8px 16px;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+
+.shadcn-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #18181b;
+}
+
+.shadcn-btn-outline {
+    background: #ffffff;
+    color: #18181b;
+    border: 1px solid #e4e4e7;
+}
+
+.shadcn-btn-outline:hover {
+    background: #f4f4f5;
+    border-color: #d4d4d8;
+}
+
+.shadcn-btn-destructive {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #dc2626;
+}
+
+.shadcn-btn-destructive:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+.shadcn-btn-destructive:focus-visible {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #dc2626;
+}
+
+.shadcn-btn-primary {
+    background: #18181b;
+    color: #ffffff;
+    border: 1px solid #18181b;
+}
+
+.shadcn-btn-primary:hover {
+    background: #27272a;
+    border-color: #27272a;
+}
+
+@media (max-width: 480px) {
+    .shadcn-dialog-panel {
+        padding: 20px;
+    }
+
+    .shadcn-dialog-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .shadcn-btn {
+        width: 100%;
+    }
 }

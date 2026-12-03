@@ -233,7 +233,11 @@
                                         <form action="{{ route('settings.investors.destroy', $investor) }}"
                                               method="POST"
                                               class="radial-action-item"
-                                              onsubmit="return confirm('Are you sure you want to delete this investor?');">
+                                              data-confirm="Apakah Anda yakin ingin menghapus data investor"
+                                              data-confirm-title="Hapus Investor"
+                                              data-confirm-entity="{{ $investor->name }}"
+                                              data-confirm-note="Tindakan ini tidak dapat dibatalkan."
+                                              data-confirm-btn="Ya, Hapus">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="radial-item-btn btn-delete" title="Hapus Investor">

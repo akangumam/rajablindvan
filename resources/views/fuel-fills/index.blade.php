@@ -204,7 +204,10 @@
                                     <li><hr class="dropdown-divider"></li>
                                     <li>
                                         <form action="{{ route('fuel-fills.destroy', $fuel) }}" method="POST"
-                                              onsubmit="return confirm('Yakin want to delete data ini?')">
+                                              data-confirm="Apakah Anda yakin ingin menghapus data pengisian BBM ini?"
+                                              data-confirm-title="Hapus Data BBM"
+                                              data-confirm-note="Tindakan ini tidak dapat dibatalkan."
+                                              data-confirm-btn="Ya, Hapus">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="dropdown-item text-danger">

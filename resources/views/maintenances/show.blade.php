@@ -437,7 +437,10 @@
                     </a>
 
                     <form action="{{ route('maintenances.destroy', $maintenance) }}" method="POST" class="d-inline"
-                          onsubmit="return confirm('Yakin ingin menghapus data service ini? Tindakan ini tidak dapat dibatalkan.')">
+                          data-confirm="Apakah Anda yakin ingin menghapus data servis ini?"
+                          data-confirm-title="Hapus Data Servis"
+                          data-confirm-note="Tindakan ini tidak dapat dibatalkan."
+                          data-confirm-btn="Ya, Hapus">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-danger">

@@ -994,13 +994,15 @@
 @push('scripts')
 <script>
 function confirmDelete(event, vehicleName) {
-    event.preventDefault();
-
-    if (confirm('{{ __("common.confirm_delete_vehicle") }}'.replace(':name', vehicleName))) {
-        event.target.submit();
-    }
-
-    return false;
+    return window.confirmFormSubmit(event, {
+        title: @js(__('common.delete_vehicle')),
+        description: @js(__('common.confirm_delete_vehicle')),
+        entity: vehicleName,
+        note: 'Tindakan ini tidak dapat dibatalkan.',
+        confirmText: @js(__('common.delete_vehicle')),
+        cancelText: @js(__('common.cancel')),
+        variant: 'destructive'
+    });
 }
 
 function clearSearchInput(inputId) {

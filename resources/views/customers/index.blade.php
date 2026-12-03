@@ -592,7 +592,7 @@
                             @endif
                             @if($canDeleteCustomer)
                             <div class="radial-action-item">
-                                <form action="{{ route('customers.destroy', $customer) }}" method="POST" class="m-0" onsubmit="return confirmDelete(event, '{{ $customer->name }}')">
+                                <form action="{{ route('customers.destroy', $customer) }}" method="POST" class="m-0" onsubmit="return confirmDelete(event, @js($customer->company_name ?? $customer->name))">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="radial-item-btn btn-delete" title="{{ __('customer.delete_customer') }}">
@@ -672,14 +672,16 @@
 
 @push('scripts')
 <script>
-function confirmDelete(event, userName) {
-    event.preventDefault();
-
-    if (confirm('{{ __("customer.delete_confirm") }} "' + userName + '"?\n\n{{ __("customer.delete_note") }}')) {
-        event.target.submit();
-    }
-
-    return false;
+function confirmDelete(event, customerName) {
+    return window.confirmFormSubmit(event, {
+        title: @js(__('customer.delete_customer')),
+        description: @js(__('customer.delete_confirm')),
+        entity: customerName,
+        note: @js(__('customer.delete_note')),
+        confirmText: @js(__('customer.delete_customer')),
+        cancelText: @js(__('common.cancel')),
+        variant: 'destructive'
+    });
 }
 
 function clearSearchInput(inputId) {
