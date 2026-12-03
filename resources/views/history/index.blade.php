@@ -898,7 +898,7 @@
                     </div>
                 </div>
                 <div class="performance-item">
-                    <div class="performance-label">Balance (Total pendapatan - Total Biaya)</div>
+                    <div class="performance-label">Balance</div>
                     <div class="performance-value {{ $performance['balance'] >= 0 ? 'value-income' : 'value-expense' }}">
                         Rp {{ number_format($performance['balance'], 0, ',', '.') }}
                     </div>
