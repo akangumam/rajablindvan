@@ -252,7 +252,18 @@ class VehicleController extends Controller
         session(['last_active_vehicle_id' => $vehicle->id]);
         cookie()->queue(cookie('last_active_vehicle_id', $vehicle->id, 60 * 24 * 30));
 
-        $vehicle->load(['fuelFills', 'maintenances', 'expenses', 'documents', 'incomes']);
+        $vehicle->load([
+            'fuelFills',
+            'maintenances',
+            'expenses',
+            'documents',
+            'incomes',
+            'location',
+            'investor',
+            'assignedDrivers',
+            'orders.photos',
+            'orders.customer',
+        ]);
 
         // Period filter for financial stats
         $period    = $request->input('stat_period', 'all');
@@ -286,7 +297,154 @@ class VehicleController extends Controller
             'latest_odometer'          => $vehicle->getLatestOdometer(),
         ];
 
-        return view('vehicles.show', compact('vehicle', 'stats', 'period', 'periodLabel', 'statStart', 'statEnd'));
+        $galleryPhotos = $this->buildVehicleGallery($vehicle);
+        $recentActivities = $this->buildVehicleActivities($vehicle)->take(6);
+
+        return view('vehicles.show', compact(
+            'vehicle',
+            'stats',
+            'period',
+            'periodLabel',
+            'statStart',
+            'statEnd',
+            'galleryPhotos',
+            'recentActivities'
+        ));
+    }
+
+    /**
+     * Collect vehicle photos (cover photo, image documents, order handover photos).
+     */
+    private function buildVehicleGallery(Vehicle $vehicle): \Illuminate\Support\Collection
+    {
+        $items = collect();
+
+        if (!empty($vehicle->photo_path)) {
+            $items->push([
+                'url'      => asset('storage/' . $vehicle->photo_path),
+                'label'    => 'Cover',
+                'is_cover' => true,
+                'caption'  => $vehicle->name,
+            ]);
+        }
+
+        foreach ($vehicle->documents as $doc) {
+            if ($doc->file_type === 'image' && !empty($doc->document_path)) {
+                $items->push([
+                    'url'      => asset('storage/' . $doc->document_path),
+                    'label'    => $doc->document_type ?: 'Dokumen',
+                    'is_cover' => false,
+                    'caption'  => $doc->document_name,
+                ]);
+            }
+        }
+
+        foreach ($vehicle->orders as $order) {
+            foreach ($order->photos as $photo) {
+                $items->push([
+                    'url'      => $photo->url,
+                    'label'    => 'Serah Terima',
+                    'is_cover' => false,
+                    'caption'  => $photo->caption ?: ($photo->original_name ?: 'Foto Serah Terima'),
+                ]);
+            }
+        }
+
+        return $items->values();
+    }
+
+    /**
+     * Merge vehicle maintenance, fuel, expense, and income entries into a unified timeline.
+     */
+    private function buildVehicleActivities(Vehicle $vehicle): \Illuminate\Support\Collection
+    {
+        $activities = collect();
+
+        foreach ($vehicle->incomes as $income) {
+            $dt = $income->income_date ? Carbon::parse($income->income_date) : $income->created_at;
+            $activities->push([
+                'kind'       => 'PENDAPATAN',
+                'badge_cls'  => 'v2-act-badge-income',
+                'icon'       => 'fas fa-arrow-trend-up',
+                'icon_cls'   => 'v2-act-icon-income',
+                'title'      => $income->type ?: 'Pendapatan Kendaraan',
+                'date_ts'    => $dt ? $dt->timestamp : 0,
+                'date_str'   => $dt ? $dt->format('d M Y') : '-',
+                'odometer'   => $income->odometer,
+                'place'      => null,
+                'payment'    => null,
+                'note'       => $income->notes ?: $income->description,
+                'amount'     => (float) $income->amount,
+                'is_income'  => true,
+                'show_url'   => route('incomes.show', $income),
+                'edit_url'   => route('incomes.edit', $income),
+            ]);
+        }
+
+        foreach ($vehicle->fuelFills as $fuel) {
+            $dt = $fuel->fill_date ? Carbon::parse($fuel->fill_date) : $fuel->created_at;
+            $activities->push([
+                'kind'       => 'ISI BBM',
+                'badge_cls'  => 'v2-act-badge-fuel',
+                'icon'       => 'fas fa-gas-pump',
+                'icon_cls'   => 'v2-act-icon-fuel',
+                'title'      => 'Isi BBM ' . ($fuel->fuel_type ?: '') . ($fuel->liters ? ' (' . number_format((float) $fuel->liters, 1) . ' L)' : ''),
+                'date_ts'    => $dt ? $dt->timestamp : 0,
+                'date_str'   => $dt ? $dt->format('d M Y') : '-',
+                'odometer'   => $fuel->odometer,
+                'place'      => $fuel->spbu ?: $fuel->gas_station,
+                'payment'    => $fuel->payment_method,
+                'note'       => $fuel->notes,
+                'amount'     => (float) $fuel->total_cost,
+                'is_income'  => false,
+                'show_url'   => route('fuel-fills.show', $fuel),
+                'edit_url'   => route('fuel-fills.edit', $fuel),
+            ]);
+        }
+
+        foreach ($vehicle->maintenances as $m) {
+            $dt = $m->maintenance_date ? Carbon::parse($m->maintenance_date) : $m->created_at;
+            $activities->push([
+                'kind'       => 'SERVIS',
+                'badge_cls'  => 'v2-act-badge-service',
+                'icon'       => 'fas fa-wrench',
+                'icon_cls'   => 'v2-act-icon-service',
+                'title'      => $m->type ?: ($m->service_type ?: 'Servis & Perawatan'),
+                'date_ts'    => $dt ? $dt->timestamp : 0,
+                'date_str'   => $dt ? $dt->format('d M Y') : '-',
+                'odometer'   => $m->odometer,
+                'place'      => $m->workshop ?: $m->place,
+                'payment'    => $m->payment_method,
+                'note'       => $m->notes ?: $m->description,
+                'amount'     => (float) $m->cost,
+                'is_income'  => false,
+                'show_url'   => route('maintenances.show', $m),
+                'edit_url'   => route('maintenances.edit', $m),
+            ]);
+        }
+
+        foreach ($vehicle->expenses as $exp) {
+            $dt = $exp->expense_date ? Carbon::parse($exp->expense_date) : $exp->created_at;
+            $activities->push([
+                'kind'       => 'PENGELUARAN',
+                'badge_cls'  => 'v2-act-badge-expense',
+                'icon'       => 'fas fa-receipt',
+                'icon_cls'   => 'v2-act-icon-expense',
+                'title'      => $exp->expense_type ?: ($exp->category_label ?? 'Pengeluaran'),
+                'date_ts'    => $dt ? $dt->timestamp : 0,
+                'date_str'   => $dt ? $dt->format('d M Y') : '-',
+                'odometer'   => $exp->odometer,
+                'place'      => $exp->place ?: $exp->vendor,
+                'payment'    => $exp->payment_method,
+                'note'       => $exp->description ?: $exp->notes,
+                'amount'     => (float) $exp->amount,
+                'is_income'  => false,
+                'show_url'   => route('expenses.show', $exp),
+                'edit_url'   => route('expenses.edit', $exp),
+            ]);
+        }
+
+        return $activities->sortByDesc('date_ts')->values();
     }
 
     private function resolveStatPeriod($period, $statStart, $statEnd): array
