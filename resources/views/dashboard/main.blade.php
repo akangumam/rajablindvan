@@ -121,7 +121,7 @@
                             <span class="text-muted mx-1">•</span>
                             <span>Berakhir: {{ $item['end_date'] }}</span>
                         </div>
-                        <a href="{{ route('orders.index', ['status' => 'active']) }}" class="action-link ms-2 shrink-0">
+                        <a href="{{ route('orders.show', ['order' => $item['id']]) }}" class="action-link ms-2 shrink-0">
                             Detail <i class="fas fa-arrow-right"></i>
                         </a>
                     </div>
