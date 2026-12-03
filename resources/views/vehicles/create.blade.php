@@ -221,21 +221,21 @@
         <!-- Vehicle Information -->
         <div class="form-section mb-4">
             <h5 class="section-title">
-                <i class="fas fa-car me-2 text-primary"></i>Vehicle Information
+                <i class="fas fa-car me-2 text-primary"></i>Informasi Kendaraan
             </h5>
 
             <!-- Row 1: Brand & Type -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Brand <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="brandInput" name="brand" value="{{ old('brand') }}" required readonly style="cursor: pointer;" placeholder="Click to select brand">
-                    <small class="text-muted">Click to select from list</small>
+                    <label class="form-label">Merek <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="brandInput" name="brand" value="{{ old('brand') }}" required readonly style="cursor: pointer;" placeholder="Klik untuk memilih merek">
+                    <small class="text-muted">Klik untuk memilih dari daftar</small>
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Type</label>
+                    <label class="form-label">Tipe Kendaraan</label>
                     <select class="form-select" name="vehicle_type">
-                        <option value="">Select vehicle type</option>
+                        <option value="">Pilih tipe kendaraan</option>
                         <option value="MPV" {{ old('vehicle_type') == 'MPV' ? 'selected' : '' }}>MPV</option>
                         <option value="SUV" {{ old('vehicle_type') == 'SUV' ? 'selected' : '' }}>SUV</option>
                         <option value="Sedan" {{ old('vehicle_type') == 'Sedan' ? 'selected' : '' }}>Sedan</option>
@@ -253,23 +253,23 @@
             <!-- Row 2: Vehicle Name & Model -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Vehicle Name</label>
-                    <input type="text" class="form-control" id="nameInput" name="name" value="{{ old('name') }}" placeholder="Enter vehicle name or nickname">
-                    <small class="text-muted">Leave blank to auto-generate from Brand + Model</small>
+                    <label class="form-label">Nama Kendaraan</label>
+                    <input type="text" class="form-control" id="nameInput" name="name" value="{{ old('name') }}" placeholder="Masukkan nama atau julukan kendaraan">
+                    <small class="text-muted">Kosongkan untuk mengisi otomatis dari Merek + Model</small>
                 </div>
 
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Model <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="modelInput" name="model" value="{{ old('model') }}" required placeholder="Enter vehicle model">
+                    <input type="text" class="form-control" id="modelInput" name="model" value="{{ old('model') }}" required placeholder="Masukkan model kendaraan">
                 </div>
             </div>
 
             <!-- Row 3: Year & License Plate -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Year of Manufacture</label>
+                    <label class="form-label">Tahun Pembuatan</label>
                     <select class="form-select" name="year">
-                        <option value="">Select year</option>
+                        <option value="">Pilih tahun</option>
                         @for($y = date('Y'); $y >= 1980; $y--)
                             <option value="{{ $y }}" {{ old('year') == $y ? 'selected' : '' }}>{{ $y }}</option>
                         @endfor
@@ -277,7 +277,7 @@
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">License Plate/Plat Nomor</label>
+                    <label class="form-label">Plat Nomor</label>
                     <input type="text" class="form-control" name="license_plate" value="{{ old('license_plate') }}" placeholder="B 1234 ABC" style="text-transform: uppercase;">
                 </div>
             </div>
@@ -288,8 +288,8 @@
                     <label class="form-label">Kepemilikan <span class="text-danger">*</span></label>
                     <select class="form-select" name="ownership_select" id="ownershipSelect" required>
                         <option value="">-- Pilih Kepemilikan --</option>
-                        <option value="company" {{ old('ownership_select') == 'company' ? 'selected' : '' }}>Company Owned</option>
-                        <optgroup label="Investors">
+                        <option value="company" {{ old('ownership_select') == 'company' ? 'selected' : '' }}>Milik Perusahaan</option>
+                        <optgroup label="Investor">
                             @foreach(\App\Models\Investor::where('status', 'active')->orderBy('name')->get() as $inv)
                                 <option value="investor_{{ $inv->id }}" {{ old('ownership_select') == 'investor_'.$inv->id ? 'selected' : '' }}>
                                     {{ $inv->name }} ({{ $inv->investment_percentage }}%)
@@ -297,7 +297,7 @@
                             @endforeach
                         </optgroup>
                     </select>
-                    <small class="text-muted">Pilih Company Owned atau Investor pemilik kendaraan</small>
+                    <small class="text-muted">Pilih Milik Perusahaan atau Investor pemilik kendaraan</small>
 
                     <!-- Hidden fields for backend -->
                     <input type="hidden" name="ownership_type" id="ownershipType" value="{{ old('ownership_type', 'company') }}">
@@ -373,25 +373,25 @@
             <!-- Row 4: Chassis Number & Engine Number -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Chassis Number/Nomor Rangka</label>
-                    <input type="text" class="form-control" name="chassis_number" value="{{ old('chassis_number') }}" placeholder="Enter chassis number" style="text-transform: uppercase;">
+                    <label class="form-label">Nomor Rangka</label>
+                    <input type="text" class="form-control" name="chassis_number" value="{{ old('chassis_number') }}" placeholder="Masukkan nomor rangka" style="text-transform: uppercase;">
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Engine Number/Nomor Mesin</label>
-                    <input type="text" class="form-control" name="engine_number" value="{{ old('engine_number') }}" placeholder="Enter engine number" style="text-transform: uppercase;">
+                    <label class="form-label">Nomor Mesin</label>
+                    <input type="text" class="form-control" name="engine_number" value="{{ old('engine_number') }}" placeholder="Masukkan nomor mesin" style="text-transform: uppercase;">
                 </div>
             </div>
 
             <!-- Row 5: STNK Number & STNK Expiry -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Vehicle Registration Certificate Number/Nomor STNK</label>
-                    <input type="text" class="form-control" name="stnk_number" value="{{ old('stnk_number') }}" placeholder="Enter STNK number" style="text-transform: uppercase;">
+                    <label class="form-label">Nomor STNK</label>
+                    <input type="text" class="form-control" name="stnk_number" value="{{ old('stnk_number') }}" placeholder="Masukkan nomor STNK" style="text-transform: uppercase;">
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">VRCN Expiry Date/Masa Berlaku STNK</label>
+                    <label class="form-label">Masa Berlaku STNK</label>
                     <input type="date" class="form-control" name="stnk_expiry_date" value="{{ old('stnk_expiry_date') }}">
                 </div>
             </div>
@@ -399,12 +399,12 @@
             <!-- Row 6: KIR Number & KIR Expiry -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Vehicle Inspection Number/Nomor KIR</label>
-                    <input type="text" class="form-control" name="kir_number" value="{{ old('kir_number') }}" placeholder="Enter KIR number" style="text-transform: uppercase;">
+                    <label class="form-label">Nomor Uji KIR</label>
+                    <input type="text" class="form-control" name="kir_number" value="{{ old('kir_number') }}" placeholder="Masukkan nomor uji KIR" style="text-transform: uppercase;">
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">VIN Expiry Date/Masa Berlaku KIR</label>
+                    <label class="form-label">Masa Berlaku KIR</label>
                     <input type="date" class="form-control" name="kir_expiry_date" value="{{ old('kir_expiry_date') }}">
                 </div>
             </div>
@@ -412,9 +412,9 @@
             <!-- Row 6.5: GPS Expiry Date & Warna -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">GPS Expiry Date/Masa Berlaku GPS</label>
+                    <label class="form-label">Masa Berlaku GPS</label>
                     <input type="date" class="form-control" name="gps_expiry_date" value="{{ old('gps_expiry_date') }}">
-                    <small class="text-muted">Warning akan muncul 7 hari sebelum expired</small>
+                    <small class="text-muted">Peringatan akan muncul 7 hari sebelum masa berlaku habis</small>
                 </div>
 
                 <div class="col-md-6 mb-4">
@@ -428,17 +428,17 @@
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Upload Barcode</label>
                     <input type="file" class="form-control" name="barcode_image" accept="image/*" id="barcodeUpload">
-                    <small class="text-muted">Automatically view Barcode after Upload</small>
+                    <small class="text-muted">Pratinjau barcode akan tampil otomatis setelah diunggah</small>
                     <div id="barcodePreview" class="mt-2" style="display: none;">
-                        <img id="barcodeImg" src="" alt="Barcode Preview" style="max-width: 200px; height: auto; border: 1px solid #ddd; padding: 5px; border-radius: 4px;">
+                        <img id="barcodeImg" src="" alt="Pratinjau Barcode" style="max-width: 200px; height: auto; border: 1px solid #ddd; padding: 5px; border-radius: 4px;">
                     </div>
                 </div>
 
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Upload Dokumen Kendaraan</label>
-                    <input type="text" class="form-control mb-2" name="document_name" value="{{ old('document_name') }}" placeholder="Enter document name">
+                    <input type="text" class="form-control mb-2" name="document_name" value="{{ old('document_name') }}" placeholder="Masukkan nama dokumen">
                     <input type="file" class="form-control" name="vehicle_document" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                    <small class="text-muted">Supported formats: PDF, DOC, DOCX, JPG, PNG</small>
+                    <small class="text-muted">Format didukung: PDF, DOC, DOCX, JPG, PNG</small>
                 </div>
             </div>
         </div>

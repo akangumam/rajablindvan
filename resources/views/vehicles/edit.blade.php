@@ -406,8 +406,8 @@
             <!-- Row 6: KIR Number & KIR Expiry -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Nomor KIR</label>
-                    <input type="text" class="form-control" name="kir_number" value="{{ old('kir_number', $vehicle->kir_number) }}" placeholder="Masukkan nomor KIR" style="text-transform: uppercase;">
+                    <label class="form-label">Nomor Uji KIR</label>
+                    <input type="text" class="form-control" name="kir_number" value="{{ old('kir_number', $vehicle->kir_number) }}" placeholder="Masukkan nomor uji KIR" style="text-transform: uppercase;">
                 </div>
 
                 <div class="col-md-6 mb-4">
