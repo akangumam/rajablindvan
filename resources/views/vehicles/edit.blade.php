@@ -1,6 +1,6 @@
 @extends('layouts.drivvo')
 
-@section('title', 'Edit Vehicle')
+@section('title', 'Edit Kendaraan')
 
 @push('styles')
 <style>
@@ -195,17 +195,17 @@
     <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h4 class="mb-1">Edit Vehicle</h4>
-            <p class="text-muted mb-0">Update Vehicle Information {{ $vehicle->brand }} {{ $vehicle->model }}</p>
+            <h4 class="mb-1">Edit Kendaraan</h4>
+            <p class="text-muted mb-0">Perbarui Informasi Kendaraan {{ $vehicle->brand }} {{ $vehicle->model }}</p>
         </div>
         <a href="{{ route('vehicles.show', $vehicle->id) }}" class="btn btn-cancel">
-            <i class="fas fa-arrow-left me-2"></i>Back
+            <i class="fas fa-arrow-left me-2"></i>Kembali
         </a>
     </div>
 
     @if ($errors->any())
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <h6 class="alert-heading mb-2"><i class="fas fa-exclamation-triangle me-2"></i>An Error Occurred!</h6>
+            <h6 class="alert-heading mb-2"><i class="fas fa-exclamation-triangle me-2"></i>Terjadi Kesalahan!</h6>
             <ul class="mb-0 ps-3">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -222,21 +222,21 @@
         <!-- Vehicle Information -->
         <div class="form-section mb-4">
             <h5 class="section-title">
-                <i class="fas fa-car me-2 text-primary"></i>Vehicle Information
+                <i class="fas fa-car me-2 text-primary"></i>Informasi Kendaraan
             </h5>
 
             <!-- Row 1: Brand & Type -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Brand <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="brandInput" name="brand" value="{{ old('brand', $vehicle->brand) }}" required readonly style="cursor: pointer;" placeholder="Click to select brand">
-                    <small class="text-muted">Click to select from list</small>
+                    <label class="form-label">Merek <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="brandInput" name="brand" value="{{ old('brand', $vehicle->brand) }}" required readonly style="cursor: pointer;" placeholder="Klik untuk memilih merek">
+                    <small class="text-muted">Klik untuk memilih dari daftar</small>
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Type</label>
+                    <label class="form-label">Tipe Kendaraan</label>
                     <select class="form-select" name="vehicle_type">
-                        <option value="">Select vehicle type</option>
+                        <option value="">Pilih tipe kendaraan</option>
                         <option value="MPV" {{ old('vehicle_type', $vehicle->vehicle_type) == 'MPV' ? 'selected' : '' }}>MPV</option>
                         <option value="SUV" {{ old('vehicle_type', $vehicle->vehicle_type) == 'SUV' ? 'selected' : '' }}>SUV</option>
                         <option value="Sedan" {{ old('vehicle_type', $vehicle->vehicle_type) == 'Sedan' ? 'selected' : '' }}>Sedan</option>
@@ -254,22 +254,22 @@
             <!-- Row 2: Vehicle Name & Model -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Vehicle Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="nameInput" name="name" value="{{ old('name', $vehicle->name) }}" required placeholder="Enter vehicle name or nickname">
+                    <label class="form-label">Nama Kendaraan <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="nameInput" name="name" value="{{ old('name', $vehicle->name) }}" required placeholder="Masukkan nama atau julukan kendaraan">
                 </div>
 
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Model <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" id="modelInput" name="model" value="{{ old('model', $vehicle->model) }}" required placeholder="Enter vehicle model">
+                    <input type="text" class="form-control" id="modelInput" name="model" value="{{ old('model', $vehicle->model) }}" required placeholder="Masukkan model kendaraan">
                 </div>
             </div>
 
             <!-- Row 3: Year & License Plate -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Year of Manufacture</label>
+                    <label class="form-label">Tahun Pembuatan</label>
                     <select class="form-select" name="year">
-                        <option value="">Select year</option>
+                        <option value="">Pilih tahun</option>
                         @for($y = date('Y'); $y >= 1980; $y--)
                             <option value="{{ $y }}" {{ old('year', $vehicle->year) == $y ? 'selected' : '' }}>{{ $y }}</option>
                         @endfor
@@ -277,7 +277,7 @@
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">License Plate/Plat Nomor</label>
+                    <label class="form-label">Plat Nomor</label>
                     <input type="text" class="form-control" name="license_plate" value="{{ old('license_plate', $vehicle->license_plate) }}" placeholder="B 1234 ABC" style="text-transform: uppercase;">
                 </div>
             </div>
@@ -294,8 +294,8 @@
                     @endphp
                     <select class="form-select" name="ownership_select" id="ownershipSelect" required>
                         <option value="">-- Pilih Kepemilikan --</option>
-                        <option value="company" {{ $currentOwnership == 'company' ? 'selected' : '' }}>Company Owned</option>
-                        <optgroup label="Investors">
+                        <option value="company" {{ $currentOwnership == 'company' ? 'selected' : '' }}>Milik Perusahaan</option>
+                        <optgroup label="Investor">
                             @foreach(\App\Models\Investor::where('status', 'active')->orderBy('name')->get() as $inv)
                                 <option value="investor_{{ $inv->id }}" {{ $currentOwnership == 'investor_'.$inv->id ? 'selected' : '' }}>
                                     {{ $inv->name }} ({{ $inv->investment_percentage }}%)
@@ -303,7 +303,7 @@
                             @endforeach
                         </optgroup>
                     </select>
-                    <small class="text-muted">Pilih Company Owned atau Investor pemilik kendaraan</small>
+                    <small class="text-muted">Pilih Milik Perusahaan atau Investor pemilik kendaraan</small>
 
                     <!-- Hidden fields for backend -->
                     <input type="hidden" name="ownership_type" id="ownershipType" value="{{ old('ownership_type', $vehicle->ownership_type) }}">
@@ -380,25 +380,25 @@
             <!-- Row 4: Chassis Number & Engine Number -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Chassis Number/Nomor Rangka</label>
-                    <input type="text" class="form-control" name="chassis_number" value="{{ old('chassis_number', $vehicle->chassis_number) }}" placeholder="Enter chassis number" style="text-transform: uppercase;">
+                    <label class="form-label">Nomor Rangka</label>
+                    <input type="text" class="form-control" name="chassis_number" value="{{ old('chassis_number', $vehicle->chassis_number) }}" placeholder="Masukkan nomor rangka" style="text-transform: uppercase;">
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Engine Number/Nomor Mesin</label>
-                    <input type="text" class="form-control" name="engine_number" value="{{ old('engine_number', $vehicle->engine_number) }}" placeholder="Enter engine number" style="text-transform: uppercase;">
+                    <label class="form-label">Nomor Mesin</label>
+                    <input type="text" class="form-control" name="engine_number" value="{{ old('engine_number', $vehicle->engine_number) }}" placeholder="Masukkan nomor mesin" style="text-transform: uppercase;">
                 </div>
             </div>
 
             <!-- Row 5: STNK Number & STNK Expiry -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Vehicle Registration Certificate Number/Nomor STNK</label>
-                    <input type="text" class="form-control" name="stnk_number" value="{{ old('stnk_number', $vehicle->stnk_number) }}" placeholder="Enter STNK number" style="text-transform: uppercase;">
+                    <label class="form-label">Nomor STNK</label>
+                    <input type="text" class="form-control" name="stnk_number" value="{{ old('stnk_number', $vehicle->stnk_number) }}" placeholder="Masukkan nomor STNK" style="text-transform: uppercase;">
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">VRCN Expiry Date/Masa Berlaku STNK</label>
+                    <label class="form-label">Masa Berlaku STNK</label>
                     <input type="date" class="form-control" name="stnk_expiry_date" value="{{ old('stnk_expiry_date', $vehicle->stnk_expiry_date ? $vehicle->stnk_expiry_date->format('Y-m-d') : '') }}">
                 </div>
             </div>
@@ -406,12 +406,12 @@
             <!-- Row 6: KIR Number & KIR Expiry -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Vehicle Inspection Number/Nomor KIR</label>
-                    <input type="text" class="form-control" name="kir_number" value="{{ old('kir_number', $vehicle->kir_number) }}" placeholder="Enter KIR number" style="text-transform: uppercase;">
+                    <label class="form-label">Nomor KIR</label>
+                    <input type="text" class="form-control" name="kir_number" value="{{ old('kir_number', $vehicle->kir_number) }}" placeholder="Masukkan nomor KIR" style="text-transform: uppercase;">
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">VIN Expiry Date/Masa Berlaku KIR</label>
+                    <label class="form-label">Masa Berlaku KIR</label>
                     <input type="date" class="form-control" name="kir_expiry_date" value="{{ old('kir_expiry_date', $vehicle->kir_expiry_date ? $vehicle->kir_expiry_date->format('Y-m-d') : '') }}">
                 </div>
             </div>
@@ -419,9 +419,9 @@
             <!-- Row 6.5: GPS Expiry Date & Warna -->
             <div class="row">
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">GPS Expiry Date/Masa Berlaku GPS</label>
+                    <label class="form-label">Masa Berlaku GPS</label>
                     <input type="date" class="form-control" name="gps_expiry_date" value="{{ old('gps_expiry_date', $vehicle->gps_expiry_date ? $vehicle->gps_expiry_date->format('Y-m-d') : '') }}">
-                    <small class="text-muted">Warning akan muncul 7 hari sebelum expired</small>
+                    <small class="text-muted">Peringatan akan muncul 7 hari sebelum masa berlaku habis</small>
                 </div>
 
                 <div class="col-md-6 mb-4">
@@ -435,32 +435,32 @@
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Upload Barcode</label>
                     <input type="file" class="form-control" name="barcode_image" accept="image/*" id="barcodeUpload">
-                    <small class="text-muted">Automatically view Barcode after Upload</small>
+                    <small class="text-muted">Pratinjau barcode akan tampil otomatis setelah diunggah</small>
                     @if($vehicle->barcode_path)
                         <div class="mt-2">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <small class="text-muted">Current barcode:</small>
+                                <small class="text-muted">Barcode saat ini:</small>
                                 <button type="button" class="btn btn-sm btn-danger" onclick="confirmDeleteBarcode()">
                                     <i class="fas fa-trash me-1"></i>Hapus Barcode
                                 </button>
                             </div>
-                            <img src="{{ Storage::url($vehicle->barcode_path) }}" alt="Current Barcode" style="max-width: 200px; height: auto; border: 1px solid #ddd; padding: 5px; border-radius: 4px;">
+                            <img src="{{ Storage::url($vehicle->barcode_path) }}" alt="Barcode Saat Ini" style="max-width: 200px; height: auto; border: 1px solid #ddd; padding: 5px; border-radius: 4px;">
                         </div>
                     @endif
                     <div id="barcodePreview" class="mt-2" style="display: none;">
-                        <small class="text-muted">New barcode:</small><br>
-                        <img id="barcodeImg" src="" alt="Barcode Preview" style="max-width: 200px; height: auto; border: 1px solid #ddd; padding: 5px; border-radius: 4px;">
+                        <small class="text-muted">Barcode baru:</small><br>
+                        <img id="barcodeImg" src="" alt="Pratinjau Barcode" style="max-width: 200px; height: auto; border: 1px solid #ddd; padding: 5px; border-radius: 4px;">
                     </div>
                 </div>
 
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Upload Dokumen Kendaraan</label>
-                    <input type="text" class="form-control mb-2" name="document_name" value="{{ old('document_name', $vehicle->document_name) }}" placeholder="Enter document name">
+                    <input type="text" class="form-control mb-2" name="document_name" value="{{ old('document_name', $vehicle->document_name) }}" placeholder="Masukkan nama dokumen">
                     <input type="file" class="form-control" name="vehicle_document" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
-                    <small class="text-muted">Supported formats: PDF, DOC, DOCX, JPG, PNG</small>
+                    <small class="text-muted">Format didukung: PDF, DOC, DOCX, JPG, PNG</small>
                     @if($vehicle->document_path)
                         <div class="mt-2">
-                            <small class="text-muted">Current document: <a href="{{ Storage::url($vehicle->document_path) }}" target="_blank">{{ $vehicle->document_name ?? 'View Document' }}</a></small>
+                            <small class="text-muted">Dokumen saat ini: <a href="{{ Storage::url($vehicle->document_path) }}" target="_blank">{{ $vehicle->document_name ?? 'Lihat Dokumen' }}</a></small>
                         </div>
                     @endif
                 </div>
@@ -470,32 +470,32 @@
         <!-- Status and Notes -->
         <div class="form-section mb-4">
             <h5 class="section-title">
-                <i class="fas fa-info-circle me-2 text-primary"></i>Status dan Notes
+                <i class="fas fa-info-circle me-2 text-primary"></i>Status dan Catatan
             </h5>
 
             <div class="mb-4">
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', $vehicle->is_active) ? 'checked' : '' }}>
                     <label class="form-check-label" for="is_active">
-                        <strong>Status Active</strong>
-                        <p class="text-muted small mb-0">Active Vehicle will be displayed in list available vehicles</p>
+                        <strong>Status Aktif</strong>
+                        <p class="text-muted small mb-0">Kendaraan aktif akan ditampilkan pada daftar kendaraan tersedia</p>
                     </label>
                 </div>
             </div>
 
             <div class="mb-4">
-                <label class="form-label">Notes</label>
-                <textarea class="form-control" name="notes" rows="4" placeholder="Add notes about this vehicle...">{{ old('notes', $vehicle->notes) }}</textarea>
+                <label class="form-label">Catatan</label>
+                <textarea class="form-control" name="notes" rows="4" placeholder="Tambahkan catatan mengenai kendaraan ini...">{{ old('notes', $vehicle->notes) }}</textarea>
             </div>
         </div>
 
         <!-- Action Buttons -->
         <div class="d-flex gap-3 justify-content-end">
             <a href="{{ route('vehicles.show', $vehicle->id) }}" class="btn btn-cancel">
-                <i class="fas fa-times me-2"></i>CANCEL
+                <i class="fas fa-times me-2"></i>BATAL
             </a>
             <button type="submit" class="btn btn-save">
-                <i class="fas fa-save me-2"></i>Save Changes
+                <i class="fas fa-save me-2"></i>Simpan Perubahan
             </button>
         </div>
     </form>
@@ -514,13 +514,13 @@
 <div id="brandPopup" class="brand-popup">
     <div class="brand-popup-content">
         <div class="brand-popup-header">
-            <h5>Select Brand</h5>
+            <h5>Pilih Merek</h5>
             <button class="close-popup" id="closeBrandPopup">&times;</button>
         </div>
 
         <div class="brand-search-container">
             <div class="brand-search-wrapper">
-                <input type="text" class="brand-search-input" id="brandSearchInput" placeholder="Search brand..." autofocus>
+                <input type="text" class="brand-search-input" id="brandSearchInput" placeholder="Cari merek..." autofocus>
                 <i class="fas fa-search brand-search-icon"></i>
                 <button type="button" class="clear-brand-search" onclick="clearBrandSearch()" style="position: absolute; right: 35px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #95a5a6; cursor: pointer; font-size: 14px; display: none;">
                     <i class="fas fa-times"></i>
@@ -578,7 +578,7 @@
         </div>
 
         <div class="brand-popup-footer">
-            <a href="#" class="add-new-brand-btn" id="addNewBrand">ADD NEW</a>
+            <a href="#" class="add-new-brand-btn" id="addNewBrand">+ TAMBAH MEREK BARU</a>
         </div>
     </div>
 </div>
@@ -660,7 +660,7 @@ addNewBrand.addEventListener('click', function(e) {
     brandInput.removeAttribute('readonly');
     brandInput.value = '';
     brandInput.focus();
-    brandInput.setAttribute('placeholder', 'Type brand manually...');
+    brandInput.setAttribute('placeholder', 'Ketik merek secara manual...');
     brandPopup.style.display = 'none';
 });
 
