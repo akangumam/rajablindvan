@@ -3,10 +3,14 @@
 @section('title', 'Edit Order')
 
 @section('content')
+@php
+    $fromShow = request('from') === 'show' || old('redirect_to') === 'show';
+    $cancelUrl = $fromShow ? route('orders.show', $order->id) : route('orders.index');
+@endphp
 <div class="container-fluid">
     <div class="page-header">
         <h1 class="page-title">
-            <i class="bi bi-pencil"></i> Edit Order
+            <i class="fas fa-pencil-alt"></i> Edit Order
         </h1>
         <p class="page-subtitle">Update order information &amp; handover photos</p>
     </div>
@@ -19,6 +23,9 @@
             <form action="{{ route('orders.update', $order->id) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
+                @if($fromShow)
+                    <input type="hidden" name="redirect_to" value="show">
+                @endif
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
@@ -117,10 +124,10 @@
 
                 <div class="mt-4 pt-3 border-top d-flex gap-2">
                     <button type="submit" class="btn btn-success px-4">
-                        <i class="bi bi-check-circle me-1"></i> Save Changes
+                        <i class="fas fa-check me-1"></i> Save Changes
                     </button>
-                    <a href="{{ route('orders.index') }}" class="btn btn-secondary px-4">
-                        <i class="bi bi-x-circle me-1"></i> Cancel
+                    <a href="{{ $cancelUrl }}" class="btn btn-secondary px-4">
+                        <i class="fas fa-times me-1"></i> Cancel
                     </a>
                 </div>
             </form>

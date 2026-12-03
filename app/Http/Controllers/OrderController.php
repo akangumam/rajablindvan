@@ -196,6 +196,10 @@ class OrderController extends Controller
         // Upload new handover photos
         $this->saveUploadedPhotos($request, $order);
 
+        if ($request->input('redirect_to') === 'show') {
+            return redirect()->route('orders.show', $order)->with('success', 'Order & handover photos updated successfully.');
+        }
+
         return redirect()->route('orders.index')->with('success', 'Order updated successfully.');
     }
 

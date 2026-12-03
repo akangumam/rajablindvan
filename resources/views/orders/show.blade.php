@@ -76,7 +76,7 @@
                 <span class="badge bg-primary bg-opacity-10 text-primary ms-2">{{ $order->photos->count() }} Foto</span>
             </h5>
             @if(auth()->user()->canManageVehicles())
-                <a href="{{ route('orders.edit', $order) }}" class="btn btn-sm btn-outline-primary">
+                <a href="{{ route('orders.edit', ['order' => $order->id, 'from' => 'show']) }}" class="btn btn-sm btn-outline-primary">
                     <i class="fas fa-plus-circle me-1"></i> Kelola / Tambah Foto
                 </a>
             @endif
@@ -114,7 +114,7 @@
                     <i class="fas fa-images fa-3x mb-3 opacity-25"></i>
                     <p class="mb-2">Belum ada foto serah terima kendaraan yang diunggah.</p>
                     @if(auth()->user()->canManageVehicles())
-                        <a href="{{ route('orders.edit', $order) }}" class="btn btn-sm btn-primary">
+                        <a href="{{ route('orders.edit', ['order' => $order->id, 'from' => 'show']) }}" class="btn btn-sm btn-primary">
                             <i class="fas fa-camera me-1"></i> Upload Foto Sekarang
                         </a>
                     @endif
