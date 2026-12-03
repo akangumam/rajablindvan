@@ -1127,10 +1127,70 @@
     <!-- TAB PANES -->
     <div id="tab-ringkasan" class="v2-tab-pane">
         <div class="row g-3">
-            <!-- Left Column: Aktivitas Terakhir + Barcode Isi BBM -->
+            <!-- Left Column: Barcode Isi BBM (kiri atas) + Aktivitas Terakhir -->
             <div class="col-lg-7">
-                <!-- Aktivitas Terakhir -->
+                <!-- Barcode Isi BBM -->
                 <div class="v2-card mb-3">
+                    <div class="v2-card-header">
+                        <h4 class="v2-card-title">Barcode Isi BBM</h4>
+                        @if(auth()->user()->canManageVehicles())
+                            <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="openUploadBarcodeModal()">
+                                <i class="fas fa-upload"></i> {{ $vehicle->barcode_path ? 'Ganti Barcode' : 'Upload Barcode' }}
+                            </button>
+                        @endif
+                    </div>
+                    <div class="p-3">
+                        @if($vehicle->barcode_path)
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="p-1 bg-white border rounded-3" style="width: 68px; height: 68px; display: flex; align-items: center; justify-content: center; cursor: pointer;" onclick="viewBarcodeFullscreen()">
+                                        <img src="{{ asset('storage/' . $vehicle->barcode_path) }}"
+                                             alt="Vehicle Barcode"
+                                             id="vehicleBarcode"
+                                             style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold text-dark" style="font-size: 13.5px;">Barcode BBM {{ $vehicle->license_plate }}</div>
+                                        <div style="font-size: 12px; color: #71717a;">Klik gambar untuk memperbesar &amp; scan SPBU</div>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="viewBarcodeFullscreen()">
+                                        <i class="fas fa-expand"></i> Lihat
+                                    </button>
+                                    <a href="{{ asset('storage/' . $vehicle->barcode_path) }}" download="barcode-{{ $vehicle->license_plate }}.png" class="v2-btn" style="height: 30px; font-size: 12px;">
+                                        <i class="fas fa-download"></i> Download
+                                    </a>
+                                    @if(auth()->user()->canManageVehicles())
+                                    <button type="button" class="v2-btn v2-btn-danger-soft" style="height: 30px; font-size: 12px;" onclick="confirmDeleteBarcode()">
+                                        <i class="fas fa-trash"></i> Hapus
+                                    </button>
+                                    @endif
+                                </div>
+                            </div>
+                        @else
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 py-1">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="bg-light border rounded-3 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; color: #94a3b8;">
+                                        <i class="fas fa-qrcode" style="font-size: 24px;"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold text-dark" style="font-size: 13.5px;">Barcode belum diunggah</div>
+                                        <div style="font-size: 12px; color: #71717a;">Upload QR/Barcode subsidi BBM untuk pengisian di SPBU</div>
+                                    </div>
+                                </div>
+                                @if(auth()->user()->canManageVehicles())
+                                <button type="button" class="v2-btn v2-btn-primary" style="height: 32px;" onclick="openUploadBarcodeModal()">
+                                    <i class="fas fa-upload"></i> Upload Barcode
+                                </button>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Aktivitas Terakhir -->
+                <div class="v2-card">
                     <div class="v2-card-header">
                         <h4 class="v2-card-title">Aktivitas Terakhir</h4>
                         <button type="button" class="btn btn-link p-0 text-primary text-decoration-none" style="font-size: 12.5px; font-weight: 600;" onclick="switchV2Tab('tab-riwayat')">
@@ -1196,66 +1256,6 @@
                                 <div style="font-size: 13px;">Belum ada aktivitas servis, BBM, pengeluaran, atau pendapatan</div>
                             </div>
                         @endforelse
-                    </div>
-                </div>
-
-                <!-- Barcode Isi BBM -->
-                <div class="v2-card">
-                    <div class="v2-card-header">
-                        <h4 class="v2-card-title">Barcode Isi BBM</h4>
-                        @if(auth()->user()->canManageVehicles())
-                            <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="openUploadBarcodeModal()">
-                                <i class="fas fa-upload"></i> {{ $vehicle->barcode_path ? 'Ganti Barcode' : 'Upload Barcode' }}
-                            </button>
-                        @endif
-                    </div>
-                    <div class="p-3">
-                        @if($vehicle->barcode_path)
-                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="p-1 bg-white border rounded-3" style="width: 68px; height: 68px; display: flex; align-items: center; justify-content: center; cursor: pointer;" onclick="viewBarcodeFullscreen()">
-                                        <img src="{{ asset('storage/' . $vehicle->barcode_path) }}"
-                                             alt="Vehicle Barcode"
-                                             id="vehicleBarcode"
-                                             style="max-width: 100%; max-height: 100%; object-fit: contain;">
-                                    </div>
-                                    <div>
-                                        <div class="fw-semibold text-dark" style="font-size: 13.5px;">Barcode BBM {{ $vehicle->license_plate }}</div>
-                                        <div style="font-size: 12px; color: #71717a;">Klik gambar untuk memperbesar &amp; scan SPBU</div>
-                                    </div>
-                                </div>
-                                <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="viewBarcodeFullscreen()">
-                                        <i class="fas fa-expand"></i> Lihat
-                                    </button>
-                                    <a href="{{ asset('storage/' . $vehicle->barcode_path) }}" download="barcode-{{ $vehicle->license_plate }}.png" class="v2-btn" style="height: 30px; font-size: 12px;">
-                                        <i class="fas fa-download"></i> Download
-                                    </a>
-                                    @if(auth()->user()->canManageVehicles())
-                                    <button type="button" class="v2-btn v2-btn-danger-soft" style="height: 30px; font-size: 12px;" onclick="confirmDeleteBarcode()">
-                                        <i class="fas fa-trash"></i> Hapus
-                                    </button>
-                                    @endif
-                                </div>
-                            </div>
-                        @else
-                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 py-1">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="bg-light border rounded-3 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; color: #94a3b8;">
-                                        <i class="fas fa-qrcode" style="font-size: 24px;"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-semibold text-dark" style="font-size: 13.5px;">Barcode belum diunggah</div>
-                                        <div style="font-size: 12px; color: #71717a;">Upload QR/Barcode subsidi BBM untuk pengisian di SPBU</div>
-                                    </div>
-                                </div>
-                                @if(auth()->user()->canManageVehicles())
-                                <button type="button" class="v2-btn v2-btn-primary" style="height: 32px;" onclick="openUploadBarcodeModal()">
-                                    <i class="fas fa-upload"></i> Upload Barcode
-                                </button>
-                                @endif
-                            </div>
-                        @endif
                     </div>
                 </div>
             </div>
