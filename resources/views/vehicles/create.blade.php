@@ -423,7 +423,22 @@
                 </div>
             </div>
 
-            <!-- Row 7: Barcode Upload -->
+            <!-- Row 7: Foto Cover Kendaraan, Barcode & Dokumen -->
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <label class="form-label">Foto Cover / Utama Kendaraan</label>
+                    <input type="file" class="form-control @error('cover_photo') is-invalid @enderror" name="cover_photo" accept="image/*" id="coverPhotoUpload">
+                    <small class="text-muted">Format: JPG, PNG, WEBP (Maks. 5 MB). Ditampilkan saat baris kendaraan di-hover pada daftar.</small>
+                    @error('cover_photo')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
+                    <div id="coverPhotoPreview" class="mt-2" style="display: none;">
+                        <img id="coverPhotoImg" src="" alt="Pratinjau Foto Cover" style="max-width: 240px; max-height: 150px; object-fit: cover; border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 8: Barcode Upload -->
             <div class="row">
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Upload Barcode</label>
@@ -668,6 +683,26 @@ vehicleForm.addEventListener('submit', function(e) {
         }
     }
 });
+
+// Preview Cover Photo
+const coverPhotoUpload = document.getElementById('coverPhotoUpload');
+if (coverPhotoUpload) {
+    coverPhotoUpload.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const wrap = document.getElementById('coverPhotoPreview');
+        const img  = document.getElementById('coverPhotoImg');
+        if (file && wrap && img) {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                img.src = ev.target.result;
+                wrap.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        } else if (wrap) {
+            wrap.style.display = 'none';
+        }
+    });
+}
 </script>
 @endpush
 @endsection

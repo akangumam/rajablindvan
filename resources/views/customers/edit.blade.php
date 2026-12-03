@@ -57,6 +57,54 @@
         <div class="invalid-feedback">{{ $message }}</div>
     @enderror
 </div>
+
+<!-- Customer Photo -->
+<div class="mb-3">
+    <label for="customerPhotoInput" class="form-label">
+        <i class="fas fa-camera" style="color: #5B7C99; margin-right: 8px;"></i>
+        Foto Pelanggan <span class="text-muted fw-normal small">(Opsional)</span>
+    </label>
+    <input type="file" class="form-control @error('photo') is-invalid @enderror" id="customerPhotoInput" name="photo" accept="image/*">
+    <small class="text-muted">Format: JPG, PNG, WEBP (Maks. 5 MB). Ditampilkan saat baris pesanan di-hover.</small>
+    @error('photo')
+        <div class="invalid-feedback">{{ $message }}</div>
+    @enderror
+    @if($customer->photo_path)
+        <div class="mt-2 d-flex align-items-center gap-3 flex-wrap">
+            <img src="{{ Storage::url($customer->photo_path) }}" alt="Foto Pelanggan Saat Ini" style="width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid #e2e8f0; padding: 2px;">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="remove_photo" id="remove_photo" value="1">
+                <label class="form-check-label text-danger small fw-semibold" for="remove_photo">
+                    Hapus foto saat ini
+                </label>
+            </div>
+        </div>
+    @endif
+    <div id="customerPhotoPreview" class="mt-2" style="display: none;">
+        <small class="text-muted d-block mb-1">Foto baru:</small>
+        <img id="customerPhotoImg" src="" alt="Pratinjau Foto Pelanggan" style="width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid #e2e8f0; padding: 2px;">
+    </div>
+</div>
+@endsection
+
+@section('additional-scripts')
+<script>
+document.getElementById('customerPhotoInput')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const wrap = document.getElementById('customerPhotoPreview');
+    const img  = document.getElementById('customerPhotoImg');
+    if (file && wrap && img) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            img.src = ev.target.result;
+            wrap.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    } else if (wrap) {
+        wrap.style.display = 'none';
+    }
+});
+</script>
 @endsection
 
 

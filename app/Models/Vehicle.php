@@ -4,9 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 class Vehicle extends Model
 {
+    protected static bool $photoColumnChecked = false;
+
     protected $fillable = [
         'name',
         'brand',
@@ -22,6 +26,7 @@ class Vehicle extends Model
         'kir_expiry_date',
         'gps_expiry_date',
         'barcode_path',
+        'photo_path',
         'document_name',
         'document_path',
         'engine_type',
@@ -269,5 +274,45 @@ class Vehicle extends Model
     public function getBrandLogoUrl(): string
     {
         return asset($this->getBrandLogo());
+    }
+
+    /**
+     * Ensure vehicles.photo_path column exists on deployments before migrate runs.
+     */
+    public static function ensurePhotoColumnExists(): void
+    {
+        if (static::$photoColumnChecked) {
+            return;
+        }
+        static::$photoColumnChecked = true;
+
+        try {
+            if (Schema::hasTable('vehicles') && !Schema::hasColumn('vehicles', 'photo_path')) {
+                Schema::table('vehicles', function (Blueprint $table) {
+                    $table->string('photo_path')->nullable()->after('barcode_path');
+                });
+            }
+        } catch (\Throwable $e) {
+            // Non-fatal fallback
+        }
+    }
+
+    /**
+     * Get primary cover photo URL (uploaded cover photo, then first image document, or null).
+     */
+    public function getCoverPhotoUrlAttribute(): ?string
+    {
+        if (!empty($this->photo_path)) {
+            return asset('storage/' . $this->photo_path);
+        }
+
+        if ($this->relationLoaded('documents')) {
+            $imgDoc = $this->documents->firstWhere('file_type', 'image');
+            if ($imgDoc && !empty($imgDoc->document_path)) {
+                return asset('storage/' . $imgDoc->document_path);
+            }
+        }
+
+        return null;
     }
 }

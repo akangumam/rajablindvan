@@ -548,7 +548,16 @@
         </thead>
         <tbody>
             @foreach($customers as $index => $customer)
-            <tr>
+            @php
+                $cPreviewPayload = [
+                    'mode' => 'customer',
+                    'customerPhoto' => $customer->photo_url,
+                    'customerInitials' => $customer->initials,
+                    'title' => $customer->company_name ?? $customer->name,
+                    'subtitle' => trim(($customer->pic_name ? 'PIC: ' . $customer->pic_name : '') . ($customer->contact_number ?? $customer->phone ? (($customer->pic_name ? ' • ' : '') . ($customer->contact_number ?? $customer->phone)) : '')),
+                ];
+            @endphp
+            <tr data-hover-preview='@json($cPreviewPayload)'>
                 <td class="text-center text-muted" style="width: 44px;">{{ $index + 1 }}</td>
                 <td data-label="Company Name">
                     <div class="user-name">{{ $customer->company_name ?? $customer->name }}</div>

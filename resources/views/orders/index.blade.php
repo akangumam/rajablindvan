@@ -268,7 +268,30 @@
                     </thead>
                     <tbody>
                         @forelse($orders as $index => $order)
-                        <tr>
+                        @php
+                            $oVehicle = $order->vehicle;
+                            $oCustomer = $order->customer;
+                            $oVehicleCover = $oVehicle ? $oVehicle->cover_photo_url : null;
+                            $oHandoverPhoto = $order->photos->first() ? $order->photos->first()->url : null;
+                            $oPrimaryImg = $oVehicleCover ?: $oHandoverPhoto;
+                            $oTag = $oVehicleCover ? 'Foto Utama Mobil' : ($oHandoverPhoto ? 'Foto Serah Terima' : ($oVehicle->brand ?? 'Kendaraan'));
+                            $oBadgeClass = $order->status_color === 'danger' ? 'status-danger' : ($order->status_color === 'warning' ? 'status-warning' : 'status-success');
+                            $oPreviewPayload = [
+                                'mode' => 'order',
+                                'image' => $oPrimaryImg,
+                                'fallbackLogo' => $oVehicle ? $oVehicle->getBrandLogoUrl() : null,
+                                'tag' => $oTag,
+                                'title' => $oVehicle->name ?? '-',
+                                'subtitle' => trim(($oVehicle->license_plate ?? '-') . ($oVehicle && $oVehicle->year ? ' • ' . $oVehicle->year : '') . ' • ' . $order->rental_type),
+                                'badge' => $order->status_text,
+                                'badgeClass' => $oBadgeClass,
+                                'customerPhoto' => $oCustomer ? $oCustomer->photo_url : null,
+                                'customerInitials' => $oCustomer ? $oCustomer->initials : 'P',
+                                'customerName' => $oCustomer ? ($oCustomer->company_name ?? $oCustomer->name) : '-',
+                                'customerMeta' => $oCustomer ? trim(($oCustomer->pic_name ? 'PIC: ' . $oCustomer->pic_name : '') . ($oCustomer->contact_number ? ($oCustomer->pic_name ? ' • ' : '') . $oCustomer->contact_number : '')) : '',
+                            ];
+                        @endphp
+                        <tr data-hover-preview='@json($oPreviewPayload)'>
                             <td class="text-center text-muted">{{ $index + 1 }}</td>
                             <td data-label="Kendaraan" class="col-vehicle">{{ $order->vehicle->name ?? '-' }}</td>
                             <td data-label="License Plate" class="text-nowrap">{{ $order->vehicle->license_plate ?? '-' }}</td>
@@ -303,20 +326,14 @@
                             </td>
                             <td data-label="Actions" class="text-center text-nowrap">
                                 <div class="radial-action-wrap">
-                                    <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi ({{ $order->photos->count() }} foto)">
+                                    <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
                                         <i class="fas fa-ellipsis-v"></i>
-                                        @if($order->photos->count() > 0)
-                                            <span class="radial-trigger-badge">{{ $order->photos->count() }}</span>
-                                        @endif
                                     </button>
                                     <div class="radial-ring-menu">
                                         <div class="radial-halo"></div>
                                         <div class="radial-action-item">
                                             <a href="{{ route('orders.show', $order->id) }}" class="radial-item-btn btn-view" title="Detail &amp; Foto ({{ $order->photos->count() }})">
                                                 <i class="fas fa-eye"></i>
-                                                @if($order->photos->count() > 0)
-                                                    <span class="radial-trigger-badge">{{ $order->photos->count() }}</span>
-                                                @endif
                                             </a>
                                         </div>
 

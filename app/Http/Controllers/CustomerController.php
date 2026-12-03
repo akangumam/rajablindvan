@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Customer;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class CustomerController extends Controller
 {
@@ -48,9 +50,18 @@ class CustomerController extends Controller
             'company_address' => 'required|string',
             'pic_name' => 'required|string|max:255',
             'contact_number' => 'required|string|max:20',
+            'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
 
         try {
+            Customer::ensurePhotoColumnExists();
+            $photoPath = null;
+            if ($request->hasFile('photo')) {
+                $photoFile = $request->file('photo');
+                $storedName = Str::uuid() . '.' . $photoFile->getClientOriginalExtension();
+                $photoPath = $photoFile->storeAs('customer_photos', $storedName, 'public');
+            }
+
             // Create Customer record
             $customerData = [
                 'name' => $validated['company_name'], // Use company name as main name
@@ -58,6 +69,7 @@ class CustomerController extends Controller
                 'company_address' => $validated['company_address'],
                 'pic_name' => $validated['pic_name'],
                 'contact_number' => $validated['contact_number'],
+                'photo_path' => $photoPath,
                 'phone' => $validated['contact_number'], // Use contact_number as phone for compatibility
                 'is_active' => true,
             ];
@@ -123,7 +135,24 @@ class CustomerController extends Controller
             'company_address' => 'required|string',
             'pic_name' => 'required|string|max:255',
             'contact_number' => 'required|string|max:20',
+            'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'remove_photo' => 'nullable|boolean',
         ]);
+
+        Customer::ensurePhotoColumnExists();
+        $photoPath = $customer->photo_path;
+        if ($request->boolean('remove_photo') && $photoPath) {
+            Storage::disk('public')->delete($photoPath);
+            $photoPath = null;
+        }
+        if ($request->hasFile('photo')) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
+            $photoFile = $request->file('photo');
+            $storedName = Str::uuid() . '.' . $photoFile->getClientOriginalExtension();
+            $photoPath = $photoFile->storeAs('customer_photos', $storedName, 'public');
+        }
 
         // Update customer data
         $customer->update([
@@ -132,6 +161,7 @@ class CustomerController extends Controller
             'company_address' => $validated['company_address'],
             'pic_name' => $validated['pic_name'],
             'contact_number' => $validated['contact_number'],
+            'photo_path' => $photoPath,
             'phone' => $validated['contact_number'],
         ]);
 
@@ -148,6 +178,10 @@ class CustomerController extends Controller
         if ($customer->getActiveRentals()->count() > 0) {
             return redirect()->route('customers.index')
                 ->with('error', 'Customer tidak dapat dihapus karena masih memiliki rental aktif!');
+        }
+
+        if ($customer->photo_path) {
+            Storage::disk('public')->delete($customer->photo_path);
         }
 
         $customer->delete();

@@ -430,7 +430,34 @@
                 </div>
             </div>
 
-            <!-- Row 7: Barcode Upload & Document Upload -->
+            <!-- Row 7: Foto Cover Kendaraan -->
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <label class="form-label">Foto Cover / Utama Kendaraan</label>
+                    <input type="file" class="form-control @error('cover_photo') is-invalid @enderror" name="cover_photo" accept="image/*" id="coverPhotoUpload">
+                    <small class="text-muted">Format: JPG, PNG, WEBP (Maks. 5 MB). Ditampilkan saat baris kendaraan di-hover pada daftar.</small>
+                    @error('cover_photo')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
+                    @if($vehicle->photo_path)
+                        <div class="mt-2 d-flex align-items-center gap-3 flex-wrap">
+                            <img src="{{ Storage::url($vehicle->photo_path) }}" alt="Foto Cover Saat Ini" style="width: 160px; height: 105px; object-fit: cover; border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px;">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="remove_cover_photo" id="remove_cover_photo" value="1">
+                                <label class="form-check-label text-danger small fw-semibold" for="remove_cover_photo">
+                                    Hapus foto cover saat ini
+                                </label>
+                            </div>
+                        </div>
+                    @endif
+                    <div id="coverPhotoPreview" class="mt-2" style="display: none;">
+                        <small class="text-muted d-block mb-1">Foto cover baru:</small>
+                        <img id="coverPhotoImg" src="" alt="Pratinjau Foto Cover" style="max-width: 240px; max-height: 150px; object-fit: cover; border: 1px solid #e2e8f0; border-radius: 8px; padding: 3px;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 8: Barcode Upload & Document Upload -->
             <div class="row">
                 <div class="col-md-6 mb-4">
                     <label class="form-label">Upload Barcode</label>
@@ -678,6 +705,26 @@ if (barcodeUpload) {
             reader.readAsDataURL(file);
         } else {
             document.getElementById('barcodePreview').style.display = 'none';
+        }
+    });
+}
+
+// Preview Cover Photo
+const coverPhotoUpload = document.getElementById('coverPhotoUpload');
+if (coverPhotoUpload) {
+    coverPhotoUpload.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const wrap = document.getElementById('coverPhotoPreview');
+        const img  = document.getElementById('coverPhotoImg');
+        if (file && wrap && img) {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                img.src = ev.target.result;
+                wrap.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        } else if (wrap) {
+            wrap.style.display = 'none';
         }
     });
 }

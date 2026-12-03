@@ -53,6 +53,11 @@
                                     <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Vehicle Information</h6>
                                 </div>
                                 <div class="card-body">
+                                    @if($vehicle->photo_path)
+                                    <div class="mb-3">
+                                        <img src="{{ Storage::url($vehicle->photo_path) }}" alt="{{ $vehicle->name }}" class="img-fluid rounded" style="width: 100%; max-height: 210px; object-fit: cover; border: 1px solid #e2e8f0;">
+                                    </div>
+                                    @endif
                                     <table class="table table-borderless mb-0">
                                         <tr>
                                             <td class="fw-bold" style="width: 40%;">Vehicle Type:</td>

@@ -23,13 +23,13 @@ class VehicleController extends Controller
         // Build query based on user type
         if ($user && $user->isPengelola()) {
             // Pengelola sees all vehicles
-            $query = Vehicle::with(['fuelFills', 'maintenances', 'expenses', 'location']);
+            $query = Vehicle::with(['fuelFills', 'maintenances', 'expenses', 'location', 'documents']);
         } elseif ($user && $user->isSopir()) {
             // Sopir only sees assigned vehicles
-            $query = $user->vehicles()->with(['fuelFills', 'maintenances', 'expenses', 'location']);
+            $query = $user->vehicles()->with(['fuelFills', 'maintenances', 'expenses', 'location', 'documents']);
         } else {
             // Guest or no user_type - show all (fallback)
-            $query = Vehicle::with(['fuelFills', 'maintenances', 'expenses', 'location']);
+            $query = Vehicle::with(['fuelFills', 'maintenances', 'expenses', 'location', 'documents']);
         }
 
         // Apply location filter
@@ -101,6 +101,7 @@ class VehicleController extends Controller
                 'location_id' => 'required',
                 'new_location_name' => 'required_if:location_id,new|nullable|string|max:255',
                 'document_name' => 'nullable|string|max:255',
+                'cover_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
                 'barcode_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
                 'vehicle_document' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:5120',
                 'engine_type' => 'nullable|string|max:255',
@@ -141,6 +142,16 @@ class VehicleController extends Controller
             if ($validated['ownership_type'] === 'company') {
                 $validated['investor_id'] = null;
             }
+
+            // Handle cover photo upload
+            Vehicle::ensurePhotoColumnExists();
+            if ($request->hasFile('cover_photo')) {
+                $coverFile = $request->file('cover_photo');
+                $coverStored = Str::uuid() . '.' . $coverFile->getClientOriginalExtension();
+                $coverPath = $coverFile->storeAs('vehicle_photos', $coverStored, 'public');
+                $validated['photo_path'] = $coverPath;
+            }
+            unset($validated['cover_photo']);
 
             // Handle barcode image upload
             if ($request->hasFile('barcode_image')) {
@@ -244,9 +255,9 @@ class VehicleController extends Controller
         $vehicle->load(['fuelFills', 'maintenances', 'expenses', 'documents', 'incomes']);
 
         // Period filter for financial stats
-        $period    = $request->get('stat_period', 'all');
-        $statStart = $request->get('stat_start');
-        $statEnd   = $request->get('stat_end');
+        $period    = $request->input('stat_period', 'all');
+        $statStart = $request->input('stat_start');
+        $statEnd   = $request->input('stat_end');
 
         [$periodLabel, $dateFrom, $dateTo] = $this->resolveStatPeriod($period, $statStart, $statEnd);
 
@@ -342,6 +353,8 @@ class VehicleController extends Controller
             'location_id' => 'required',
             'new_location_name' => 'required_if:location_id,new|nullable|string|max:255',
             'document_name' => 'nullable|string|max:255',
+            'cover_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'remove_cover_photo' => 'nullable|boolean',
             'barcode_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
             'vehicle_document' => 'nullable|file|mimes:pdf,doc,docx,jpg,jpeg,png|max:5120',
             'engine_type' => 'nullable|string|max:255',
@@ -378,6 +391,22 @@ class VehicleController extends Controller
             }
         }
         unset($validated['new_location_name']);
+
+        // Handle cover photo removal / upload
+        Vehicle::ensurePhotoColumnExists();
+        if ($request->boolean('remove_cover_photo') && $vehicle->photo_path) {
+            Storage::disk('public')->delete($vehicle->photo_path);
+            $validated['photo_path'] = null;
+        }
+        if ($request->hasFile('cover_photo')) {
+            if ($vehicle->photo_path) {
+                Storage::disk('public')->delete($vehicle->photo_path);
+            }
+            $coverFile = $request->file('cover_photo');
+            $coverStored = Str::uuid() . '.' . $coverFile->getClientOriginalExtension();
+            $validated['photo_path'] = $coverFile->storeAs('vehicle_photos', $coverStored, 'public');
+        }
+        unset($validated['cover_photo'], $validated['remove_cover_photo']);
 
         // Handle barcode image upload
         if ($request->hasFile('barcode_image')) {
@@ -466,6 +495,10 @@ class VehicleController extends Controller
             if ($hasFuelFills || $hasMaintenances || $hasExpenses) {
                 return redirect()->route('vehicles.index')
                     ->with('error', 'Tidak dapat menghapus kendaraan yang memiliki riwayat transaksi. Nonaktifkan kendaraan sebagai gantinya.');
+            }
+
+            if ($vehicle->photo_path) {
+                Storage::disk('public')->delete($vehicle->photo_path);
             }
 
             $vehicle->delete();

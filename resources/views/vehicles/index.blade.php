@@ -762,7 +762,22 @@
         </thead>
         <tbody>
             @foreach($vehicles as $index => $vehicle)
-            <tr>
+            @php
+                $vCoverUrl = $vehicle->cover_photo_url;
+                $vBadgeLabel = !$vehicle->is_active ? __('common.inactive') : ($vehicle->isCurrentlyBooked() ? __('common.rented') : __('common.available'));
+                $vBadgeClass = !$vehicle->is_active ? 'status-danger' : ($vehicle->isCurrentlyBooked() ? 'status-warning' : 'status-success');
+                $vPreviewPayload = [
+                    'mode' => 'vehicle',
+                    'image' => $vCoverUrl,
+                    'fallbackLogo' => $vehicle->getBrandLogoUrl(),
+                    'tag' => $vCoverUrl ? 'Foto Cover' : ($vehicle->brand ?: 'Kendaraan'),
+                    'title' => $vehicle->name,
+                    'subtitle' => trim(($vehicle->license_plate ?: '-') . ' • ' . ($vehicle->vehicle_type ?: $vehicle->model) . ($vehicle->year ? ' (' . $vehicle->year . ')' : '')),
+                    'badge' => $vBadgeLabel,
+                    'badgeClass' => $vBadgeClass,
+                ];
+            @endphp
+            <tr data-hover-preview='@json($vPreviewPayload)'>
                 <td class="vehicle-icon-cell">{{ ($vehicles->currentPage() - 1) * $vehicles->perPage() + $index + 1 }}</td>
                 <td>
                     <a href="{{ route('vehicles.show', $vehicle->id) }}" class="vehicle-name">

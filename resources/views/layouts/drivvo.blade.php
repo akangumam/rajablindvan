@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Mobile Responsive CSS -->
-    <link rel="stylesheet" href="{{ asset('css/mobile-responsive.css') }}?v=20261206">
+    <link rel="stylesheet" href="{{ asset('css/mobile-responsive.css') }}?v=20261208">
 
     <!-- Flatpickr CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -1737,6 +1737,161 @@
                     }
                 });
             }, true);
+        })();
+    </script>
+
+    <!-- Floating Row Hover Mini-Thumbnail Preview Controller -->
+    <div id="rowHoverPreviewCard" class="row-hover-preview-card" aria-hidden="true"></div>
+    <script>
+        (function() {
+            const card = document.getElementById('rowHoverPreviewCard');
+            if (!card) return;
+            const supportsHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+            if (!supportsHover) return;
+
+            let hoverTimer = null;
+            let activeRow = null;
+
+            function hidePreview() {
+                clearTimeout(hoverTimer);
+                activeRow = null;
+                card.classList.remove('is-visible');
+            }
+
+            function positionCard(row, clientX) {
+                const margin = 12;
+                const rect = row.getBoundingClientRect();
+                const cardW = card.offsetWidth || 96;
+                const cardH = card.offsetHeight || 64;
+
+                let left = clientX + 14;
+                if (left + cardW + margin > window.innerWidth) {
+                    left = clientX - cardW - 14;
+                }
+                if (left < margin) left = margin;
+
+                // Anchor strictly above or below the hovered row so table cells remain uncovered
+                let top = rect.top - cardH - 6;
+                if (top < margin) {
+                    top = rect.bottom + 6;
+                }
+                if (top + cardH + margin > window.innerHeight) {
+                    top = window.innerHeight - cardH - margin;
+                }
+
+                card.style.left = left + 'px';
+                card.style.top = top + 'px';
+            }
+
+            function makeThumb(imgUrl, fallbackLogo, initials, isSquare) {
+                const box = document.createElement('div');
+                box.className = 'rhp-thumb' + (isSquare ? ' is-square' : '');
+
+                if (imgUrl) {
+                    const img = document.createElement('img');
+                    img.className = 'rhp-cover';
+                    img.src = imgUrl;
+                    img.alt = '';
+                    box.appendChild(img);
+                } else if (fallbackLogo) {
+                    const logo = document.createElement('img');
+                    logo.className = 'rhp-logo-fallback';
+                    logo.src = fallbackLogo;
+                    logo.alt = '';
+                    box.appendChild(logo);
+                } else if (initials) {
+                    const init = document.createElement('div');
+                    init.className = 'rhp-thumb-initials';
+                    init.textContent = initials;
+                    box.appendChild(init);
+                } else {
+                    const icon = document.createElement('i');
+                    icon.className = 'fas fa-car rhp-thumb-icon';
+                    box.appendChild(icon);
+                }
+
+                return box;
+            }
+
+            function renderPreview(data) {
+                card.textContent = '';
+
+                if (data.mode === 'customer') {
+                    card.appendChild(makeThumb(data.customerPhoto, null, data.customerInitials || 'P', true));
+                    return;
+                }
+
+                if (data.mode === 'vehicle') {
+                    card.appendChild(makeThumb(data.image, data.fallbackLogo, null, !data.image));
+                    return;
+                }
+
+                if (data.mode === 'order') {
+                    // Vehicle / handover thumbnail + Customer thumbnail
+                    card.appendChild(makeThumb(data.image, data.fallbackLogo, null, !data.image));
+                    card.appendChild(makeThumb(data.customerPhoto, null, data.customerInitials || 'P', true));
+                }
+            }
+
+            document.addEventListener('mouseover', function(e) {
+                const row = e.target.closest('tr[data-hover-preview]');
+                if (!row) {
+                    hidePreview();
+                    return;
+                }
+
+                if (
+                    e.target.closest('td.col-actions, .radial-action-wrap, .radial-ring-menu') ||
+                    document.querySelector('.radial-action-wrap.is-open, .shadcn-dialog-overlay.is-open')
+                ) {
+                    hidePreview();
+                    return;
+                }
+
+                if (row === activeRow) {
+                    positionCard(row, e.clientX);
+                    return;
+                }
+
+                clearTimeout(hoverTimer);
+                activeRow = row;
+                const cx = e.clientX;
+
+                hoverTimer = setTimeout(function() {
+                    if (activeRow !== row) return;
+                    try {
+                        const data = JSON.parse(row.getAttribute('data-hover-preview') || '{}');
+                        renderPreview(data);
+                        card.classList.add('is-visible');
+                        positionCard(row, cx);
+                    } catch (err) {
+                        hidePreview();
+                    }
+                }, 120);
+            });
+
+            document.addEventListener('mousemove', function(e) {
+                if (!activeRow || !card.classList.contains('is-visible')) return;
+                if (e.target.closest('td.col-actions, .radial-action-wrap, .radial-ring-menu')) {
+                    hidePreview();
+                    return;
+                }
+                positionCard(activeRow, e.clientX);
+            });
+
+            document.addEventListener('mouseout', function(e) {
+                if (!activeRow) return;
+                const nextRow = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('tr[data-hover-preview]') : null;
+                if (nextRow !== activeRow) {
+                    hidePreview();
+                }
+            });
+
+            window.addEventListener('scroll', hidePreview, true);
+            document.addEventListener('mousedown', hidePreview);
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') hidePreview();
+            });
         })();
     </script>
 

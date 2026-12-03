@@ -18,7 +18,7 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         OrderPhoto::ensureTableExists();
-        $query = Order::with(['vehicle', 'customer', 'photos']);
+        $query = Order::with(['vehicle.documents', 'customer', 'photos']);
         
         $status = strtolower((string) $request->input('status', 'active'));
         if ($status !== 'all') {
