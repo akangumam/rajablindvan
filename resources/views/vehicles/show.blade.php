@@ -345,30 +345,61 @@
         gap: 5px;
     }
 
-    .v2-quick-specs {
+    .v2-hero-spec-box {
+        background: #fcfcfd;
+        border: 1px solid #e4e4e7;
+        border-radius: 10px;
+        padding: 12px 14px;
+    }
+
+    .v2-hero-spec-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #f4f4f5;
+    }
+
+    .v2-hero-spec-title {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #09090b;
+    }
+
+    .v2-hero-spec-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 12px 16px;
-        padding: 14px 0;
-        border-top: 1px solid #f4f4f5;
-        border-bottom: 1px solid #f4f4f5;
+        gap: 10px 14px;
     }
 
     .v2-spec-label {
-        font-size: 11px;
+        font-size: 10.5px;
         color: #71717a;
-        margin-bottom: 2px;
+        margin-bottom: 1px;
     }
 
     .v2-spec-val {
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 600;
         color: #18181b;
+        word-break: break-word;
+    }
+
+    .v2-hero-bottom {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid #f4f4f5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
     }
 
     .v2-expiry-strip {
-        padding: 12px 0;
-        border-bottom: 1px solid #f4f4f5;
+        padding: 0;
+        border-bottom: none;
     }
 
     .v2-expiry-strip-head {
@@ -663,7 +694,7 @@
     }
 
     @media (max-width: 768px) {
-        .v2-quick-specs {
+        .v2-hero-spec-grid {
             grid-template-columns: repeat(2, 1fr);
         }
         .v2-media-main {
@@ -920,108 +951,274 @@
                     @endif
                 </div>
 
-                <!-- Quick Specs 2x3 -->
-                <div class="v2-quick-specs">
-                    <div>
-                        <div class="v2-spec-label">Tipe</div>
-                        <div class="v2-spec-val">{{ $vehicle->vehicle_type ?? '-' }}</div>
-                    </div>
-                    <div>
-                        <div class="v2-spec-label">Tahun</div>
-                        <div class="v2-spec-val">{{ $vehicle->year ?? '-' }}</div>
-                    </div>
-                    <div>
-                        <div class="v2-spec-label">Odometer</div>
-                        <div class="v2-spec-val">{{ number_format($stats['latest_odometer']) }} km</div>
-                    </div>
-                    <div>
-                        <div class="v2-spec-label">Kepemilikan</div>
-                        <div class="v2-spec-val">{{ $vehicle->ownership_type === 'investor' ? 'Investor Owned' : 'Company Owned' }}</div>
-                    </div>
-                    <div>
-                        <div class="v2-spec-label">Tarif Harian</div>
-                        <div class="v2-spec-val">
-                            {{ $vehicle->daily_rental_rate > 0 ? 'Rp ' . number_format($vehicle->daily_rental_rate, 0, ',', '.') : '-' }}
-                        </div>
-                    </div>
-                    <div>
-                        <div class="v2-spec-label">Tarif Bulanan</div>
-                        <div class="v2-spec-val">
-                            {{ $vehicle->monthly_rental_rate > 0 ? 'Rp ' . number_format($vehicle->monthly_rental_rate, 0, ',', '.') : '-' }}
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Expiry Inline Strip -->
-                <div class="v2-expiry-strip">
-                    <div class="v2-expiry-strip-head">
-                        <span class="v2-expiry-strip-title">Masa Berlaku Dokumen</span>
+                <!-- Embedded Spesifikasi Box (Kanan Hero) -->
+                <div class="v2-hero-spec-box">
+                    <div class="v2-hero-spec-head">
+                        <span class="v2-hero-spec-title">Spesifikasi</span>
                         @if(auth()->user()->canManageVehicles())
-                        <button type="button" class="btn btn-link p-0 text-primary text-decoration-none" style="font-size: 12px; font-weight: 600;" onclick="openUpdateExpiryDatesModal()">
-                            <i class="fas fa-edit me-1"></i>Update
-                        </button>
+                            <a href="{{ route('vehicles.edit', $vehicle->id) }}" class="text-primary text-decoration-none" style="font-size: 12px; font-weight: 600;">Edit</a>
                         @endif
                     </div>
-                    <div class="v2-expiry-pills">
-                        <span class="v2-exp-chip {{ $stnkMeta['chip_cls'] }}">
-                            <i class="fas {{ $stnkMeta['days'] !== null && $stnkMeta['days'] <= 30 ? 'fa-exclamation-triangle' : 'fa-check-circle' }}"></i>
-                            <strong>STNK</strong> {{ $stnkMeta['set'] ? $stnkMeta['sisa'] : 'Not Set' }}
-                        </span>
-                        <span class="v2-exp-chip {{ $kirMeta['chip_cls'] }}">
-                            <i class="fas {{ $kirMeta['days'] !== null && $kirMeta['days'] <= 30 ? 'fa-exclamation-triangle' : 'fa-check-circle' }}"></i>
-                            <strong>KIR</strong> {{ $kirMeta['set'] ? $kirMeta['sisa'] : 'Not Set' }}
-                        </span>
-                        <span class="v2-exp-chip {{ $gpsMeta['chip_cls'] }}">
-                            <i class="fas {{ $gpsMeta['days'] !== null && $gpsMeta['days'] <= 7 ? 'fa-exclamation-triangle' : 'fa-check-circle' }}"></i>
-                            <strong>GPS</strong> {{ $gpsMeta['set'] ? $gpsMeta['sisa'] : 'Not Set' }}
-                        </span>
+                    <div class="v2-hero-spec-grid">
+                        <div>
+                            <div class="v2-spec-label">Merek</div>
+                            <div class="v2-spec-val">{{ $vehicle->brand ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Model</div>
+                            <div class="v2-spec-val">{{ $vehicle->model ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Tahun</div>
+                            <div class="v2-spec-val">{{ $vehicle->year ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Tipe</div>
+                            <div class="v2-spec-val">{{ $vehicle->vehicle_type ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">No. Rangka</div>
+                            <div class="v2-spec-val" style="font-family: ui-monospace, monospace; font-size: 11.5px;">{{ $vehicle->chassis_number ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">No. Mesin</div>
+                            <div class="v2-spec-val" style="font-family: ui-monospace, monospace; font-size: 11.5px;">{{ $vehicle->engine_number ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Nomor STNK</div>
+                            <div class="v2-spec-val">{{ $vehicle->stnk_number ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Nomor Uji KIR</div>
+                            <div class="v2-spec-val">{{ $vehicle->kir_number ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Bahan Bakar</div>
+                            <div class="v2-spec-val">{{ $vehicle->engine_type ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Transmisi</div>
+                            <div class="v2-spec-val">{{ $vehicle->transmission ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Kapasitas Tangki</div>
+                            <div class="v2-spec-val">{{ $vehicle->tank_capacity ? $vehicle->tank_capacity . ' L' : '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Warna</div>
+                            <div class="v2-spec-val">{{ $vehicle->color ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Kepemilikan</div>
+                            <div class="v2-spec-val">{{ $vehicle->ownership_type === 'investor' ? 'Investor Owned' : 'Company Owned' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Tarif Harian</div>
+                            <div class="v2-spec-val">{{ $vehicle->daily_rental_rate > 0 ? 'Rp ' . number_format($vehicle->daily_rental_rate, 0, ',', '.') : '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="v2-spec-label">Tarif Bulanan</div>
+                            <div class="v2-spec-val">{{ $vehicle->monthly_rental_rate > 0 ? 'Rp ' . number_format($vehicle->monthly_rental_rate, 0, ',', '.') : '-' }}</div>
+                        </div>
                     </div>
                 </div>
+            </div>
+        </div>
 
-                <!-- Driver / Investor Footer -->
-                <div class="v2-hero-footer">
-                    @if($vehicle->ownership_type === 'investor' && $vehicle->investor)
-                        <div class="v2-person-chip">
-                            <div class="v2-person-avatar">{{ strtoupper(mb_substr($vehicle->investor->name, 0, 2)) }}</div>
-                            <div>
-                                <div style="font-size: 13px; font-weight: 600; color: #09090b;">{{ $vehicle->investor->name }}</div>
-                                <div style="font-size: 11.5px; color: #71717a;">
-                                    Investor • Profit Share {{ $vehicle->investor->investment_percentage }}%
+        <!-- Hero Bottom Bar: Masa Berlaku Dokumen Pills + Driver / Investor -->
+        <div class="v2-hero-bottom">
+            <div class="v2-expiry-strip flex-grow-1">
+                <div class="v2-expiry-strip-head justify-content-start gap-3">
+                    <span class="v2-expiry-strip-title">Masa Berlaku Dokumen</span>
+                    @if(auth()->user()->canManageVehicles())
+                    <button type="button" class="btn btn-link p-0 text-primary text-decoration-none" style="font-size: 12px; font-weight: 600;" onclick="openUpdateExpiryDatesModal()">
+                        <i class="fas fa-edit me-1"></i>Update
+                    </button>
+                    @endif
+                </div>
+                <div class="v2-expiry-pills">
+                    <span class="v2-exp-chip {{ $stnkMeta['chip_cls'] }}">
+                        <i class="fas {{ $stnkMeta['days'] !== null && $stnkMeta['days'] <= 30 ? 'fa-exclamation-triangle' : 'fa-check-circle' }}"></i>
+                        <strong>STNK</strong> {{ $stnkMeta['set'] ? $stnkMeta['sisa'] : 'Not Set' }}
+                    </span>
+                    <span class="v2-exp-chip {{ $kirMeta['chip_cls'] }}">
+                        <i class="fas {{ $kirMeta['days'] !== null && $kirMeta['days'] <= 30 ? 'fa-exclamation-triangle' : 'fa-check-circle' }}"></i>
+                        <strong>KIR</strong> {{ $kirMeta['set'] ? $kirMeta['sisa'] : 'Not Set' }}
+                    </span>
+                    <span class="v2-exp-chip {{ $gpsMeta['chip_cls'] }}">
+                        <i class="fas {{ $gpsMeta['days'] !== null && $gpsMeta['days'] <= 7 ? 'fa-exclamation-triangle' : 'fa-check-circle' }}"></i>
+                        <strong>GPS</strong> {{ $gpsMeta['set'] ? $gpsMeta['sisa'] : 'Not Set' }}
+                    </span>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-3">
+                @if($vehicle->ownership_type === 'investor' && $vehicle->investor)
+                    <div class="v2-person-chip">
+                        <div class="v2-person-avatar">{{ strtoupper(mb_substr($vehicle->investor->name, 0, 2)) }}</div>
+                        <div>
+                            <div style="font-size: 12.5px; font-weight: 600; color: #09090b;">{{ $vehicle->investor->name }}</div>
+                            <div style="font-size: 11px; color: #71717a;">Investor • Share {{ $vehicle->investor->investment_percentage }}%</div>
+                        </div>
+                    </div>
+                    @if(auth()->user()->hasRole(['super_admin']))
+                    <a href="{{ route('settings.investors.show', $vehicle->investor) }}" class="v2-btn" style="height: 30px; font-size: 12px;">
+                        <i class="fas fa-chart-line text-primary"></i> Laporan
+                    </a>
+                    @endif
+                @elseif($firstDriver)
+                    <div class="v2-person-chip">
+                        <div class="v2-person-avatar">{{ strtoupper(mb_substr($firstDriver->name, 0, 2)) }}</div>
+                        <div>
+                            <div style="font-size: 12.5px; font-weight: 600; color: #09090b;">{{ $firstDriver->name }}</div>
+                            <div style="font-size: 11px; color: #71717a;">Driver Kendaraan</div>
+                        </div>
+                    </div>
+                    @if(auth()->user()->isPengelola())
+                    <a href="{{ route('vehicles.assign-drivers', $vehicle->id) }}" class="v2-btn" style="height: 30px; font-size: 12px;">Ganti</a>
+                    @endif
+                @else
+                    @if(auth()->user()->isPengelola())
+                    <a href="{{ route('vehicles.assign-drivers', $vehicle->id) }}" class="v2-btn" style="height: 30px; font-size: 12px;">
+                        <i class="fas fa-user-plus text-primary"></i> Atur Sopir
+                    </a>
+                    @endif
+                @endif
+            </div>
+        </div>
+    </div>
+
+    <!-- BARIS 2: BARCODE ISI BBM (KIRI) & MASA BERLAKU DOKUMEN (KANAN) -->
+    <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+            <div class="v2-card h-100">
+                <div class="v2-card-header">
+                    <h4 class="v2-card-title">Barcode Isi BBM</h4>
+                    @if(auth()->user()->canManageVehicles())
+                        <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="openUploadBarcodeModal()">
+                            <i class="fas fa-upload"></i> {{ $vehicle->barcode_path ? 'Ganti Barcode' : 'Upload Barcode' }}
+                        </button>
+                    @endif
+                </div>
+                <div class="p-3">
+                    @if($vehicle->barcode_path)
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="p-1 bg-white border rounded-3" style="width: 68px; height: 68px; display: flex; align-items: center; justify-content: center; cursor: pointer;" onclick="viewBarcodeFullscreen()">
+                                    <img src="{{ asset('storage/' . $vehicle->barcode_path) }}"
+                                         alt="Vehicle Barcode"
+                                         id="vehicleBarcode"
+                                         style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                                </div>
+                                <div>
+                                    <div class="fw-semibold text-dark" style="font-size: 13.5px;">Barcode BBM {{ $vehicle->license_plate }}</div>
+                                    <div style="font-size: 12px; color: #71717a;">Klik gambar untuk memperbesar &amp; scan SPBU</div>
                                 </div>
                             </div>
-                        </div>
-                        @if(auth()->user()->hasRole(['super_admin']))
-                        <a href="{{ route('settings.investors.show', $vehicle->investor) }}" class="text-primary text-decoration-none" style="font-size: 12.5px; font-weight: 600;">
-                            Lihat Laporan
-                        </a>
-                        @endif
-                    @elseif($firstDriver)
-                        <div class="v2-person-chip">
-                            <div class="v2-person-avatar">{{ strtoupper(mb_substr($firstDriver->name, 0, 2)) }}</div>
-                            <div>
-                                <div style="font-size: 13px; font-weight: 600; color: #09090b;">{{ $firstDriver->name }}</div>
-                                <div style="font-size: 11.5px; color: #71717a;">Driver Kendaraan</div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="viewBarcodeFullscreen()">
+                                    <i class="fas fa-expand"></i> Lihat
+                                </button>
+                                <a href="{{ asset('storage/' . $vehicle->barcode_path) }}" download="barcode-{{ $vehicle->license_plate }}.png" class="v2-btn" style="height: 30px; font-size: 12px;">
+                                    <i class="fas fa-download"></i> Download
+                                </a>
+                                @if(auth()->user()->canManageVehicles())
+                                <button type="button" class="v2-btn v2-btn-danger-soft" style="height: 30px; font-size: 12px;" onclick="confirmDeleteBarcode()">
+                                    <i class="fas fa-trash"></i> Hapus
+                                </button>
+                                @endif
                             </div>
                         </div>
-                        @if(auth()->user()->isPengelola())
-                        <a href="{{ route('vehicles.assign-drivers', $vehicle->id) }}" class="text-primary text-decoration-none" style="font-size: 12.5px; font-weight: 600;">
-                            Ganti
-                        </a>
-                        @endif
                     @else
-                        <div class="v2-person-chip">
-                            <div class="v2-person-avatar"><i class="fas fa-building" style="font-size: 12px; color: #71717a;"></i></div>
-                            <div>
-                                <div style="font-size: 13px; font-weight: 600; color: #09090b;">Company Owned</div>
-                                <div style="font-size: 11.5px; color: #71717a;">Belum ada driver ditugaskan</div>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 py-1">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="bg-light border rounded-3 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; color: #94a3b8;">
+                                    <i class="fas fa-qrcode" style="font-size: 24px;"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-semibold text-dark" style="font-size: 13.5px;">Barcode belum diunggah</div>
+                                    <div style="font-size: 12px; color: #71717a;">Upload QR/Barcode subsidi BBM untuk pengisian di SPBU</div>
+                                </div>
                             </div>
+                            @if(auth()->user()->canManageVehicles())
+                            <button type="button" class="v2-btn v2-btn-primary" style="height: 32px;" onclick="openUploadBarcodeModal()">
+                                <i class="fas fa-upload"></i> Upload Barcode
+                            </button>
+                            @endif
                         </div>
-                        @if(auth()->user()->isPengelola())
-                        <a href="{{ route('vehicles.assign-drivers', $vehicle->id) }}" class="text-primary text-decoration-none" style="font-size: 12.5px; font-weight: 600;">
-                            Atur Sopir
-                        </a>
-                        @endif
                     @endif
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="v2-card h-100">
+                <div class="v2-card-header">
+                    <h4 class="v2-card-title">Masa Berlaku Dokumen</h4>
+                    @if(auth()->user()->canManageVehicles())
+                        <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="openUpdateExpiryDatesModal()">
+                            <i class="fas fa-edit"></i> Update
+                        </button>
+                    @endif
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover compact-data-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Dokumen</th>
+                                <th>Berlaku s/d</th>
+                                <th>Sisa</th>
+                                <th>Status</th>
+                                <th class="col-actions">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @php
+                                $expiryRows = [
+                                    ['code' => 'ST', 'name' => 'STNK', 'number' => $vehicle->stnk_number, 'meta' => $stnkMeta, 'color' => '#ea580c'],
+                                    ['code' => 'KI', 'name' => 'Uji KIR', 'number' => $vehicle->kir_number, 'meta' => $kirMeta, 'color' => '#16a34a'],
+                                    ['code' => 'GP', 'name' => 'GPS', 'number' => null, 'meta' => $gpsMeta, 'color' => '#2563eb'],
+                                ];
+                            @endphp
+                            @foreach($expiryRows as $row)
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span style="width: 26px; height: 26px; border-radius: 7px; background: #f4f4f5; color: {{ $row['color'] }}; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">{{ $row['code'] }}</span>
+                                        <div>
+                                            <div class="fw-semibold" style="font-size: 12.5px;">{{ $row['name'] }}</div>
+                                            @if($row['number'])
+                                                <div class="text-muted" style="font-size: 11px;">{{ $row['number'] }}</div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-nowrap">{{ $row['meta']['date_str'] }}</td>
+                                <td class="text-nowrap">{{ $row['meta']['sisa'] }}</td>
+                                <td><span class="badge {{ $row['meta']['badge_cls'] }}">{{ $row['meta']['status_label'] }}</span></td>
+                                <td class="col-actions">
+                                    @if(auth()->user()->canManageVehicles())
+                                    <div class="radial-action-wrap">
+                                        <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                        <div class="radial-ring-menu">
+                                            <div class="radial-halo"></div>
+                                            <div class="radial-action-item">
+                                                <button type="button" class="radial-item-btn btn-edit" onclick="openUpdateExpiryDatesModal()" title="Update Tanggal">
+                                                    <i class="fas fa-calendar-check"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    @else
+                                        <span class="text-muted">-</span>
+                                    @endif
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -1127,68 +1324,7 @@
     <!-- TAB PANES -->
     <div id="tab-ringkasan" class="v2-tab-pane">
         <div class="row g-3">
-            <!-- Left Column: Barcode Isi BBM (kiri atas) + Aktivitas Terakhir -->
-            <div class="col-lg-7">
-                <!-- Barcode Isi BBM -->
-                <div class="v2-card mb-3">
-                    <div class="v2-card-header">
-                        <h4 class="v2-card-title">Barcode Isi BBM</h4>
-                        @if(auth()->user()->canManageVehicles())
-                            <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="openUploadBarcodeModal()">
-                                <i class="fas fa-upload"></i> {{ $vehicle->barcode_path ? 'Ganti Barcode' : 'Upload Barcode' }}
-                            </button>
-                        @endif
-                    </div>
-                    <div class="p-3">
-                        @if($vehicle->barcode_path)
-                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="p-1 bg-white border rounded-3" style="width: 68px; height: 68px; display: flex; align-items: center; justify-content: center; cursor: pointer;" onclick="viewBarcodeFullscreen()">
-                                        <img src="{{ asset('storage/' . $vehicle->barcode_path) }}"
-                                             alt="Vehicle Barcode"
-                                             id="vehicleBarcode"
-                                             style="max-width: 100%; max-height: 100%; object-fit: contain;">
-                                    </div>
-                                    <div>
-                                        <div class="fw-semibold text-dark" style="font-size: 13.5px;">Barcode BBM {{ $vehicle->license_plate }}</div>
-                                        <div style="font-size: 12px; color: #71717a;">Klik gambar untuk memperbesar &amp; scan SPBU</div>
-                                    </div>
-                                </div>
-                                <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="viewBarcodeFullscreen()">
-                                        <i class="fas fa-expand"></i> Lihat
-                                    </button>
-                                    <a href="{{ asset('storage/' . $vehicle->barcode_path) }}" download="barcode-{{ $vehicle->license_plate }}.png" class="v2-btn" style="height: 30px; font-size: 12px;">
-                                        <i class="fas fa-download"></i> Download
-                                    </a>
-                                    @if(auth()->user()->canManageVehicles())
-                                    <button type="button" class="v2-btn v2-btn-danger-soft" style="height: 30px; font-size: 12px;" onclick="confirmDeleteBarcode()">
-                                        <i class="fas fa-trash"></i> Hapus
-                                    </button>
-                                    @endif
-                                </div>
-                            </div>
-                        @else
-                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 py-1">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="bg-light border rounded-3 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; color: #94a3b8;">
-                                        <i class="fas fa-qrcode" style="font-size: 24px;"></i>
-                                    </div>
-                                    <div>
-                                        <div class="fw-semibold text-dark" style="font-size: 13.5px;">Barcode belum diunggah</div>
-                                        <div style="font-size: 12px; color: #71717a;">Upload QR/Barcode subsidi BBM untuk pengisian di SPBU</div>
-                                    </div>
-                                </div>
-                                @if(auth()->user()->canManageVehicles())
-                                <button type="button" class="v2-btn v2-btn-primary" style="height: 32px;" onclick="openUploadBarcodeModal()">
-                                    <i class="fas fa-upload"></i> Upload Barcode
-                                </button>
-                                @endif
-                            </div>
-                        @endif
-                    </div>
-                </div>
-
+            <div class="col-12">
                 <!-- Aktivitas Terakhir -->
                 <div class="v2-card">
                     <div class="v2-card-header">
@@ -1260,145 +1396,18 @@
                 </div>
             </div>
 
-            <!-- Right Column: Spesifikasi + Masa Berlaku Dokumen -->
-            <div class="col-lg-5">
-                <!-- Spesifikasi -->
-                <div class="v2-card mb-3">
-                    <div class="v2-card-header">
-                        <h4 class="v2-card-title">Spesifikasi</h4>
-                        @if(auth()->user()->canManageVehicles())
-                            <a href="{{ route('vehicles.edit', $vehicle->id) }}" class="text-primary text-decoration-none" style="font-size: 12px; font-weight: 600;">Edit</a>
-                        @endif
-                    </div>
-                    <div class="v2-kv-grid">
-                        <div>
-                            <div class="v2-spec-label">Merek</div>
-                            <div class="v2-spec-val">{{ $vehicle->brand ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">Model</div>
-                            <div class="v2-spec-val">{{ $vehicle->model ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">Tahun</div>
-                            <div class="v2-spec-val">{{ $vehicle->year ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">Tipe</div>
-                            <div class="v2-spec-val">{{ $vehicle->vehicle_type ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">No. Rangka</div>
-                            <div class="v2-spec-val" style="font-family: ui-monospace, monospace; font-size: 12px;">{{ $vehicle->chassis_number ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">No. Mesin</div>
-                            <div class="v2-spec-val" style="font-family: ui-monospace, monospace; font-size: 12px;">{{ $vehicle->engine_number ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">Nomor STNK</div>
-                            <div class="v2-spec-val">{{ $vehicle->stnk_number ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">Nomor Uji KIR</div>
-                            <div class="v2-spec-val">{{ $vehicle->kir_number ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">Bahan Bakar</div>
-                            <div class="v2-spec-val">{{ $vehicle->engine_type ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">Transmisi</div>
-                            <div class="v2-spec-val">{{ $vehicle->transmission ?? '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">Kapasitas Tangki</div>
-                            <div class="v2-spec-val">{{ $vehicle->tank_capacity ? $vehicle->tank_capacity . ' L' : '-' }}</div>
-                        </div>
-                        <div>
-                            <div class="v2-spec-label">Warna</div>
-                            <div class="v2-spec-val">{{ $vehicle->color ?? '-' }}</div>
-                        </div>
-                    </div>
-                    @if($vehicle->notes)
-                    <div class="px-3 pb-3 pt-2 border-top" style="font-size: 12.5px; color: #52525b;">
-                        <div class="v2-spec-label">Catatan</div>
-                        <div>{{ $vehicle->notes }}</div>
-                    </div>
-                    @endif
-                </div>
-
-                <!-- Masa Berlaku Dokumen Table Card -->
+            @if($vehicle->notes)
+            <div class="col-12">
                 <div class="v2-card">
                     <div class="v2-card-header">
-                        <h4 class="v2-card-title">Masa Berlaku Dokumen</h4>
-                        @if(auth()->user()->canManageVehicles())
-                            <button type="button" class="v2-btn" style="height: 30px; font-size: 12px;" onclick="openUpdateExpiryDatesModal()">
-                                <i class="fas fa-edit"></i> Update
-                            </button>
-                        @endif
+                        <h4 class="v2-card-title">Catatan Kendaraan</h4>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table table-hover compact-data-table mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Dokumen</th>
-                                    <th>Berlaku s/d</th>
-                                    <th>Sisa</th>
-                                    <th>Status</th>
-                                    <th class="col-actions">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php
-                                    $expiryRows = [
-                                        ['code' => 'ST', 'name' => 'STNK', 'number' => $vehicle->stnk_number, 'meta' => $stnkMeta, 'color' => '#ea580c'],
-                                        ['code' => 'KI', 'name' => 'Uji KIR', 'number' => $vehicle->kir_number, 'meta' => $kirMeta, 'color' => '#16a34a'],
-                                        ['code' => 'GP', 'name' => 'GPS', 'number' => null, 'meta' => $gpsMeta, 'color' => '#2563eb'],
-                                    ];
-                                @endphp
-                                @foreach($expiryRows as $row)
-                                <tr>
-                                    <td>
-                                        <div class="d-flex align-items-center gap-2">
-                                            <span style="width: 26px; height: 26px; border-radius: 7px; background: #f4f4f5; color: {{ $row['color'] }}; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;">{{ $row['code'] }}</span>
-                                            <div>
-                                                <div class="fw-semibold" style="font-size: 12.5px;">{{ $row['name'] }}</div>
-                                                @if($row['number'])
-                                                    <div class="text-muted" style="font-size: 11px;">{{ $row['number'] }}</div>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td class="text-nowrap">{{ $row['meta']['date_str'] }}</td>
-                                    <td class="text-nowrap">{{ $row['meta']['sisa'] }}</td>
-                                    <td><span class="badge {{ $row['meta']['badge_cls'] }}">{{ $row['meta']['status_label'] }}</span></td>
-                                    <td class="col-actions">
-                                        @if(auth()->user()->canManageVehicles())
-                                        <div class="radial-action-wrap">
-                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
-                                                <i class="fas fa-ellipsis-v"></i>
-                                            </button>
-                                            <div class="radial-ring-menu">
-                                                <div class="radial-halo"></div>
-                                                <div class="radial-action-item">
-                                                    <button type="button" class="radial-item-btn btn-edit" onclick="openUpdateExpiryDatesModal()" title="Update Tanggal">
-                                                        <i class="fas fa-calendar-check"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        @else
-                                            <span class="text-muted">-</span>
-                                        @endif
-                                    </td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                    <div class="p-3" style="font-size: 13px; color: #52525b;">
+                        {{ $vehicle->notes }}
                     </div>
                 </div>
             </div>
+            @endif
         </div>
     </div>
 
@@ -1942,7 +1951,7 @@ function selectHeroPhoto(btn, url, label, isCover, index, total, caption) {
     btn.classList.add('is-active');
 }
 
-function openPhotoLightbox(url, caption) {
+function openPhotoLightbox(url, caption, lightSurface) {
     if (!url) return;
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(9,9,11,0.92);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;';
@@ -1953,16 +1962,31 @@ function openPhotoLightbox(url, caption) {
 
     const img = document.createElement('img');
     img.src = url;
-    img.style.cssText = 'max-width:92%;max-height:82vh;object-fit:contain;border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,0.5);';
+    img.style.cssText = lightSurface
+        ? 'max-width:100%;max-height:68vh;object-fit:contain;display:block;margin:0 auto;'
+        : 'max-width:92%;max-height:82vh;object-fit:contain;border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,0.5);';
 
     overlay.appendChild(closeBtn);
-    overlay.appendChild(img);
 
-    if (caption) {
-        const cap = document.createElement('div');
-        cap.textContent = caption;
-        cap.style.cssText = 'margin-top:12px;color:#e4e4e7;font-size:13px;font-weight:500;';
-        overlay.appendChild(cap);
+    if (lightSurface) {
+        const frame = document.createElement('div');
+        frame.style.cssText = 'background:#ffffff;padding:28px 32px;border-radius:16px;text-align:center;max-width:92%;box-shadow:0 20px 50px rgba(0,0,0,0.45);cursor:default;';
+        frame.appendChild(img);
+        if (caption) {
+            const cap = document.createElement('div');
+            cap.textContent = caption;
+            cap.style.cssText = 'margin-top:14px;color:#18181b;font-size:14px;font-weight:600;';
+            frame.appendChild(cap);
+        }
+        overlay.appendChild(frame);
+    } else {
+        overlay.appendChild(img);
+        if (caption) {
+            const cap = document.createElement('div');
+            cap.textContent = caption;
+            cap.style.cssText = 'margin-top:12px;color:#e4e4e7;font-size:13px;font-weight:500;';
+            overlay.appendChild(cap);
+        }
     }
 
     const cleanup = () => {
@@ -1979,7 +2003,7 @@ function openPhotoLightbox(url, caption) {
 function viewBarcodeFullscreen() {
     const barcodeImg = document.getElementById('vehicleBarcode');
     if (!barcodeImg) return;
-    openPhotoLightbox(barcodeImg.src, '{{ $vehicle->brand }} {{ $vehicle->model }} • {{ $vehicle->license_plate }} (Scan SPBU)');
+    openPhotoLightbox(barcodeImg.src, '{{ $vehicle->brand }} {{ $vehicle->model }} • {{ $vehicle->license_plate }} (Tunjukkan ke scanner SPBU)', true);
 }
 
 function confirmDeleteBarcode() {
