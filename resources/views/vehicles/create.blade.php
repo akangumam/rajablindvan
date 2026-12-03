@@ -1,6 +1,6 @@
 @extends('layouts.drivvo')
 
-@section('title', __('vehicle.add_vehicle'))
+@section('title', 'Tambah Kendaraan Baru')
 
 @push('styles')
 <style>
@@ -195,17 +195,17 @@
     <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h4 class="mb-1">{{ __('vehicle.add_vehicle_new') }}</h4>
-            <p class="text-muted mb-0">{{ __('vehicle.fill_vehicle_info') }}</p>
+            <h4 class="mb-1">Tambah Kendaraan Baru</h4>
+            <p class="text-muted mb-0">Lengkapi informasi kendaraan yang akan didaftarkan</p>
         </div>
         <a href="{{ route('vehicles.index') }}" class="btn btn-cancel">
-            <i class="fas fa-arrow-left me-2"></i>{{ __('common.back') }}
+            <i class="fas fa-arrow-left me-2"></i>Kembali
         </a>
     </div>
 
     @if ($errors->any())
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <h6 class="alert-heading mb-2"><i class="fas fa-exclamation-triangle me-2"></i>{{ __('vehicle.error_occurred') }}</h6>
+            <h6 class="alert-heading mb-2"><i class="fas fa-exclamation-triangle me-2"></i>Terjadi Kesalahan!</h6>
             <ul class="mb-0 ps-3">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
@@ -446,32 +446,32 @@
         <!-- Status and Notes -->
         <div class="form-section mb-4">
             <h5 class="section-title">
-                <i class="fas fa-info-circle me-2 text-primary"></i>{{ __('vehicle.additional_information') }}
+                <i class="fas fa-info-circle me-2 text-primary"></i>Status dan Catatan
             </h5>
 
             <div class="mb-4">
                 <div class="form-check form-switch">
                     <input class="form-check-input" type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }}>
                     <label class="form-check-label" for="is_active">
-                        <strong>{{ __('common.Status_active') }}</strong>
-                        <p class="text-muted small mb-0">{{ __('vehicle.active_vehicle_hint') }}</p>
+                        <strong>Status Aktif</strong>
+                        <p class="text-muted small mb-0">Kendaraan aktif akan ditampilkan pada daftar kendaraan tersedia</p>
                     </label>
                 </div>
             </div>
 
             <div class="mb-4">
-                <label class="form-label">{{ __('common.notes') }}</label>
-                <textarea class="form-control" name="notes" rows="4" placeholder="{{ __('vehicle.notes_placeholder') }}">{{ old('notes') }}</textarea>
+                <label class="form-label">Catatan</label>
+                <textarea class="form-control" name="notes" rows="4" placeholder="Tambahkan catatan mengenai kendaraan ini...">{{ old('notes') }}</textarea>
             </div>
         </div>
 
         <!-- Action Buttons -->
         <div class="d-flex gap-3 justify-content-end">
             <a href="{{ route('vehicles.index') }}" class="btn btn-cancel">
-                <i class="fas fa-times me-2"></i>{{ __('common.cancel') }}
+                <i class="fas fa-times me-2"></i>BATAL
             </a>
             <button type="submit" class="btn btn-save">
-                <i class="fas fa-save me-2"></i>{{ __('vehicle.save_vehicle') }}
+                <i class="fas fa-save me-2"></i>Simpan Kendaraan
             </button>
         </div>
     </form>
@@ -481,13 +481,13 @@
 <div id="brandPopup" class="brand-popup">
     <div class="brand-popup-content">
         <div class="brand-popup-header">
-            <h5>{{ __('vehicle.brand') }}</h5>
+            <h5>Pilih Merek</h5>
             <button class="close-popup" id="closeBrandPopup">&times;</button>
         </div>
 
         <div class="brand-search-container">
             <div class="brand-search-wrapper">
-                <input type="text" class="brand-search-input" id="brandSearchInput" placeholder="{{ __('common.search_placeholder') }}" autofocus>
+                <input type="text" class="brand-search-input" id="brandSearchInput" placeholder="Cari merek..." autofocus>
                 <i class="fas fa-search brand-search-icon"></i>
                 <button type="button" class="clear-brand-search" onclick="clearBrandSearch()" style="position: absolute; right: 35px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #95a5a6; cursor: pointer; font-size: 14px; display: none;">
                     <i class="fas fa-times"></i>
@@ -545,7 +545,7 @@
         </div>
 
         <div class="brand-popup-footer">
-            <a href="#" class="add-new-brand-btn" id="addNewBrand">{{ __('common.add_new') }}</a>
+            <a href="#" class="add-new-brand-btn" id="addNewBrand">+ TAMBAH MEREK BARU</a>
         </div>
     </div>
 </div>
@@ -627,7 +627,7 @@ addNewBrand.addEventListener('click', function(e) {
     brandInput.removeAttribute('readonly');
     brandInput.value = '';
     brandInput.focus();
-    brandInput.setAttribute('placeholder', '{{ __('vehicle.type_brand_manual') }}');
+    brandInput.setAttribute('placeholder', 'Ketik merek secara manual...');
     brandPopup.style.display = 'none';
 });
 

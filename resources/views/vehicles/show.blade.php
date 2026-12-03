@@ -103,7 +103,7 @@
                                             <td>{{ $vehicle->stnk_number ?? '-' }}</td>
                                         </tr>
                                         <tr>
-                                            <td class="fw-bold">KIR Number:</td>
+                                            <td class="fw-bold">Nomor Uji KIR:</td>
                                             <td>{{ $vehicle->kir_number ?? '-' }}</td>
                                         </tr>
                                         <tr>
