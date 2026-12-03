@@ -31,8 +31,8 @@
                     @endif
 
                     <div class="table-responsive">
-                        <table class="table table-hover">
-                            <thead class="table-light">
+                        <table class="table table-hover compact-data-table">
+                            <thead>
                                 <tr>
                                     <th>No</th>
                                     <th>Tanggal</th>
@@ -40,7 +40,7 @@
                                     <th>Jenis Service</th>
                                     <th>Odometer</th>
                                     <th>Biaya</th>
-                                    <th>Aksi</th>
+                                    <th class="col-actions">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -57,23 +57,33 @@
                                     </td>
                                     <td>{{ number_format($maintenance->odometer ?? 0) }} KM</td>
                                     <td>Rp {{ number_format($maintenance->cost ?? 0, 0, ',', '.') }}</td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm">
-                                            <a href="{{ route('maintenances.show', $maintenance->id) }}" class="btn btn-info" title="Detail">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
-                                            <a href="{{ route('maintenances.edit', $maintenance->id) }}" class="btn btn-warning" title="Edit">
-                                                <i class="fas fa-edit"></i>
-                                            </a>
-                                            @if(Auth::user()->canManageUsers())
-                                            <form action="{{ route('maintenances.destroy', $maintenance->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus data ini?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-danger" title="Hapus">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </form>
-                                            @endif
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <a href="{{ route('maintenances.show', $maintenance->id) }}" class="radial-item-btn btn-view" title="Detail">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <a href="{{ route('maintenances.edit', $maintenance->id) }}" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </a>
+                                                </div>
+                                                @if(Auth::user()->canManageUsers())
+                                                <form action="{{ route('maintenances.destroy', $maintenance->id) }}" method="POST" class="radial-action-item" onsubmit="return confirm('Yakin ingin menghapus data ini?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="radial-item-btn btn-delete" title="Hapus">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                                @endif
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>

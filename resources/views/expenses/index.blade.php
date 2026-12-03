@@ -193,7 +193,7 @@
                             <div class="text-end">
                                 <div class="expense-amount">Rp {{ number_format($expense->amount, 0, ',', '.') }}</div>
                                 <div class="expense-date">
-                                    <i class="bi bi-calendar3"></i> {{ $expense->expense_date->format($appDateFormat) }}
+                                    <i class="fas fa-calendar-alt me-1"></i> {{ $expense->expense_date ? \Carbon\Carbon::parse($expense->expense_date)->format($appDateFormat ?? 'd/m/Y') : '-' }}
                                 </div>
                             </div>
                         </div>
@@ -254,7 +254,7 @@
 
 @else
 <div class="empty-state">
-    <div style="width: 160px; height: 160px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 80px; box-shadow: 0 12px 32px rgba(102, 126, 234, 0.3); margin: 0 auto 40px;">
+    <div style="width: 84px; height: 84px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; box-shadow: 0 8px 20px rgba(102, 126, 234, 0.25); margin: 0 auto 24px;">
         💰
     </div>
     <h3 class="empty-title">No expenses data yet</h3>

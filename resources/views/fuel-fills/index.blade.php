@@ -230,7 +230,7 @@
 
 @else
 <div class="empty-state">
-    <div style="width: 160px; height: 160px; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 80px; box-shadow: 0 12px 32px rgba(67, 233, 123, 0.3); margin: 0 auto 40px;">
+    <div style="width: 84px; height: 84px; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px; box-shadow: 0 8px 20px rgba(67, 233, 123, 0.25); margin: 0 auto 24px;">
         ⛽
     </div>
     <h3 class="empty-title">No data yet Isi BBM</h3>

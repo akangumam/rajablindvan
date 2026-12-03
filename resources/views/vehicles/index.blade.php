@@ -71,13 +71,14 @@
         border-bottom: 2px solid #e9ecef;
     }
     .vehicle-table thead th {
-        padding: 16px 20px;
-        font-size: 13px;
+        padding: 11px 10px;
+        font-size: 11.5px;
         font-weight: 600;
-        color: #6c757d;
+        color: #495057;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.3px;
         border: none;
+        white-space: nowrap;
     }
     .sortable-header {
         cursor: pointer;
@@ -85,7 +86,7 @@
         transition: all 0.2s ease;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
     }
     .sortable-header:hover {
         color: #3498db;
@@ -98,10 +99,11 @@
         transform: rotate(180deg);
     }
     .vehicle-table tbody td {
-        padding: 20px;
+        padding: 11px 10px;
         vertical-align: middle;
         border-bottom: 1px solid #f0f0f0;
-        font-size: 14px;
+        font-size: 13px;
+        color: #2c3e50;
     }
     .vehicle-table tbody tr:last-child td {
         border-bottom: none;
@@ -110,8 +112,9 @@
         background: #f8f9fa;
     }
     .vehicle-icon-cell {
-        width: 60px;
+        width: 44px;
         text-align: center;
+        color: #6c757d;
     }
     .vehicle-icon {
         width: 40px;
@@ -128,8 +131,12 @@
         font-weight: 600;
         color: #3498db;
         text-decoration: none;
-        font-size: 15px;
+        font-size: 13px;
         cursor: pointer;
+        line-height: 1.35;
+        display: inline-block;
+        max-width: 210px;
+        word-break: break-word;
     }
     .vehicle-name:hover {
         text-decoration: underline;
@@ -154,22 +161,24 @@
     .brand-name {
         font-weight: 500;
         color: #333;
+        font-size: 13px;
     }
     .model-text {
         color: #666;
-        font-size: 14px;
+        font-size: 13px;
     }
     .last-update {
         color: #999;
-        font-size: 13px;
+        font-size: 12.5px;
     }
     .Status-badge {
         display: inline-block;
-        padding: 6px 14px;
+        padding: 4px 10px;
         border-radius: 20px;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
     }
     .Status-Active {
         background: #d4edda;
@@ -748,7 +757,7 @@
                         {!! $sortIcon('is_active') !!}
                     </a>
                 </th>
-                <th>{{ __('common.actions') }}</th>
+                <th style="text-align: center; width: 72px;">{{ __('common.actions') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -763,7 +772,7 @@
                 <td style="white-space: nowrap;">
                     <span style="font-weight: 500; color: #333; text-transform: uppercase;">{{ $vehicle->license_plate ?: '-' }}</span>
                 </td>
-                <td>
+                <td style="white-space: nowrap;">
                     <span style="color: #666;">{{ $vehicle->year ?: '-' }}</span>
                 </td>
                 <td>
@@ -782,40 +791,61 @@
                         <span class="Status-badge Status-Active" style="background: #e8f5e9; color: #2e7d32;">{{ __('common.available') }}</span>
                     @endif
                 </td>
-                <td>
-                    <div class="action-buttons">
-                        @if($vehicle->barcode_path)
-                        <a href="{{ asset('storage/' . $vehicle->barcode_path) }}"
-                           download="barcode-{{ $vehicle->license_plate }}.{{ pathinfo($vehicle->barcode_path, PATHINFO_EXTENSION) }}"
-                           class="action-icon-btn btn-download"
-                           title="Download Barcode">
-                            <i class="fas fa-download"></i>
-                        </a>
-                        @else
-                        <button class="action-icon-btn btn-download"
-                                style="opacity: 0.5; cursor: not-allowed;"
-                                title="Barcode tidak tersedia"
-                                disabled>
-                            <i class="fas fa-download"></i>
+                <td class="text-center">
+                    <div class="radial-action-wrap">
+                        <button type="button"
+                                class="radial-trigger-btn"
+                                aria-expanded="false"
+                                title="Aksi">
+                            <i class="fas fa-ellipsis-v"></i>
                         </button>
-                        @endif
-                        <a href="{{ route('vehicles.show', $vehicle->id) }}" class="action-icon-btn btn-view" title="{{ __('common.view_details') }}">
-                            <i class="fas fa-eye"></i>
-                        </a>
-                        @if(auth()->user()->canManageVehicles())
-                        <a href="{{ route('vehicles.edit', $vehicle->id) }}" class="action-icon-btn btn-edit" title="{{ __('common.edit_vehicle') }}">
-                            <i class="fas fa-pencil-alt"></i>
-                        </a>
-                        @endif
-                        @if(auth()->user()->canDeleteRecords())
-                        <form action="{{ route('vehicles.destroy', $vehicle->id) }}" method="POST" class="d-inline" onsubmit="return confirmDelete(event, '{{ $vehicle->name }}')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="action-icon-btn btn-delete" title="{{ __('common.delete_vehicle') }}">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </form>
-                        @endif
+                        <div class="radial-ring-menu">
+                            <div class="radial-halo"></div>
+                            <div class="radial-action-item">
+                                @if($vehicle->barcode_path)
+                                <a href="{{ asset('storage/' . $vehicle->barcode_path) }}"
+                                   download="barcode-{{ $vehicle->license_plate }}.{{ pathinfo($vehicle->barcode_path, PATHINFO_EXTENSION) }}"
+                                   class="radial-item-btn btn-download"
+                                   title="Download Barcode">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                                @else
+                                <button type="button"
+                                        class="radial-item-btn btn-download"
+                                        title="Barcode tidak tersedia"
+                                        disabled>
+                                    <i class="fas fa-download"></i>
+                                </button>
+                                @endif
+                            </div>
+                            <div class="radial-action-item">
+                                <a href="{{ route('vehicles.show', $vehicle->id) }}"
+                                   class="radial-item-btn btn-view"
+                                   title="{{ __('common.view_details') }}">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                            @if(auth()->user()->canManageVehicles())
+                            <div class="radial-action-item">
+                                <a href="{{ route('vehicles.edit', $vehicle->id) }}"
+                                   class="radial-item-btn btn-edit"
+                                   title="{{ __('common.edit_vehicle') }}">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </a>
+                            </div>
+                            @endif
+                            @if(auth()->user()->canDeleteRecords())
+                            <div class="radial-action-item">
+                                <form action="{{ route('vehicles.destroy', $vehicle->id) }}" method="POST" class="m-0" onsubmit="return confirmDelete(event, '{{ $vehicle->name }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="radial-item-btn btn-delete" title="{{ __('common.delete_vehicle') }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            @endif
+                        </div>
                     </div>
                 </td>
             </tr>

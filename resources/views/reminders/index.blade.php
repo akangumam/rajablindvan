@@ -171,9 +171,9 @@
     }
 
     .empty-state-icon {
-        width: 200px;
-        height: 200px;
-        margin: 0 auto 24px;
+        width: 96px;
+        height: 96px;
+        margin: 0 auto 20px;
         background: linear-gradient(135deg, #f5f7ff 0%, #e8ecff 100%);
         border-radius: 50%;
         display: flex;
@@ -183,7 +183,7 @@
     }
 
     .empty-state-icon i.fa-calendar {
-        font-size: 80px;
+        font-size: 40px;
         color: #667eea;
         opacity: 0.4;
     }
@@ -193,7 +193,7 @@
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        font-size: 50px;
+        font-size: 24px;
         color: #667eea;
     }
 

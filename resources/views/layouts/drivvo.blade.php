@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Mobile Responsive CSS -->
-    <link rel="stylesheet" href="{{ asset('css/mobile-responsive.css') }}?v=20261202">
+    <link rel="stylesheet" href="{{ asset('css/mobile-responsive.css') }}?v=20261204">
 
     <!-- Flatpickr CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -1367,6 +1367,162 @@
                     });
                 }
             });
+        });
+    </script>
+
+    <!-- Animated Radial Action Menu Controller -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            function closeAllRadialMenus() {
+                document.querySelectorAll('.radial-action-wrap.is-open').forEach(function(wrap) {
+                    wrap.classList.remove('is-open');
+                    const trigger = wrap.querySelector('.radial-trigger-btn');
+                    const menu    = wrap.querySelector('.radial-ring-menu');
+                    if (trigger) {
+                        trigger.setAttribute('aria-expanded', 'false');
+                        const icon = trigger.querySelector('i');
+                        if (icon) {
+                            icon.classList.remove('fa-times');
+                            icon.classList.add('fa-ellipsis-v');
+                        }
+                    }
+                    if (menu) {
+                        menu.classList.remove('is-open');
+                    }
+                });
+            }
+
+            document.addEventListener('click', function(e) {
+                const trigger = e.target.closest('.radial-trigger-btn');
+                if (!trigger) {
+                    if (!e.target.closest('.radial-ring-menu')) {
+                        closeAllRadialMenus();
+                    }
+                    return;
+                }
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                const wrap = trigger.closest('.radial-action-wrap');
+                const menu = wrap ? wrap.querySelector('.radial-ring-menu') : null;
+                if (!wrap || !menu) return;
+
+                const wasOpen = wrap.classList.contains('is-open');
+                closeAllRadialMenus();
+                if (wasOpen) return;
+
+                const rect  = trigger.getBoundingClientRect();
+                const cx    = rect.left + rect.width / 2;
+                const cy    = rect.top + rect.height / 2;
+                const items = menu.querySelectorAll('.radial-action-item');
+                const count = items.length;
+
+                menu.style.left = cx + 'px';
+                menu.style.top  = cy + 'px';
+
+                const pad         = 74;
+                const spaceRight  = window.innerWidth - cx;
+                const spaceLeft   = cx;
+                const spaceTop    = cy;
+                const spaceBottom = window.innerHeight - cy;
+
+                let startAngleDeg = -90;
+                let sweepDeg      = 360;
+                let radius        = count >= 4 ? 50 : 44;
+                let haloX         = 0;
+                let haloY         = 0;
+
+                if (spaceRight < pad) {
+                    if (spaceTop < pad) {
+                        startAngleDeg = 105;
+                        sweepDeg      = 95;
+                        haloX         = -22;
+                        haloY         = 18;
+                    } else if (spaceBottom < pad) {
+                        startAngleDeg = 165;
+                        sweepDeg      = 95;
+                        haloX         = -22;
+                        haloY         = -18;
+                    } else {
+                        startAngleDeg = 110;
+                        sweepDeg      = 140;
+                        haloX         = -24;
+                    }
+                    radius = count >= 4 ? 54 : 46;
+                } else if (spaceLeft < pad) {
+                    startAngleDeg = -70;
+                    sweepDeg      = 140;
+                    haloX         = 24;
+                    radius        = count >= 4 ? 54 : 46;
+                } else if (spaceTop < pad) {
+                    startAngleDeg = 15;
+                    sweepDeg      = 150;
+                    haloY         = 22;
+                } else if (spaceBottom < pad) {
+                    startAngleDeg = -165;
+                    sweepDeg      = 150;
+                    haloY         = -22;
+                }
+
+                menu.style.setProperty('--halo-x', haloX + 'px');
+                menu.style.setProperty('--halo-y', haloY + 'px');
+
+                document.querySelectorAll('.radial-item-btn[title]').forEach(function(btn) {
+                    const label = btn.getAttribute('title');
+                    if (label) {
+                        btn.setAttribute('data-tooltip', label);
+                        if (!btn.getAttribute('aria-label')) {
+                            btn.setAttribute('aria-label', label);
+                        }
+                        btn.removeAttribute('title');
+                    }
+                });
+
+                items.forEach(function(item, idx) {
+                    let angleDeg;
+                    if (count === 1) {
+                        angleDeg = spaceRight < pad ? 180 : -90;
+                    } else if (sweepDeg >= 360) {
+                        angleDeg = startAngleDeg + (idx * (360 / count));
+                    } else {
+                        angleDeg = startAngleDeg + (idx * (sweepDeg / (count - 1)));
+                    }
+                    const rad = (angleDeg * Math.PI) / 180;
+                    const tx  = Math.round(Math.cos(rad) * radius);
+                    const ty  = Math.round(Math.sin(rad) * radius);
+                    item.style.setProperty('--tx', tx + 'px');
+                    item.style.setProperty('--ty', ty + 'px');
+                    item.style.setProperty('--idx', String(idx));
+                    item.classList.toggle('tooltip-bottom', (cy + ty) < 48);
+                });
+
+                wrap.classList.add('is-open');
+                trigger.setAttribute('aria-expanded', 'true');
+                const icon = trigger.querySelector('i');
+                if (icon) {
+                    icon.classList.remove('fa-ellipsis-v');
+                    icon.classList.add('fa-times');
+                }
+
+                requestAnimationFrame(function() {
+                    menu.classList.add('is-open');
+                });
+            });
+
+            document.addEventListener('click', function(e) {
+                const modalBtn = e.target.closest('.radial-item-btn[data-bs-toggle="modal"]');
+                if (modalBtn) {
+                    setTimeout(closeAllRadialMenus, 40);
+                }
+            });
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') closeAllRadialMenus();
+            });
+
+            window.addEventListener('scroll', closeAllRadialMenus, true);
+            window.addEventListener('resize', closeAllRadialMenus);
         });
     </script>
 

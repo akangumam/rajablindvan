@@ -111,13 +111,13 @@
 
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover mb-0" id="fuelTable">
-                            <thead class="table-light">
+                        <table class="table table-hover mb-0 compact-data-table" id="fuelTable">
+                            <thead>
                                 <tr>
                                     <th style="width: 60px;">#</th>
-                                    <th>Name <i class="bi bi-arrow-up-short"></i></th>
+                                    <th>Name <i class="fas fa-sort-up ms-1"></i></th>
                                     <th>Type bbm</th>
-                                    <th style="width: 120px;" class="text-end">Action</th>
+                                    <th class="col-actions">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -125,104 +125,200 @@
                                     <td>1</td>
                                     <td><a href="#" class="text-primary text-decoration-none">Gasoline</a></td>
                                     <td>Cairan</td>
-                                    <td class="text-end">
-                                        <button class="btn btn-sm btn-link p-0 me-2" data-bs-toggle="modal" data-bs-target="#editFuelTypeModal1">
-                                            <i class="bi bi-pencil-fill text-primary"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-link p-0" data-bs-toggle="modal" data-bs-target="#deleteFuelTypeModal1">
-                                            <i class="bi bi-trash-fill text-primary"></i>
-                                        </button>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-edit" data-bs-toggle="modal" data-bs-target="#editFuelTypeModal1" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-delete" data-bs-toggle="modal" data-bs-target="#deleteFuelTypeModal1" title="Hapus">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td>2</td>
                                     <td><a href="#" class="text-primary text-decoration-none">Bensin Premium</a></td>
                                     <td>Cairan</td>
-                                    <td class="text-end">
-                                        <button class="btn btn-sm btn-link p-0 me-2">
-                                            <i class="bi bi-pencil-fill text-primary"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-link p-0">
-                                            <i class="bi bi-trash-fill text-primary"></i>
-                                        </button>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-delete" title="Hapus">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td>3</td>
                                     <td><a href="#" class="text-primary text-decoration-none">CNG</a></td>
                                     <td>Compressed natural gas</td>
-                                    <td class="text-end">
-                                        <button class="btn btn-sm btn-link p-0 me-2">
-                                            <i class="bi bi-pencil-fill text-primary"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-link p-0">
-                                            <i class="bi bi-trash-fill text-primary"></i>
-                                        </button>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-delete" title="Hapus">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td>4</td>
                                     <td><a href="#" class="text-primary text-decoration-none">Disel</a></td>
                                     <td>Cairan</td>
-                                    <td class="text-end">
-                                        <button class="btn btn-sm btn-link p-0 me-2">
-                                            <i class="bi bi-pencil-fill text-primary"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-link p-0">
-                                            <i class="bi bi-trash-fill text-primary"></i>
-                                        </button>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-delete" title="Hapus">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td>5</td>
                                     <td><a href="#" class="text-primary text-decoration-none">Etanol</a></td>
                                     <td>Cairan</td>
-                                    <td class="text-end">
-                                        <button class="btn btn-sm btn-link p-0 me-2">
-                                            <i class="bi bi-pencil-fill text-primary"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-link p-0">
-                                            <i class="bi bi-trash-fill text-primary"></i>
-                                        </button>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-delete" title="Hapus">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td>6</td>
                                     <td><a href="#" class="text-primary text-decoration-none">Gas Midgrade</a></td>
                                     <td>Cairan</td>
-                                    <td class="text-end">
-                                        <button class="btn btn-sm btn-link p-0 me-2">
-                                            <i class="bi bi-pencil-fill text-primary"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-link p-0">
-                                            <i class="bi bi-trash-fill text-primary"></i>
-                                        </button>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-delete" title="Hapus">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td>7</td>
                                     <td><a href="#" class="text-primary text-decoration-none">Electric</a></td>
                                     <td>Kelistrikan</td>
-                                    <td class="text-end">
-                                        <button class="btn btn-sm btn-link p-0 me-2">
-                                            <i class="bi bi-pencil-fill text-primary"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-link p-0">
-                                            <i class="bi bi-trash-fill text-primary"></i>
-                                        </button>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-delete" title="Hapus">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr>
                                     <td>8</td>
                                     <td><a href="#" class="text-primary text-decoration-none">LPG</a></td>
                                     <td>Liquefied petroleum gas</td>
-                                    <td class="text-end">
-                                        <button class="btn btn-sm btn-link p-0 me-2">
-                                            <i class="bi bi-pencil-fill text-primary"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-link p-0">
-                                            <i class="bi bi-trash-fill text-primary"></i>
-                                        </button>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <button type="button" class="radial-item-btn btn-delete" title="Hapus">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                             </tbody>

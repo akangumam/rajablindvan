@@ -162,8 +162,8 @@
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <thead class="table-primary">
+                        <table class="table table-hover compact-data-table">
+                            <thead>
                                 <tr>
                                     <th>Name</th>
                                     <th>Email</th>
@@ -171,7 +171,7 @@
                                     <th>Locations</th>
                                     <th>Phone</th>
                                     <th>Status</th>
-                                    <th>Action</th>
+                                    <th class="col-actions">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -181,7 +181,7 @@
                                 @foreach($users as $user)
                                 <tr>
                                     <td>{{ $user->name }}</td>
-                                    <td>{{ $user->Email }}</td>
+                                    <td>{{ $user->email ?? $user->Email }}</td>
                                     <td>
                                         <span class="badge bg-{{ $user->role === 'admin' ? 'danger' : ($user->role === 'manager' ? 'warning' : 'info') }}">
                                             {{ ucfirst($user->role) }}
@@ -194,14 +194,24 @@
                                             {{ $user->is_active ? 'Active' : 'Inactive' }}
                                         </span>
                                     </td>
-                                    <td>
-                                        <div class="btn-group" role="group">
-                                            <button type="button" class="btn btn-sm btn-outline-primary">
-                                                <i class="fas fa-edit"></i>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
                                             </button>
-                                            <button type="button" class="btn btn-sm btn-outline-danger">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <a href="{{ route('users.show', $user) }}" class="radial-item-btn btn-view" title="Lihat Detail">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                </div>
+                                                <div class="radial-action-item">
+                                                    <a href="{{ route('users.edit', $user) }}" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </a>
+                                                </div>
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>

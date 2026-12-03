@@ -411,7 +411,7 @@
                 </div>
 
                 <div class="col-md-6 mb-4">
-                    <label class="form-label">Masa Berlaku KIR</label>
+                    <label class="form-label">Masa Berlaku Uji KIR</label>
                     <input type="date" class="form-control" name="kir_expiry_date" value="{{ old('kir_expiry_date', $vehicle->kir_expiry_date ? \Carbon\Carbon::parse($vehicle->kir_expiry_date)->format('Y-m-d') : '') }}">
                 </div>
             </div>

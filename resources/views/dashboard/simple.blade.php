@@ -137,14 +137,14 @@
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-hover">
+                    <table class="table table-hover compact-data-table">
                         <thead>
                             <tr>
                                 <th>Name</th>
                                 <th>Vehicle</th>
                                 <th>Plat Nomor</th>
                                 <th>Odometer</th>
-                                <th>Action</th>
+                                <th class="col-actions">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -154,10 +154,20 @@
                                     <td>{{ $vehicle->brand }} {{ $vehicle->model }} ({{ $vehicle->year }})</td>
                                     <td><span class="badge bg-primary">{{ $vehicle->license_plate }}</span></td>
                                     <td>{{ number_format($vehicle->odometer, 0, ',', '.') }} km</td>
-                                    <td>
-                                        <a href="{{ route('vehicles.show', $vehicle) }}" class="btn btn-sm btn-outline-primary">
-                                            Detail
-                                        </a>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <a href="{{ route('vehicles.show', $vehicle) }}" class="radial-item-btn btn-view" title="Detail Kendaraan">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

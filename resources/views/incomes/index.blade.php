@@ -54,19 +54,21 @@
         border-bottom: 2px solid #e9ecef;
     }
     .income-table thead th {
-        padding: 16px 20px;
-        font-size: 13px;
+        padding: 11px 10px;
+        font-size: 11.5px;
         font-weight: 600;
-        color: #6c757d;
-        text-transform: capitalize;
-        letter-spacing: 0.5px;
+        color: #495057;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
         border: none;
+        white-space: nowrap;
     }
     .income-table tbody td {
-        padding: 20px;
+        padding: 11px 10px;
         vertical-align: middle;
         border-bottom: 1px solid #f0f0f0;
-        font-size: 14px;
+        font-size: 13px;
+        color: #2c3e50;
     }
     .income-table tbody tr:last-child td {
         border-bottom: none;
@@ -156,7 +158,7 @@
                 <th>User</th>
                 <th>Notes</th>
                 <th>Amount</th>
-                <th style="text-align: right;">Action</th>
+                <th style="text-align: center; width: 72px;">Action</th>
             </tr>
         </thead>
         <tbody>
@@ -168,10 +170,20 @@
                 <td>{{ $income->user->name ?? '-' }}</td>
                 <td>{{ $income->notes ?? ($income->description ?? '-') }}</td>
                 <td>Rp {{ number_format($income->amount, 0, ',', '.') }}</td>
-                <td style="text-align: right;">
-                    <a href="{{ route('incomes.edit', $income) }}" class="action-icon-btn" title="Edit Income">
-                        <i class="fas fa-pencil-alt"></i>
-                    </a>
+                <td style="text-align: center;">
+                    <div class="radial-action-wrap">
+                        <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="radial-ring-menu">
+                            <div class="radial-halo"></div>
+                            <div class="radial-action-item">
+                                <a href="{{ route('incomes.edit', $income) }}" class="radial-item-btn btn-edit" title="Edit Income">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
                 </td>
             </tr>
             @endforeach

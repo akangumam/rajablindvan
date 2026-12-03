@@ -343,7 +343,7 @@
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td class="fw-bold">Masa Berlaku KIR:</td>
+                                                <td class="fw-bold">Masa Berlaku Uji KIR:</td>
                                                 <td>
                                                     @if($vehicle->kir_expiry_date)
                                                         @php
@@ -415,25 +415,70 @@
 
                             <!-- Vehicle Statistics -->
                             <div class="card border-info mt-3">
-                                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+                                @php
+                                    $activeStatPeriod = isset($period) ? (string) $period : 'all';
+                                    $statPeriodLabels = [
+                                        'all'        => 'Semua Waktu',
+                                        'this_month' => 'Bulan Ini',
+                                        'last_month' => 'Bulan Lalu',
+                                        'custom'     => 'Rentang Custom',
+                                    ];
+                                    $statPeriodText = $statPeriodLabels[$activeStatPeriod] ?? 'Semua Waktu';
+                                @endphp
+                                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center gap-2 py-2">
                                     <h6 class="mb-0 text-nowrap"><i class="fas fa-chart-bar me-2"></i>Statistik Kendaraan</h6>
-                                    <form method="GET" action="{{ route('vehicles.show', $vehicle->id) }}" id="statPeriodForm" class="d-flex align-items-center gap-1 flex-nowrap m-0">
-                                        <select name="stat_period" class="form-select form-select-sm" style="width:auto;min-width:95px;font-size:12px;height:30px;padding:2px 24px 2px 8px;" onchange="handleStatPeriod(this)">
-                                            <option value="all"        {{ $period == 'all'        ? 'selected' : '' }}>Semua</option>
-                                            <option value="this_month" {{ $period == 'this_month' ? 'selected' : '' }}>Bulan Ini</option>
-                                            <option value="last_month" {{ $period == 'last_month' ? 'selected' : '' }}>Bulan Lalu</option>
-                                            <option value="custom"     {{ $period == 'custom'     ? 'selected' : '' }}>Custom</option>
-                                        </select>
-                                        <div id="statCustomDateRow" class="{{ $period == 'custom' ? 'd-flex' : 'd-none' }} align-items-center gap-1 flex-nowrap">
-                                            <input type="date" name="stat_start" value="{{ $statStart }}" max="{{ date('Y-m-d') }}"
-                                                   class="form-control form-control-sm" style="font-size:11px;width:115px;height:30px;padding:2px 6px;">
-                                            <span class="text-white-50 px-1">–</span>
-                                            <input type="date" name="stat_end" value="{{ $statEnd }}" max="{{ date('Y-m-d') }}"
-                                                   class="form-control form-control-sm" style="font-size:11px;width:115px;height:30px;padding:2px 6px;">
-                                            <button type="submit" class="btn btn-sm btn-light fw-bold text-info" style="font-size:11px;height:30px;padding:2px 8px;white-space:nowrap;">Terapkan</button>
-                                        </div>
-                                    </form>
+                                    <div class="dropdown">
+                                        <button type="button"
+                                                class="btn btn-sm bg-white text-dark fw-semibold dropdown-toggle d-inline-flex align-items-center gap-2 shadow-sm border-0"
+                                                style="border-radius: 8px; height: 32px; padding: 0 12px; font-size: 12.5px;"
+                                                data-bs-toggle="dropdown"
+                                                aria-expanded="false">
+                                            <i class="far fa-calendar-alt text-info"></i>
+                                            <span id="statPeriodBtnText">{{ $statPeriodText }}</span>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm p-1" style="min-width: 195px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                                            <li>
+                                                <button type="button" class="dropdown-item rounded-2 py-2 px-3 d-flex align-items-center {{ $period == 'all' ? 'active' : '' }}" style="font-size: 13px;" onclick="selectStatPeriod('all', 'Semua Waktu')">
+                                                    <i class="fas fa-infinity me-2"></i>Semua Waktu
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item rounded-2 py-2 px-3 d-flex align-items-center {{ $period == 'this_month' ? 'active' : '' }}" style="font-size: 13px;" onclick="selectStatPeriod('this_month', 'Bulan Ini')">
+                                                    <i class="far fa-calendar-check me-2"></i>Bulan Ini
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item rounded-2 py-2 px-3 d-flex align-items-center {{ $period == 'last_month' ? 'active' : '' }}" style="font-size: 13px;" onclick="selectStatPeriod('last_month', 'Bulan Lalu')">
+                                                    <i class="far fa-calendar-minus me-2"></i>Bulan Lalu
+                                                </button>
+                                            </li>
+                                            <li><hr class="dropdown-divider my-1"></li>
+                                            <li>
+                                                <button type="button" class="dropdown-item rounded-2 py-2 px-3 d-flex align-items-center {{ $period == 'custom' ? 'active' : '' }}" style="font-size: 13px;" onclick="selectStatPeriod('custom', 'Rentang Custom')">
+                                                    <i class="fas fa-sliders-h me-2"></i>Pilih Tanggal Custom
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
                                 </div>
+                                <form method="GET" action="{{ route('vehicles.show', $vehicle->id) }}" id="statPeriodForm" class="m-0">
+                                    <input type="hidden" name="stat_period" id="statPeriodInput" value="{{ $period }}">
+                                    <div id="statCustomDateRow"
+                                         class="{{ $period == 'custom' ? 'd-flex' : 'd-none' }} align-items-center flex-wrap gap-2 px-3 py-2 bg-light border-bottom">
+                                        <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 220px;">
+                                            <input type="date" name="stat_start" value="{{ $statStart }}" max="{{ date('Y-m-d') }}"
+                                                   placeholder="Tgl Mulai"
+                                                   class="form-control form-control-sm text-center" style="font-size: 12.5px; height: 32px; border-radius: 7px;">
+                                            <span class="text-muted small"><i class="fas fa-arrow-right"></i></span>
+                                            <input type="date" name="stat_end" value="{{ $statEnd }}" max="{{ date('Y-m-d') }}"
+                                                   placeholder="Tgl Akhir"
+                                                   class="form-control form-control-sm text-center" style="font-size: 12.5px; height: 32px; border-radius: 7px;">
+                                        </div>
+                                        <button type="submit" class="btn btn-sm btn-info text-white fw-semibold px-3" style="height: 32px; border-radius: 7px; font-size: 12.5px; white-space: nowrap;">
+                                            <i class="fas fa-check me-1"></i>Terapkan
+                                        </button>
+                                    </div>
+                                </form>
                                 @if($period != 'all')
                                 <div class="px-3 pt-2 pb-0">
                                     <small class="text-muted"><i class="fas fa-filter me-1"></i>Periode: <strong>{{ $periodLabel }}</strong></small>
@@ -513,8 +558,8 @@
                                         <div class="card-body">
                                             @if($vehicle->maintenances->count() > 0)
                                                 <div class="table-responsive">
-                                                    <table class="table table-hover">
-                                                        <thead class="table-light">
+                                                    <table class="table table-hover compact-data-table">
+                                                        <thead>
                                                             <tr>
                                                                 <th>Date</th>
                                                                 <th>Type</th>
@@ -522,7 +567,7 @@
                                                                 <th>Odometer</th>
                                                                 <th>Cost</th>
                                                                 <th>Status</th>
-                                                                <th>Action</th>
+                                                                <th class="col-actions">Action</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
@@ -554,10 +599,25 @@
                                                                     @endphp
                                                                     <span class="badge bg-{{ $StatusClass }}">{{ $maintenance->Status }}</span>
                                                                 </td>
-                                                                <td>
-                                                                    <a href="{{ route('maintenances.show', $maintenance) }}" class="btn btn-sm btn-outline-primary">
-                                                                        <i class="fas fa-eye"></i>
-                                                                    </a>
+                                                                <td class="col-actions">
+                                                                    <div class="radial-action-wrap">
+                                                                        <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                                            <i class="fas fa-ellipsis-v"></i>
+                                                                        </button>
+                                                                        <div class="radial-ring-menu">
+                                                                            <div class="radial-halo"></div>
+                                                                            <div class="radial-action-item">
+                                                                                <a href="{{ route('maintenances.show', $maintenance) }}" class="radial-item-btn btn-view" title="Detail Servis">
+                                                                                    <i class="fas fa-eye"></i>
+                                                                                </a>
+                                                                            </div>
+                                                                            <div class="radial-action-item">
+                                                                                <a href="{{ route('maintenances.edit', $maintenance) }}" class="radial-item-btn btn-edit" title="Edit Servis">
+                                                                                    <i class="fas fa-pencil-alt"></i>
+                                                                                </a>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
                                                                 </td>
                                                             </tr>
                                                             @endforeach
@@ -590,14 +650,14 @@
                                         <div class="card-body">
                                             @if($vehicle->expenses->count() > 0)
                                                 <div class="table-responsive">
-                                                    <table class="table table-hover">
-                                                        <thead class="table-light">
+                                                    <table class="table table-hover compact-data-table">
+                                                        <thead>
                                                             <tr>
                                                                 <th>Date</th>
                                                                 <th>Kategori</th>
                                                                 <th>Deskripsi</th>
                                                                 <th>Amount</th>
-                                                                <th>Action</th>
+                                                                <th class="col-actions">Action</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
@@ -609,10 +669,25 @@
                                                                 </td>
                                                                 <td>{{ Str::limit($expense->description, 50) }}</td>
                                                                 <td class="fw-bold">Rp {{ number_format($expense->amount) }}</td>
-                                                                <td>
-                                                                    <a href="{{ route('expenses.show', $expense) }}" class="btn btn-sm btn-outline-primary">
-                                                                        <i class="fas fa-eye"></i>
-                                                                    </a>
+                                                                <td class="col-actions">
+                                                                    <div class="radial-action-wrap">
+                                                                        <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                                            <i class="fas fa-ellipsis-v"></i>
+                                                                        </button>
+                                                                        <div class="radial-ring-menu">
+                                                                            <div class="radial-halo"></div>
+                                                                            <div class="radial-action-item">
+                                                                                <a href="{{ route('expenses.show', $expense) }}" class="radial-item-btn btn-view" title="Detail Pengeluaran">
+                                                                                    <i class="fas fa-eye"></i>
+                                                                                </a>
+                                                                            </div>
+                                                                            <div class="radial-action-item">
+                                                                                <a href="{{ route('expenses.edit', $expense) }}" class="radial-item-btn btn-edit" title="Edit Pengeluaran">
+                                                                                    <i class="fas fa-pencil-alt"></i>
+                                                                                </a>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
                                                                 </td>
                                                             </tr>
                                                             @endforeach
@@ -645,14 +720,14 @@
                                         <div class="card-body">
                                             @if($vehicle->incomes->count() > 0)
                                                 <div class="table-responsive">
-                                                    <table class="table table-hover">
-                                                        <thead class="table-light">
+                                                    <table class="table table-hover compact-data-table">
+                                                        <thead>
                                                             <tr>
                                                                 <th>Tanggal</th>
                                                                 <th>Tipe</th>
                                                                 <th>Jumlah</th>
                                                                 <th>Catatan</th>
-                                                                <th>Action</th>
+                                                                <th class="col-actions">Action</th>
                                                             </tr>
                                                         </thead>
                                                         <tbody>
@@ -664,10 +739,25 @@
                                                                 </td>
                                                                 <td class="fw-bold text-success">Rp {{ number_format($income->amount) }}</td>
                                                                 <td>{{ Str::limit($income->notes ?? $income->description ?? '-', 50) }}</td>
-                                                                <td>
-                                                                    <a href="{{ route('incomes.show', $income) }}" class="btn btn-sm btn-outline-primary">
-                                                                        <i class="fas fa-eye"></i>
-                                                                    </a>
+                                                                <td class="col-actions">
+                                                                    <div class="radial-action-wrap">
+                                                                        <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                                            <i class="fas fa-ellipsis-v"></i>
+                                                                        </button>
+                                                                        <div class="radial-ring-menu">
+                                                                            <div class="radial-halo"></div>
+                                                                            <div class="radial-action-item">
+                                                                                <a href="{{ route('incomes.show', $income) }}" class="radial-item-btn btn-view" title="Detail Pendapatan">
+                                                                                    <i class="fas fa-eye"></i>
+                                                                                </a>
+                                                                            </div>
+                                                                            <div class="radial-action-item">
+                                                                                <a href="{{ route('incomes.edit', $income) }}" class="radial-item-btn btn-edit" title="Edit Pendapatan">
+                                                                                    <i class="fas fa-pencil-alt"></i>
+                                                                                </a>
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
                                                                 </td>
                                                             </tr>
                                                             @endforeach
@@ -811,7 +901,7 @@
                         <small class="text-muted">Kosongkan jika tidak ingin mengubah</small>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Masa Berlaku KIR</label>
+                        <label class="form-label">Masa Berlaku Uji KIR</label>
                         <input type="date" class="form-control" name="kir_expiry_date" id="kir_expiry_date" value="{{ $vehicle->kir_expiry_date ? \Carbon\Carbon::parse($vehicle->kir_expiry_date)->format('Y-m-d') : '' }}">
                         <small class="text-muted">Kosongkan jika tidak ingin mengubah</small>
                     </div>
@@ -1137,29 +1227,62 @@ document.getElementById('uploadDocumentForm')?.addEventListener('submit', functi
 });
 
 // Stat Period Filter
-function handleStatPeriod(select) {
+function selectStatPeriod(value, label) {
+    const form      = document.getElementById('statPeriodForm');
+    const input     = document.getElementById('statPeriodInput');
+    const btnText   = document.getElementById('statPeriodBtnText');
     const customRow = document.getElementById('statCustomDateRow');
-    if (select.value === 'custom') {
+
+    if (!form || !input) return;
+
+    input.value = value;
+    if (btnText) btnText.textContent = label;
+
+    form.closest('.card').querySelectorAll('.dropdown-menu .dropdown-item').forEach(el => {
+        el.classList.remove('active');
+        if (el.getAttribute('onclick')?.includes("'" + value + "'")) {
+            el.classList.add('active');
+        }
+    });
+
+    if (value === 'custom') {
         customRow.classList.remove('d-none');
         customRow.classList.add('d-flex');
         const startInput = customRow.querySelector('input[name="stat_start"]');
-        const endInput = customRow.querySelector('input[name="stat_end"]');
+        const endInput   = customRow.querySelector('input[name="stat_end"]');
+        const now        = new Date();
+        const yyyy       = now.getFullYear();
+        const mm         = String(now.getMonth() + 1).padStart(2, '0');
+        const dd         = String(now.getDate()).padStart(2, '0');
+
         if (startInput && !startInput.value) {
-            const now = new Date();
-            const yyyy = now.getFullYear();
-            const mm = String(now.getMonth() + 1).padStart(2, '0');
-            const dd = String(now.getDate()).padStart(2, '0');
-            startInput.value = `${yyyy}-${mm}-01`;
-            if (endInput && !endInput.value) {
-                endInput.value = `${yyyy}-${mm}-${dd}`;
-            }
+            const defStart = `${yyyy}-${mm}-01`;
+            startInput.value = defStart;
+            if (startInput._flatpickr) startInput._flatpickr.setDate(defStart, true);
+        }
+        if (endInput && !endInput.value) {
+            const defEnd = `${yyyy}-${mm}-${dd}`;
+            endInput.value = defEnd;
+            if (endInput._flatpickr) endInput._flatpickr.setDate(defEnd, true);
         }
     } else {
         customRow.classList.add('d-none');
         customRow.classList.remove('d-flex');
-        select.form.submit();
+        form.submit();
     }
 }
+
+document.getElementById('statPeriodForm')?.addEventListener('submit', function(e) {
+    const period = document.getElementById('statPeriodInput')?.value || '';
+    if (period === 'custom') {
+        const start = this.querySelector('input[name="stat_start"]').value;
+        const end   = this.querySelector('input[name="stat_end"]').value;
+        if (!start || !end) {
+            e.preventDefault();
+            alert('Silakan tentukan tanggal mulai dan tanggal akhir terlebih dahulu.');
+        }
+    }
+});
 
 // Handle Update Expiry Dates Form
 document.getElementById('updateExpiryDatesForm')?.addEventListener('submit', function(e) {

@@ -72,19 +72,21 @@
         border-bottom: 2px solid #e9ecef;
     }
     .user-table thead th {
-        padding: 16px 20px;
-        font-size: 13px;
+        padding: 11px 10px;
+        font-size: 11.5px;
         font-weight: 600;
-        color: #6c757d;
-        text-transform: capitalize;
-        letter-spacing: 0.5px;
+        color: #495057;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
         border: none;
+        white-space: nowrap;
     }
     .user-table tbody td {
-        padding: 20px;
+        padding: 11px 10px;
         vertical-align: middle;
         border-bottom: 1px solid #f0f0f0;
-        font-size: 14px;
+        font-size: 13px;
+        color: #2c3e50;
     }
     .user-table tbody tr:last-child td {
         border-bottom: none;
@@ -94,25 +96,25 @@
     }
     .user-name {
         font-weight: 600;
-        color: #333;
-        font-size: 15px;
+        color: #2c3e50;
+        font-size: 13px;
     }
     .user-email {
-        color: #666;
-        font-size: 14px;
+        color: #6c757d;
+        font-size: 13px;
     }
     .user-title {
-        color: #999;
-        font-size: 13px;
+        color: #6c757d;
+        font-size: 12.5px;
         font-style: italic;
     }
     .badge-role {
         display: inline-block;
-        padding: 6px 14px;
+        padding: 4px 10px;
         border-radius: 20px;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.2px;
     }
     .badge-admin {
         background: #e3f2fd;
@@ -128,11 +130,11 @@
     }
     .badge-status {
         display: inline-block;
-        padding: 6px 14px;
+        padding: 4px 10px;
         border-radius: 20px;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.2px;
     }
     .badge-active {
         background: #d4edda;
@@ -483,7 +485,7 @@
                 <th>Jabatan/Posisi</th>
                 <th>Tipe Pengguna/Otorisasi</th>
                 <th>Status</th>
-                <th style="text-align: right;">Aksi</th>
+                <th style="text-align: center; width: 72px;">Aksi</th>
             </tr>
         </thead>
         <tbody>
@@ -517,23 +519,33 @@
                         <span class="badge-status badge-inactive">Tidak Aktif</span>
                     @endif
                 </td>
-                <td data-label="Actions">
-                    <div class="action-buttons">
-                        <a href="{{ route('users.show', $user) }}" class="action-icon-btn btn-view" title="View User">
-                            <i class="fas fa-eye"></i>
-                        </a>
-                        <a href="{{ route('users.edit', $user) }}" class="action-icon-btn btn-edit" title="Edit User">
-                            <i class="fas fa-pencil-alt"></i>
-                        </a>
-                        @if($user->id !== auth()->id())
-                        <form action="{{ route('users.destroy', $user) }}" method="POST" class="d-inline" onsubmit="return confirmDelete(event, '{{ $user->name }}')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="action-icon-btn btn-delete" title="Delete User">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </form>
-                        @endif
+                <td data-label="Actions" style="text-align: center;">
+                    <div class="radial-action-wrap">
+                        <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="radial-ring-menu">
+                            <div class="radial-halo"></div>
+                            <div class="radial-action-item">
+                                <a href="{{ route('users.show', $user) }}" class="radial-item-btn btn-view" title="Lihat Detail">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                            <div class="radial-action-item">
+                                <a href="{{ route('users.edit', $user) }}" class="radial-item-btn btn-edit" title="Edit Pengguna">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </a>
+                            </div>
+                            @if($user->id !== auth()->id())
+                            <form action="{{ route('users.destroy', $user) }}" method="POST" class="radial-action-item" onsubmit="return confirmDelete(event, '{{ $user->name }}')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="radial-item-btn btn-delete" title="Hapus Pengguna">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                            @endif
+                        </div>
                     </div>
                 </td>
             </tr>

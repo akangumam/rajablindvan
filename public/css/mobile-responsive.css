@@ -298,3 +298,331 @@ button.form-select > span {
         font-size: 13px !important;
     }
 }
+
+/* ==========================================================================
+   6. Animated Radial / Circular Three-Dots Action Menu & Compact Data Tables
+   ========================================================================== */
+.compact-data-table {
+    width: 100%;
+    font-size: 13px;
+    margin-bottom: 0;
+}
+
+.compact-data-table thead {
+    background: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.compact-data-table thead th {
+    background-color: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+    border-top: none;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 11.5px;
+    letter-spacing: 0.3px;
+    color: #495057;
+    padding: 11px 10px;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.compact-data-table tbody td {
+    padding: 11px 10px;
+    vertical-align: middle;
+    font-size: 13px;
+    color: #2c3e50;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.compact-data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.compact-data-table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.compact-data-table .badge,
+.compact-data-table .badge-role,
+.compact-data-table .badge-status {
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.compact-data-table th.col-actions,
+.compact-data-table td.col-actions {
+    width: 72px;
+    text-align: center !important;
+    white-space: nowrap;
+}
+
+.radial-action-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.radial-trigger-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    z-index: 2;
+    padding: 0;
+}
+
+.radial-trigger-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #ffffff;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.radial-action-wrap.is-open .radial-trigger-badge {
+    display: none;
+}
+
+.radial-trigger-btn:hover {
+    background: #eef2ff;
+    color: #4f46e5;
+    border-color: #c7d2fe;
+    box-shadow: 0 2px 8px rgba(79, 70, 229, 0.18);
+}
+
+.radial-trigger-btn:focus-visible,
+.radial-item-btn:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
+}
+
+.radial-action-wrap.is-open .radial-trigger-btn {
+    background: #1e293b;
+    color: #ffffff;
+    border-color: #1e293b;
+    transform: rotate(180deg);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    z-index: 1065;
+}
+
+.radial-ring-menu {
+    position: fixed;
+    width: 0;
+    height: 0;
+    z-index: 1060;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.radial-ring-menu.is-open {
+    pointer-events: auto;
+    opacity: 1;
+}
+
+.radial-halo {
+    position: absolute;
+    width: 124px;
+    height: 124px;
+    left: -62px;
+    top: -62px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 35%, rgba(241, 245, 249, 0.88) 100%);
+    border: 1px solid rgba(203, 213, 225, 0.9);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+    transform: translate(var(--halo-x, 0px), var(--halo-y, 0px)) scale(0.2);
+    opacity: 0;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    pointer-events: none;
+}
+
+.radial-ring-menu.is-open .radial-halo {
+    transform: translate(var(--halo-x, 0px), var(--halo-y, 0px)) scale(1);
+    opacity: 1;
+}
+
+.radial-action-item {
+    position: absolute;
+    left: -17px;
+    top: -17px;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    transform: translate(0px, 0px) scale(0.2) rotate(-90deg);
+    opacity: 0;
+    transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    pointer-events: auto;
+}
+
+.radial-ring-menu.is-open .radial-action-item {
+    transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(1) rotate(0deg);
+    opacity: 1;
+    transition-delay: calc(var(--idx, 0) * 45ms);
+}
+
+.radial-action-item:hover {
+    z-index: 5;
+}
+
+.radial-item-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    padding: 0;
+    position: relative;
+}
+
+.radial-item-btn:hover:not(:disabled) {
+    transform: scale(1.14);
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
+}
+
+.radial-item-btn[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 7px);
+    transform: translateX(-50%) translateY(4px);
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.24);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    z-index: 20;
+}
+
+.radial-action-item.tooltip-bottom .radial-item-btn[data-tooltip]::after {
+    bottom: auto;
+    top: calc(100% + 7px);
+    transform: translateX(-50%) translateY(-4px);
+}
+
+.radial-item-btn[data-tooltip]:hover::after,
+.radial-item-btn[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.radial-item-btn.btn-download,
+.radial-item-btn.btn-complete,
+.radial-item-btn.btn-start            { background: #16a34a; }
+.radial-item-btn.btn-view             { background: #8b5cf6; }
+.radial-item-btn.btn-edit             { background: #2563eb; }
+.radial-item-btn.btn-warning-action,
+.radial-item-btn.btn-reset            { background: #f59e0b; }
+.radial-item-btn.btn-delete           { background: #dc2626; }
+.radial-item-btn.btn-secondary-action { background: #64748b; }
+.radial-item-btn:disabled {
+    background: #94a3b8;
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .radial-trigger-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 14px;
+    }
+}
+
+/* ==========================================================================
+   7. Global Icon Size & Typography Proportion Normalization (UX Craft)
+   ========================================================================== */
+.drivvo-main .page-header {
+    padding: 20px 24px;
+    margin-bottom: 20px;
+}
+
+.drivvo-main .page-title {
+    font-size: 24px;
+    line-height: 1.25;
+    gap: 10px;
+}
+
+.drivvo-main .page-title i {
+    font-size: 20px;
+    width: 24px;
+    text-align: center;
+}
+
+.drivvo-main .page-subtitle {
+    font-size: 13.5px;
+}
+
+.drivvo-main .search-icon {
+    font-size: 16px;
+}
+
+.drivvo-main .empty-icon {
+    width: 72px;
+    height: 72px;
+    font-size: 28px;
+    margin-bottom: 16px;
+}
+
+.drivvo-main .empty-title {
+    font-size: 18px;
+}
+
+.drivvo-main .empty-description {
+    font-size: 13.5px;
+}
+
+.drivvo-main .card-body i.fa-3x,
+.drivvo-main .card-body i.fa-4x,
+.drivvo-main .table i.fa-3x,
+.drivvo-main .empty-state i.fa-3x {
+    font-size: 2rem;
+}
+
+.drivvo-main .card i.fa-2x {
+    font-size: 1.4rem;
+}
+
+.drivvo-main .display-1.text-muted,
+.drivvo-main .display-4.text-muted,
+.drivvo-main .display-6.text-muted {
+    font-size: 2.1rem;
+}

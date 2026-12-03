@@ -67,13 +67,14 @@
         border-bottom: 2px solid #e9ecef;
     }
     .user-table thead th {
-        padding: 16px 20px;
-        font-size: 13px;
+        padding: 11px 10px;
+        font-size: 11.5px;
         font-weight: 600;
-        color: #6c757d;
-        text-transform: capitalize;
-        letter-spacing: 0.5px;
+        color: #495057;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
         border: none;
+        white-space: nowrap;
     }
     .sortable-header {
         cursor: pointer;
@@ -81,7 +82,7 @@
         transition: all 0.2s ease;
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
     }
     .sortable-header:hover {
         color: #3498db;
@@ -91,10 +92,11 @@
         transition: transform 0.2s ease;
     }
     .user-table tbody td {
-        padding: 20px;
+        padding: 11px 10px;
         vertical-align: middle;
         border-bottom: 1px solid #f0f0f0;
-        font-size: 14px;
+        font-size: 13px;
+        color: #2c3e50;
     }
     .user-table tbody tr:last-child td {
         border-bottom: none;
@@ -104,20 +106,25 @@
     }
     .user-name {
         font-weight: 600;
-        color: #333;
-        font-size: 15px;
+        color: #2c3e50;
+        font-size: 13px;
+        line-height: 1.35;
     }
-    .user-Email {
+    .user-Email,
+    .user-email {
         color: #666;
-        font-size: 14px;
+        font-size: 13px;
+        line-height: 1.35;
+        max-width: 250px;
+        word-break: break-word;
     }
     .badge-type {
         display: inline-block;
-        padding: 6px 14px;
+        padding: 4px 10px;
         border-radius: 20px;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.2px;
     }
     .badge-pengelola {
         background: #e3f2fd;
@@ -129,11 +136,12 @@
     }
     .Status-badge {
         display: inline-block;
-        padding: 6px 14px;
+        padding: 4px 10px;
         border-radius: 20px;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
-        letter-spacing: 0.3px;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
     }
     .Status-Active {
         background: #d4edda;
@@ -215,7 +223,7 @@
     }
     .search-input-wrapper {
         position: relative;
-        max-width: 400px;
+        max-width: 460px;
     }
     .search-input {
         width: 100%;
@@ -535,13 +543,13 @@
                 <th>PIC Name</th>
                 <th>Contact Number</th>
                 <th>Active</th>
-                <th style="text-align: right;">Action</th>
+                <th style="text-align: center; width: 72px;">Action</th>
             </tr>
         </thead>
         <tbody>
             @foreach($customers as $index => $customer)
             <tr>
-                <td>{{ $index + 1 }}</td>
+                <td class="text-center text-muted" style="width: 44px;">{{ $index + 1 }}</td>
                 <td data-label="Company Name">
                     <div class="user-name">{{ $customer->company_name ?? $customer->name }}</div>
                 </td>
@@ -551,7 +559,7 @@
                 <td data-label="PIC Name">
                     <div style="color: #666;">{{ $customer->pic_name ?? '-' }}</div>
                 </td>
-                <td data-label="Contact Number">
+                <td data-label="Contact Number" class="text-nowrap">
                     <div style="color: #666;">{{ $customer->contact_number ?? $customer->phone ?? '-' }}</div>
                 </td>
                 <td data-label="Active">
@@ -559,26 +567,45 @@
                         {{ $customer->is_active ? 'Ya' : 'Tidak' }}
                     </span>
                 </td>
-                <td data-label="Actions">
-                    <div class="action-buttons">
-                        @if(auth()->user()->canManageVehicles())
-                        <a href="{{ route('customers.edit', $customer) }}" class="action-icon-btn btn-edit" title="{{ __('customer.edit_customer') }}">
-                            <i class="fas fa-pencil-alt"></i>
-                        </a>
-                        @endif
-                        @php
-                            $activeRentals = $customer->getActiveRentals()->count();
-                        @endphp
-                        @if($activeRentals == 0 && auth()->user()->canDeleteRecords())
-                        <form action="{{ route('customers.destroy', $customer) }}" method="POST" class="d-inline" onsubmit="return confirmDelete(event, '{{ $customer->name }}')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="action-icon-btn btn-delete" title="{{ __('customer.delete_customer') }}">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </form>
-                        @endif
+                <td data-label="Actions" class="text-center">
+                    @php
+                        $activeRentals = $customer->getActiveRentals()->count();
+                        $canEditCustomer = auth()->user()->canManageVehicles();
+                        $canDeleteCustomer = ($activeRentals == 0 && auth()->user()->canDeleteRecords());
+                    @endphp
+                    @if($canEditCustomer || $canDeleteCustomer)
+                    <div class="radial-action-wrap">
+                        <button type="button"
+                                class="radial-trigger-btn"
+                                aria-expanded="false"
+                                title="Aksi">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <div class="radial-ring-menu">
+                            <div class="radial-halo"></div>
+                            @if($canEditCustomer)
+                            <div class="radial-action-item">
+                                <a href="{{ route('customers.edit', $customer) }}" class="radial-item-btn btn-edit" title="{{ __('customer.edit_customer') }}">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </a>
+                            </div>
+                            @endif
+                            @if($canDeleteCustomer)
+                            <div class="radial-action-item">
+                                <form action="{{ route('customers.destroy', $customer) }}" method="POST" class="m-0" onsubmit="return confirmDelete(event, '{{ $customer->name }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="radial-item-btn btn-delete" title="{{ __('customer.delete_customer') }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            @endif
+                        </div>
                     </div>
+                    @else
+                        <span class="text-muted">-</span>
+                    @endif
                 </td>
             </tr>
             @endforeach

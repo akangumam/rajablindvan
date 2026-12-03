@@ -61,8 +61,8 @@
 <div class="card">
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-light">
+            <table class="table table-hover mb-0 compact-data-table">
+                <thead>
                     <tr>
                         <th>{{ __('common.rental_code') }}</th>
                         <th>{{ __('common.customer') }}</th>
@@ -72,7 +72,7 @@
                         <th>{{ __('common.duration') }}</th>
                         <th>{{ __('common.total') }}</th>
                         <th>{{ __('common.status') }}</th>
-                        <th>{{ __('common.actions') }}</th>
+                        <th class="col-actions">{{ __('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -119,53 +119,51 @@
                                 {{ $rental->Status_label }}
                             </span>
                         </td>
-                        <td>
-                            <div class="btn-group btn-group-sm">
-                                <button class="btn btn-outline-primary" type="button" data-bs-toggle="dropdown">
-                                    <i class="bi bi-three-dots-vertical"></i>
+                        <td class="col-actions">
+                            <div class="radial-action-wrap">
+                                <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                    <i class="fas fa-ellipsis-v"></i>
                                 </button>
-                                <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item" href="{{ route('rentals.show', $rental) }}">
-                                            <i class="bi bi-eye me-2"></i>Detail
+                                <div class="radial-ring-menu">
+                                    <div class="radial-halo"></div>
+                                    <div class="radial-action-item">
+                                        <a class="radial-item-btn btn-view" href="{{ route('rentals.show', $rental) }}" title="Detail">
+                                            <i class="fas fa-eye"></i>
                                         </a>
-                                    </li>
+                                    </div>
                                     @if($rental->Status === 'reserved')
-                                    <li>
-                                        <a class="dropdown-item" href="{{ route('rentals.edit', $rental) }}">
-                                            <i class="bi bi-pencil me-2"></i>Edit
+                                    <div class="radial-action-item">
+                                        <a class="radial-item-btn btn-edit" href="{{ route('rentals.edit', $rental) }}" title="Edit">
+                                            <i class="fas fa-pencil-alt"></i>
                                         </a>
-                                    </li>
+                                    </div>
                                     @endif
                                     @if($rental->canBeStarted())
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <a class="dropdown-item text-success" href="#" data-bs-toggle="modal" data-bs-target="#startRentalModal{{ $rental->id }}">
-                                            <i class="bi bi-play-circle me-2"></i>Start Rental
-                                        </a>
-                                    </li>
+                                    <div class="radial-action-item">
+                                        <button type="button" class="radial-item-btn btn-start" data-bs-toggle="modal" data-bs-target="#startRentalModal{{ $rental->id }}" title="Start Rental">
+                                            <i class="fas fa-play"></i>
+                                        </button>
+                                    </div>
                                     @endif
                                     @if($rental->canBeCompleted())
-                                    <li>
-                                        <a class="dropdown-item text-warning" href="#" data-bs-toggle="modal" data-bs-target="#completeRentalModal{{ $rental->id }}">
-                                            <i class="bi bi-check-circle me-2"></i>Endkan
-                                        </a>
-                                    </li>
+                                    <div class="radial-action-item">
+                                        <button type="button" class="radial-item-btn btn-warning-action" data-bs-toggle="modal" data-bs-target="#completeRentalModal{{ $rental->id }}" title="Selesaikan Rental">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </div>
                                     @endif
                                     @if($rental->Status !== 'active')
-                                    <li><hr class="dropdown-divider"></li>
-                                    <li>
-                                        <form action="{{ route('rentals.destroy', $rental) }}" method="POST" 
-                                              onsubmit="return confirm('Yakin want to delete rental ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="dropdown-item text-danger">
-                                                <i class="bi bi-trash me-2"></i>Delete
-                                            </button>
-                                        </form>
-                                    </li>
+                                    <form action="{{ route('rentals.destroy', $rental) }}" method="POST"
+                                          class="radial-action-item"
+                                          onsubmit="return confirm('Yakin want to delete rental ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="radial-item-btn btn-delete" title="Hapus">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
                                     @endif
-                                </ul>
+                                </div>
                             </div>
                         </td>
                     </tr>
@@ -267,11 +265,13 @@
 
 @else
 <div class="text-center py-5">
-    <i class="bi bi-calendar-check display-1 text-muted"></i>
-    <h3 class="mt-3">No data yet Rental</h3>
-    <p class="text-muted">Start dengan menambahkan rental pertama you.</p>
-    <a href="{{ route('rentals.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-circle me-1"></i>
+    <div class="empty-icon mx-auto" style="background: #eef2ff; color: #4f46e5; box-shadow: none;">
+        <i class="fas fa-calendar-check"></i>
+    </div>
+    <h3 class="mt-2" style="font-size: 18px; font-weight: 700;">Belum ada data Rental</h3>
+    <p class="text-muted" style="font-size: 13.5px;">Mulai dengan menambahkan rental pertama Anda.</p>
+    <a href="{{ route('rentals.create') }}" class="btn btn-primary btn-sm">
+        <i class="fas fa-plus me-1"></i>
         Add First Rental
     </a>
 </div>

@@ -179,14 +179,14 @@
         @endif
 
         <div class="table-responsive">
-            <table class="table table-hover">
+            <table class="table table-hover compact-data-table">
                 <thead>
                     <tr>
                         <th>Investor Name</th>
                         <th>Vehicles Count</th>
                         <th>Profit Share</th>
                         <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th class="col-actions">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -213,27 +213,35 @@
                                     <span class="badge bg-secondary">Inactive</span>
                                 @endif
                             </td>
-                            <td class="text-end">
-                                <a href="{{ route('settings.investors.show', $investor) }}" 
-                                   class="btn btn-sm btn-info" 
-                                   title="View Report">
-                                    <i class="fas fa-chart-line"></i>
-                                </a>
-                                <a href="{{ route('settings.investors.edit', $investor) }}" 
-                                   class="btn btn-sm btn-warning" 
-                                   title="Edit">
-                                    <i class="fas fa-edit"></i>
-                                </a>
-                                <form action="{{ route('settings.investors.destroy', $investor) }}" 
-                                      method="POST" 
-                                      class="d-inline"
-                                      onsubmit="return confirm('Are you sure you want to delete this investor?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger" title="Delete">
-                                        <i class="fas fa-trash"></i>
+                            <td class="col-actions">
+                                <div class="radial-action-wrap">
+                                    <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                        <i class="fas fa-ellipsis-v"></i>
                                     </button>
-                                </form>
+                                    <div class="radial-ring-menu">
+                                        <div class="radial-halo"></div>
+                                        <div class="radial-action-item">
+                                            <a href="{{ route('settings.investors.show', $investor) }}" class="radial-item-btn btn-view" title="Lihat Laporan">
+                                                <i class="fas fa-chart-line"></i>
+                                            </a>
+                                        </div>
+                                        <div class="radial-action-item">
+                                            <a href="{{ route('settings.investors.edit', $investor) }}" class="radial-item-btn btn-edit" title="Edit Investor">
+                                                <i class="fas fa-pencil-alt"></i>
+                                            </a>
+                                        </div>
+                                        <form action="{{ route('settings.investors.destroy', $investor) }}"
+                                              method="POST"
+                                              class="radial-action-item"
+                                              onsubmit="return confirm('Are you sure you want to delete this investor?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="radial-item-btn btn-delete" title="Hapus Investor">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
                             </td>
                         </tr>
                     @empty

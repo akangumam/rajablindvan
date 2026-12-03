@@ -54,7 +54,7 @@
         <div class="card-body">
             @if($trips->count() > 0)
                 <div class="table-responsive">
-                    <table class="table table-hover">
+                    <table class="table table-hover compact-data-table">
                         <thead>
                             <tr>
                                 <th>Date</th>
@@ -63,7 +63,7 @@
                                 <th>Distance</th>
                                 <th>Driver</th>
                                 <th>Destination</th>
-                                <th>Action</th>
+                                <th class="col-actions">Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -75,10 +75,20 @@
                                     <td>{{ $trip->distance ? number_format($trip->distance, 2) . ' km' : '-' }}</td>
                                     <td>{{ $trip->driver ?? '-' }}</td>
                                     <td>{{ $trip->purpose ?? '-' }}</td>
-                                    <td>
-                                        <a href="{{ route('trips.edit', $trip) }}" class="btn btn-sm btn-warning">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <a href="{{ route('trips.edit', $trip) }}" class="radial-item-btn btn-edit" title="Edit Trip">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

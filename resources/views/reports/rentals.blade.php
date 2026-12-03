@@ -149,8 +149,8 @@
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table table-bordered table-hover">
-                            <thead class="table-dark">
+                        <table class="table table-hover compact-data-table">
+                            <thead>
                                 <tr>
                                     <th>Kode Rental</th>
                                     <th>Customer</th>
@@ -160,7 +160,7 @@
                                     <th>Duration</th>
                                     <th>Total</th>
                                     <th>Status</th>
-                                    <th>Action</th>
+                                    <th class="col-actions">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -207,16 +207,26 @@
                                             {{ $rental->Status_label }}
                                         </span>
                                     </td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm">
-                                            <a href="{{ route('rentals.show', $rental) }}" class="btn btn-info">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
-                                            @if($rental->Status === 'reserved')
-                                                <a href="{{ route('rentals.edit', $rental) }}" class="btn btn-warning">
-                                                    <i class="fas fa-edit"></i>
-                                                </a>
-                                            @endif
+                                    <td class="col-actions">
+                                        <div class="radial-action-wrap">
+                                            <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                            <div class="radial-ring-menu">
+                                                <div class="radial-halo"></div>
+                                                <div class="radial-action-item">
+                                                    <a href="{{ route('rentals.show', $rental) }}" class="radial-item-btn btn-view" title="Detail">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                </div>
+                                                @if($rental->Status === 'reserved')
+                                                <div class="radial-action-item">
+                                                    <a href="{{ route('rentals.edit', $rental) }}" class="radial-item-btn btn-edit" title="Edit">
+                                                        <i class="fas fa-pencil-alt"></i>
+                                                    </a>
+                                                </div>
+                                                @endif
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>

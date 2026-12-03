@@ -263,7 +263,7 @@
                                     <i class="fas fa-sort{{ request('sort_by') == 'status' ? (request('sort_order') == 'asc' ? '-up' : '-down') : '' }} sort-icon {{ request('sort_by') != 'status' ? 'text-muted opacity-25' : '' }}"></i>
                                 </a>
                             </th>
-                            <th>Actions</th>
+                            <th class="text-center" style="width: 72px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -301,39 +301,52 @@
                                     <i class="fas fa-circle" style="font-size: 7px;"></i> {{ $order->status_text }}
                                 </span>
                             </td>
-                            <td data-label="Actions" class="text-nowrap">
-                                <div class="action-buttons">
-                                    <a href="{{ route('orders.show', $order->id) }}" class="action-icon-btn" style="background: #3498db; position: relative;" title="Detail & Foto Serah Terima ({{ $order->photos->count() }})">
-                                        <i class="fas fa-eye"></i>
+                            <td data-label="Actions" class="text-center text-nowrap">
+                                <div class="radial-action-wrap">
+                                    <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi ({{ $order->photos->count() }} foto)">
+                                        <i class="fas fa-ellipsis-v"></i>
                                         @if($order->photos->count() > 0)
-                                            <span style="position: absolute; top: -5px; right: -5px; background: #1a73e8; color: #fff; font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff;">{{ $order->photos->count() }}</span>
+                                            <span class="radial-trigger-badge">{{ $order->photos->count() }}</span>
                                         @endif
-                                    </a>
+                                    </button>
+                                    <div class="radial-ring-menu">
+                                        <div class="radial-halo"></div>
+                                        <div class="radial-action-item">
+                                            <a href="{{ route('orders.show', $order->id) }}" class="radial-item-btn btn-view" title="Detail &amp; Foto ({{ $order->photos->count() }})">
+                                                <i class="fas fa-eye"></i>
+                                                @if($order->photos->count() > 0)
+                                                    <span class="radial-trigger-badge">{{ $order->photos->count() }}</span>
+                                                @endif
+                                            </a>
+                                        </div>
 
-                                    @if($order->status === \App\Models\Order::STATUS_ACTIVE)
-                                    <form action="{{ route('orders.complete', $order->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Mark this order as completed?')">
-                                        @csrf
-                                        <button type="submit" class="action-icon-btn btn-complete" title="Complete Order">
-                                            <i class="fas fa-check"></i>
-                                        </button>
-                                    </form>
-                                    @endif
+                                        @if($order->status === \App\Models\Order::STATUS_ACTIVE)
+                                        <form action="{{ route('orders.complete', $order->id) }}" method="POST" class="radial-action-item" onsubmit="return confirm('Mark this order as completed?')">
+                                            @csrf
+                                            <button type="submit" class="radial-item-btn btn-complete" title="Complete Order">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                        </form>
+                                        @endif
 
-                                    @if(auth()->user()->canManageVehicles())
-                                    <a href="{{ route('orders.edit', $order->id) }}" class="action-icon-btn btn-edit" title="Edit">
-                                        <i class="fas fa-pencil-alt"></i>
-                                    </a>
-                                    @endif
+                                        @if(auth()->user()->canManageVehicles())
+                                        <div class="radial-action-item">
+                                            <a href="{{ route('orders.edit', $order->id) }}" class="radial-item-btn btn-edit" title="Edit">
+                                                <i class="fas fa-pencil-alt"></i>
+                                            </a>
+                                        </div>
+                                        @endif
 
-                                    @if(auth()->user()->canDeleteRecords())
-                                    <form action="{{ route('orders.destroy', $order->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this order?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="action-icon-btn btn-delete" title="Delete">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>
-                                    @endif
+                                        @if(auth()->user()->canDeleteRecords())
+                                        <form action="{{ route('orders.destroy', $order->id) }}" method="POST" class="radial-action-item" onsubmit="return confirm('Are you sure you want to delete this order?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="radial-item-btn btn-delete" title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                        @endif
+                                    </div>
                                 </div>
                             </td>
                         </tr>

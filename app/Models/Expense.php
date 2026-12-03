@@ -5,6 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property \Illuminate\Support\Carbon|null $expense_date
+ * @property \Illuminate\Support\Carbon|null $stnk_expiry_date
+ * @property \Illuminate\Support\Carbon|null $kir_expiry_date
+ */
 class Expense extends Model
 {
     protected $fillable = [
