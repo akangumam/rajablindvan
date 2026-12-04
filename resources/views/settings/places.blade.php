@@ -3,545 +3,7 @@
 @section('title', 'Pengaturan - Tempat')
 
 @push('styles')
-<!-- Leaflet CSS -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-     crossorigin=""/>
-<style>
-.settings-page-layout {
-    display: flex;
-    gap: 20px;
-    padding: 20px;
-}
-
-.settings-page-sidebar {
-    flex: 0 0 320px;
-    background: white;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    height: fit-content;
-}
-
-.settings-page-sidebar-header {
-    padding: 20px;
-    border-bottom: 1px solid #e9ecef;
-}
-
-.settings-page-sidebar-title {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    color: #333;
-}
-
-.settings-page-menu {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.settings-page-menu-item {
-    border-bottom: 1px solid #f0f0f0;
-}
-
-.settings-page-menu-item:last-child {
-    border-bottom: none;
-}
-
-.settings-page-menu-link {
-    display: block;
-    padding: 16px 20px;
-    text-decoration: none;
-    color: #333;
-    font-size: 15px;
-    transition: background 0.2s;
-}
-
-.settings-page-menu-link:hover {
-    background: #f8f9fa;
-    color: #333;
-}
-
-.settings-page-menu-link.active {
-    background: #e7f3ff;
-    color: #007bff;
-    font-weight: 500;
-}
-
-.settings-page-content {
-    flex: 1;
-    background: white;
-    border-radius: 8px;
-    padding: 30px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-}
-
-.settings-page-content-header {
-    margin-bottom: 30px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid #e9ecef;
-}
-
-.settings-page-content-title {
-    font-size: 24px;
-    font-weight: 600;
-    color: #333;
-    margin: 0;
-}
-
-.place-section {
-    margin-bottom: 30px;
-}
-
-.place-field {
-    margin-bottom: 20px;
-}
-
-.place-field-label {
-    font-size: 13px;
-    color: #6c757d;
-    margin-bottom: 10px;
-    display: block;
-    font-weight: 500;
-}
-
-.place-list {
-    border: 1px solid #e9ecef;
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-.place-list-header {
-    background: #f8f9fa;
-    padding: 15px 20px;
-    font-weight: 600;
-    color: #333;
-    font-size: 14px;
-    display: grid;
-    grid-template-columns: minmax(220px, 1.2fr) minmax(250px, 2fr) minmax(180px, 1fr) auto;
-    align-items: center;
-    gap: 20px;
-}
-
-.place-list-header > span {
-    text-align: left;
-    padding: 0;
-    margin: 0;
-}
-
-.place-list-header > button {
-    justify-self: end;
-}
-
-.place-list-item {
-    padding: 15px 20px;
-    border-top: 1px solid #e9ecef;
-    display: grid;
-    grid-template-columns: minmax(220px, 1.2fr) minmax(250px, 2fr) minmax(180px, 1fr) auto;
-    align-items: center;
-    gap: 20px;
-    transition: background 0.2s;
-    position: relative;
-}
-
-.place-list-item > * {
-    align-self: center;
-    padding: 0;
-    margin: 0;
-}
-
-.place-list-item > .place-info {
-    padding: 0;
-    margin: 0;
-}
-
-.place-list-item > .place-actions {
-    justify-self: end;
-}
-
-.place-list-item:hover {
-    background: #f8f9fa;
-}
-
-.place-info {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0;
-    margin: 0;
-    text-align: left;
-}
-
-.place-icon {
-    width: 40px;
-    height: 40px;
-    background: #fff3e0;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #e67e22;
-    font-size: 18px;
-    flex-shrink: 0;
-}
-
-.place-name {
-    font-size: 15px;
-    color: #333;
-    font-weight: 500;
-    text-align: left;
-}
-
-.place-address {
-    font-size: 14px;
-    color: #666;
-    line-height: 1.4;
-    text-align: left;
-    padding: 0;
-    margin: 0;
-}
-
-.place-coordinates {
-    font-size: 13px;
-    text-align: left;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    align-items: flex-start;
-    padding: 0;
-    margin: 0;
-}
-
-.coordinate-link {
-    color: #007bff;
-    text-decoration: none;
-    transition: all 0.2s;
-    cursor: pointer;
-    font-family: 'Courier New', monospace;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 8px;
-    border-radius: 4px;
-    background: #e7f3ff;
-    width: fit-content;
-}
-
-.coordinate-link:hover {
-    color: #0056b3;
-    background: #cce5ff;
-    text-decoration: none;
-}
-
-.coordinate-link i {
-    font-size: 11px;
-}
-
-.no-coordinates {
-    color: #999;
-    font-style: italic;
-    font-size: 13px;
-}
-
-.place-actions {
-    display: flex;
-    gap: 10px;
-}
-
-.btn-add {
-    background: #007bff;
-    color: white;
-    border: none;
-    padding: 10px 24px;
-    border-radius: 4px;
-    font-weight: 500;
-    text-transform: uppercase;
-    cursor: pointer;
-    font-size: 13px;
-    letter-spacing: 0.5px;
-    transition: all 0.3s ease;
-}
-
-.btn-add:hover {
-    background: #0056b3;
-}
-
-.btn-edit {
-    background: transparent;
-    color: #007bff;
-    border: 1px solid #007bff;
-    padding: 8px 20px;
-    border-radius: 4px;
-    font-weight: 500;
-    cursor: pointer;
-    font-size: 13px;
-    letter-spacing: 0.5px;
-    transition: all 0.3s ease;
-    pointer-events: auto;
-    z-index: 10;
-}
-
-.btn-edit:hover {
-    background: #007bff;
-    color: white;
-}
-
-.btn-delete {
-    background: transparent;
-    color: #dc3545;
-    border: 1px solid #dc3545;
-    padding: 8px 20px;
-    border-radius: 4px;
-    font-weight: 500;
-    cursor: pointer;
-    font-size: 13px;
-    letter-spacing: 0.5px;
-    transition: all 0.3s ease;
-    pointer-events: auto;
-    z-index: 10;
-}
-
-.btn-delete:hover {
-    background: #dc3545;
-    color: white;
-}
-
-.alert {
-    padding: 15px;
-    margin-bottom: 20px;
-    border: 1px solid transparent;
-    border-radius: 4px;
-}
-
-.alert-success {
-    color: #155724;
-    background-color: #d4edda;
-    border-color: #c3e6cb;
-}
-
-.modal {
-    display: none;
-    position: fixed;
-    z-index: 9999;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0,0,0,0.4);
-    overflow: auto;
-}
-
-.modal.show {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.modal-content {
-    background-color: #fefefe;
-    margin: auto;
-    padding: 0;
-    border-radius: 8px;
-    width: 90%;
-    max-width: 700px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    animation: slideDown 0.3s ease;
-}
-
-@keyframes slideDown {
-    from {
-        transform: translateY(-50px);
-        opacity: 0;
-    }
-    to {
-        transform: translateY(0);
-        opacity: 1;
-    }
-}
-
-.modal-header {
-    padding: 20px 24px;
-    border-bottom: 1px solid #e9ecef;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.modal-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #333;
-    margin: 0;
-}
-
-.close {
-    color: #aaa;
-    font-size: 28px;
-    font-weight: bold;
-    cursor: pointer;
-    border: none;
-    background: none;
-    padding: 0;
-    width: 30px;
-    height: 30px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.close:hover,
-.close:focus {
-    color: #000;
-}
-
-.modal-body {
-    padding: 24px;
-}
-
-.form-group {
-    margin-bottom: 20px;
-}
-
-.form-label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 500;
-    color: #333;
-    font-size: 14px;
-}
-
-.form-control {
-    width: 100%;
-    padding: 10px 15px;
-    border: 1px solid #dee2e6;
-    border-radius: 4px;
-    font-size: 14px;
-    transition: border-color 0.2s;
-}
-
-.form-control:focus {
-    outline: none;
-    border-color: #007bff;
-    box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
-}
-
-.modal-footer {
-    padding: 16px 24px;
-    border-top: 1px solid #e9ecef;
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-}
-
-.btn-secondary {
-    background: #6c757d;
-    color: white;
-    border: none;
-    padding: 10px 24px;
-    border-radius: 4px;
-    font-weight: 500;
-    cursor: pointer;
-    font-size: 14px;
-    transition: background 0.2s;
-}
-
-.btn-secondary:hover {
-    background: #5a6268;
-}
-
-.btn-primary {
-    background: #007bff;
-    color: white;
-    border: none;
-    padding: 10px 24px;
-    border-radius: 4px;
-    font-weight: 500;
-    cursor: pointer;
-    font-size: 14px;
-    transition: background 0.2s;
-}
-
-.btn-primary:hover {
-    background: #0056b3;
-}
-
-/* Map Styles */
-#map {
-    width: 100%;
-    height: 350px;
-    border-radius: 8px;
-    margin-bottom: 15px;
-    border: 1px solid #dee2e6;
-}
-
-.map-info {
-    padding: 10px;
-    background: #f8f9fa;
-    border-radius: 4px;
-    margin-bottom: 15px;
-    font-size: 13px;
-    color: #666;
-}
-
-.map-info i {
-    margin-right: 8px;
-    color: #007bff;
-}
-
-.coordinates-display {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 10px;
-}
-
-.coordinate-box {
-    background: white;
-    padding: 10px;
-    border-radius: 4px;
-    border: 1px solid #dee2e6;
-    font-size: 12px;
-}
-
-.coordinate-label {
-    color: #6c757d;
-    font-weight: 500;
-    margin-bottom: 5px;
-}
-
-.coordinate-value {
-    color: #333;
-    font-family: 'Courier New', monospace;
-    font-size: 13px;
-}
-
-/* Error state */
-.form-control.error {
-    border-color: #dc3545;
-    background-color: #fff5f5;
-}
-
-.form-control.error:focus {
-    border-color: #dc3545;
-    box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
-}
-
-.error-message {
-    color: #dc3545;
-    font-size: 12px;
-    margin-top: 5px;
-    display: none;
-}
-
-.error-message.show {
-    display: block;
-}
-
-.error-message i {
-    margin-right: 5px;
-}
-</style>
+@include('settings.partials._geo_settings_styles')
 @endpush
 
 @section('content')
@@ -627,7 +89,15 @@
 
     <div class="settings-page-content">
         <div class="settings-page-content-header">
-            <h1 class="settings-page-content-title">Tempat</h1>
+            <div class="settings-header-bar">
+                <div>
+                    <h1 class="settings-page-content-title">Tempat</h1>
+                    <p class="settings-page-content-subtitle">Daftar tempat yang digunakan pada form Servis dan Pengeluaran.</p>
+                </div>
+                <button type="button" class="shadcn-btn shadcn-btn-blue" onclick="openAddModal()">
+                    <i class="fas fa-plus"></i> Tambah Tempat Baru
+                </button>
+            </div>
         </div>
 
         @if(session('success'))
@@ -636,42 +106,42 @@
             </div>
         @endif
 
-        <div class="place-section">
-            <div class="place-field">
-                <label class="place-field-label">Daftar tempat yang digunakan pada form Servis dan Pengeluaran.</label>
-                <div class="place-list">
-                    <div class="place-list-header">
-                        <span>Tempat</span>
-                        <span>Alamat</span>
-                        <span>Koordinat</span>
-                        <button class="btn-add" onclick="openAddModal()">
-                            <i class="fas fa-plus me-1"></i> TAMBAH TEMPAT BARU
-                        </button>
-                    </div>
-
-                    @if($places->isEmpty())
-                        <div class="place-list-item" style="grid-column: 1 / -1; justify-self: center; color: #999; padding: 30px;">
-                            Belum ada tempat. Klik "TAMBAH TEMPAT BARU" untuk menambahkan.
-                        </div>
-                    @else
-                        @foreach($places as $place)
-                        <div class="place-list-item" data-id="{{ $place->id }}">
-                            <div class="place-info">
-                                <div class="place-icon">
-                                    <i class="fas fa-store-alt"></i>
+        <div class="settings-table-wrap">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 compact-data-table">
+                    <thead>
+                        <tr>
+                            <th>Tempat</th>
+                            <th>Alamat</th>
+                            <th>Koordinat</th>
+                            <th class="col-actions text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($places as $place)
+                        <tr data-id="{{ $place->id }}">
+                            <td>
+                                <div class="geo-item-cell">
+                                    <div class="geo-item-icon is-place">
+                                        <i class="fas fa-store-alt"></i>
+                                    </div>
+                                    <div class="geo-item-name">
+                                        {{ $place->name }}
+                                    </div>
                                 </div>
-                                <div class="place-name">
-                                    {{ $place->name }}
-                                </div>
-                            </div>
-                            <div class="place-address">
-                                {{ $place->address ?? 'Tidak ada alamat' }}
-                            </div>
-                            <div class="place-coordinates">
+                            </td>
+                            <td class="geo-address-cell">
+                                @if($place->address)
+                                    {{ $place->address }}
+                                @else
+                                    <span class="geo-address-empty">Tidak ada alamat</span>
+                                @endif
+                            </td>
+                            <td>
                                 @if($place->latitude && $place->longitude)
                                     <a href="https://www.google.com/maps?q={{ $place->latitude }},{{ $place->longitude }}"
                                        target="_blank"
-                                       class="coordinate-link"
+                                       class="shadcn-coord-link"
                                        title="Buka di Google Maps">
                                         <i class="fas fa-map-marker-alt"></i>
                                         {{ number_format($place->latitude, 6) }}, {{ number_format($place->longitude, 6) }}
@@ -679,19 +149,37 @@
                                 @else
                                     <span class="no-coordinates">Belum ada koordinat</span>
                                 @endif
-                            </div>
-                            <div class="place-actions">
-                                <button class="btn-edit" onclick='openEditModal(@json($place))'>
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn-delete" onclick="confirmDelete({{ $place->id }}, '{{ addslashes($place->name) }}')">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </div>
-                        </div>
-                        @endforeach
-                    @endif
-                </div>
+                            </td>
+                            <td class="col-actions">
+                                <div class="radial-action-wrap">
+                                    <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <div class="radial-ring-menu">
+                                        <div class="radial-halo"></div>
+                                        <div class="radial-action-item">
+                                            <button type="button" class="radial-item-btn btn-edit" title="Edit" onclick='openEditModal(@json($place))'>
+                                                <i class="fas fa-pencil-alt"></i>
+                                            </button>
+                                        </div>
+                                        <div class="radial-action-item">
+                                            <button type="button" class="radial-item-btn btn-delete" title="Hapus" onclick="confirmDelete({{ $place->id }}, {{ \Illuminate\Support\Js::from($place->name) }})">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">
+                                Belum ada tempat. Klik "Tambah Tempat Baru" untuk menambahkan.
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -702,7 +190,7 @@
     <div class="modal-content">
         <div class="modal-header">
             <h2 class="modal-title" id="modalTitle">Tambah Tempat Baru</h2>
-            <button class="close" onclick="closeModal()">&times;</button>
+            <button type="button" class="shadcn-icon-close" aria-label="Tutup" onclick="closeModal()">&times;</button>
         </div>
         <div class="modal-body">
             <form id="PlaceForm">
@@ -744,8 +232,10 @@
             </form>
         </div>
         <div class="modal-footer">
-            <button type="button" class="btn-secondary" onclick="closeModal()">BATAL</button>
-            <button type="button" class="btn-primary" onclick="savePlace()">SIMPAN</button>
+            <button type="button" class="shadcn-btn shadcn-btn-outline" onclick="closeModal()">Batal</button>
+            <button type="button" class="shadcn-btn shadcn-btn-primary" onclick="savePlace()">
+                <i class="fas fa-check"></i> Simpan
+            </button>
         </div>
     </div>
 </div>
