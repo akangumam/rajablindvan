@@ -8,8 +8,10 @@ use App\Models\Vehicle;
 use App\Models\Customer;
 use App\Support\ImageOptimizer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -84,7 +86,8 @@ class OrderController extends Controller
     {
         $vehicles = Vehicle::where('is_active', true)->orderBy('name')->get();
         $customers = Customer::orderBy('name')->get();
-        return view('orders.create', compact('vehicles', 'customers'));
+        $activeSchedules = Order::activeSchedulesByVehicle();
+        return view('orders.create', compact('vehicles', 'customers', 'activeSchedules'));
     }
 
     /**
@@ -106,14 +109,30 @@ class OrderController extends Controller
             'photo_captions.*' => 'nullable|string|max:255',
         ]);
 
-        $order = Order::create([
-            'vehicle_id'  => $validated['vehicle_id'],
-            'customer_id' => $validated['customer_id'],
-            'rental_type' => $validated['rental_type'],
-            'start_date'  => $validated['start_date'],
-            'end_date'    => $validated['end_date'],
-            'status'      => Order::STATUS_ACTIVE,
-        ]);
+        $order = DB::transaction(function () use ($validated) {
+            $vehicle = Vehicle::where('id', (int) $validated['vehicle_id'])->lockForUpdate()->firstOrFail();
+
+            if (!$vehicle->is_active) {
+                throw ValidationException::withMessages([
+                    'vehicle_id' => 'Kendaraan sedang tidak aktif dan tidak dapat dibuatkan order.',
+                ]);
+            }
+
+            $this->assertNoOverlappingActiveOrder(
+                (int) $validated['vehicle_id'],
+                $validated['start_date'],
+                $validated['end_date']
+            );
+
+            return Order::create([
+                'vehicle_id'  => $validated['vehicle_id'],
+                'customer_id' => $validated['customer_id'],
+                'rental_type' => $validated['rental_type'],
+                'start_date'  => $validated['start_date'],
+                'end_date'    => $validated['end_date'],
+                'status'      => Order::STATUS_ACTIVE,
+            ]);
+        });
 
         $this->saveUploadedPhotos($request, $order);
 
@@ -139,7 +158,8 @@ class OrderController extends Controller
         $order->load(['vehicle', 'customer', 'photos']);
         $vehicles = Vehicle::where('is_active', true)->orderBy('name')->get();
         $customers = Customer::orderBy('name')->get();
-        return view('orders.edit', compact('order', 'vehicles', 'customers'));
+        $activeSchedules = Order::activeSchedulesByVehicle($order->id);
+        return view('orders.edit', compact('order', 'vehicles', 'customers', 'activeSchedules'));
     }
 
     /**
@@ -165,14 +185,33 @@ class OrderController extends Controller
             'delete_photo_ids.*' => 'integer',
         ]);
 
-        $order->update([
-            'vehicle_id'  => $validated['vehicle_id'],
-            'customer_id' => $validated['customer_id'],
-            'rental_type' => $validated['rental_type'],
-            'start_date'  => $validated['start_date'],
-            'end_date'    => $validated['end_date'],
-            'status'      => $validated['status'],
-        ]);
+        DB::transaction(function () use ($validated, $order) {
+            if ($validated['status'] === Order::STATUS_ACTIVE) {
+                $vehicle = Vehicle::where('id', (int) $validated['vehicle_id'])->lockForUpdate()->firstOrFail();
+
+                if (!$vehicle->is_active) {
+                    throw ValidationException::withMessages([
+                        'vehicle_id' => 'Kendaraan sedang tidak aktif dan tidak dapat diset ke order aktif.',
+                    ]);
+                }
+
+                $this->assertNoOverlappingActiveOrder(
+                    (int) $validated['vehicle_id'],
+                    $validated['start_date'],
+                    $validated['end_date'],
+                    $order->id
+                );
+            }
+
+            $order->update([
+                'vehicle_id'  => $validated['vehicle_id'],
+                'customer_id' => $validated['customer_id'],
+                'rental_type' => $validated['rental_type'],
+                'start_date'  => $validated['start_date'],
+                'end_date'    => $validated['end_date'],
+                'status'      => $validated['status'],
+            ]);
+        });
 
         // Delete checked existing photos
         if (!empty($validated['delete_photo_ids'])) {
@@ -202,6 +241,25 @@ class OrderController extends Controller
         }
 
         return redirect()->route('orders.index')->with('success', 'Order updated successfully.');
+    }
+
+    /**
+     * Reject overlapping active orders for the same vehicle inside a row lock.
+     */
+    private function assertNoOverlappingActiveOrder(
+        int $vehicleId,
+        string $startDate,
+        string $endDate,
+        ?int $excludeOrderId = null
+    ): void {
+        $conflict = Order::findOverlappingActiveOrder($vehicleId, $startDate, $endDate, $excludeOrderId);
+
+        if ($conflict) {
+            throw ValidationException::withMessages([
+                'vehicle_id' => $conflict->formatOverlapConflictMessage(),
+                'start_date' => 'Periode sewa bentrok dengan order aktif #' . $conflict->id . '.',
+            ]);
+        }
     }
 
     /**

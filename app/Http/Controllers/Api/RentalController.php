@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Vehicle;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class RentalController extends Controller
@@ -194,41 +196,65 @@ class RentalController extends Controller
             'end_date' => 'required|date|after_or_equal:start_date',
         ]);
 
-        $vehicle = \App\Models\Vehicle::find($request->vehicle_id);
-        
-        if ($vehicle->status !== 'available') {
+        $result = DB::transaction(function () use ($request) {
+            $vehicle = Vehicle::where('id', (int) $request->vehicle_id)->lockForUpdate()->first();
+
+            if (!$vehicle || !$vehicle->is_active || ($vehicle->status !== null && $vehicle->status !== 'available')) {
+                return [
+                    'error' => 'Kendaraan tidak tersedia untuk disewa',
+                    'status' => 422,
+                ];
+            }
+
+            $conflict = Order::findOverlappingActiveOrder(
+                (int) $request->vehicle_id,
+                $request->start_date,
+                $request->end_date
+            );
+
+            if ($conflict) {
+                return [
+                    'error' => $conflict->formatOverlapConflictMessage(),
+                    'status' => 422,
+                ];
+            }
+
+            $order = Order::create([
+                'vehicle_id' => $request->vehicle_id,
+                'customer_id' => $request->customer_id,
+                'rental_type' => $request->rental_type,
+                'start_date' => $request->start_date,
+                'end_date' => $request->end_date,
+                'status' => Order::STATUS_ACTIVE,
+            ]);
+
+            // Update vehicle status
+            $vehicle->update(['status' => 'rented']);
+
+            // Create History Record for rental start
+            \App\Models\HistoryRecord::create([
+                'vehicle_id' => $vehicle->id,
+                'type' => 'rental',
+                'title' => 'Mulai Sewa (' . $request->rental_type . ')',
+                'description' => 'Disewa oleh customer ID: ' . $request->customer_id . ' sampai ' . $request->end_date,
+                'date' => $request->start_date,
+                'cost' => 0,
+            ]);
+
+            return ['order' => $order];
+        });
+
+        if (isset($result['error'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'Kendaraan tidak tersedia untuk disewa'
-            ], 422);
+                'message' => $result['error'],
+            ], $result['status']);
         }
-
-        $order = Order::create([
-            'vehicle_id' => $request->vehicle_id,
-            'customer_id' => $request->customer_id,
-            'rental_type' => $request->rental_type,
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'status' => Order::STATUS_ACTIVE,
-        ]);
-
-        // Update vehicle status
-        $vehicle->update(['status' => 'rented']);
-
-        // Create History Record for rental start
-        \App\Models\HistoryRecord::create([
-            'vehicle_id' => $vehicle->id,
-            'type' => 'rental',
-            'title' => 'Mulai Sewa (' . $request->rental_type . ')',
-            'description' => 'Disewa oleh customer ID: ' . $request->customer_id . ' sampai ' . $request->end_date,
-            'date' => $request->start_date,
-            'cost' => 0,
-        ]);
 
         return response()->json([
             'success' => true,
             'message' => 'Penyewaan berhasil dibuat',
-            'data' => $order
+            'data' => $result['order'],
         ], 201);
     }
 

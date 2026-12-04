@@ -20,6 +20,16 @@
             <h5 class="mb-0">Order Information</h5>
         </div>
         <div class="card-body">
+            @if($errors->any())
+                <div class="alert alert-danger mb-3">
+                    <strong><i class="fas fa-exclamation-triangle me-1"></i> Gagal menyimpan perubahan order:</strong>
+                    <ul class="mb-0 mt-1 ps-3">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             <form action="{{ route('orders.update', $order->id) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
@@ -33,8 +43,12 @@
                         <select class="form-select @error('vehicle_id') is-invalid @enderror" id="vehicle_id" name="vehicle_id" required>
                             <option value="">Select Vehicle</option>
                             @foreach($vehicles as $vehicle)
+                            @php
+                                $vehicleActiveList = ($activeSchedules[$vehicle->id] ?? []);
+                                $firstActive = $vehicleActiveList[0] ?? null;
+                            @endphp
                             <option value="{{ $vehicle->id }}" {{ (old('vehicle_id', $order->vehicle_id) == $vehicle->id) ? 'selected' : '' }}>
-                                {{ $vehicle->name }} - {{ $vehicle->license_plate }}
+                                {{ $vehicle->name }} - {{ $vehicle->license_plate }}@if($firstActive) (Order Aktif lain: {{ $firstActive['start_label'] }} - {{ $firstActive['end_label'] }})@endif
                             </option>
                             @endforeach
                         </select>
@@ -120,10 +134,12 @@
                     </div>
                 </div>
 
+                @include('orders.partials._schedule_warning_banner')
+
                 @include('orders.partials._handover_photos_field', ['existingPhotos' => $order->photos])
 
                 <div class="mt-4 pt-3 border-top d-flex gap-2">
-                    <button type="submit" class="btn btn-success px-4">
+                    <button type="submit" id="submitOrderBtn" class="btn btn-success px-4">
                         <i class="fas fa-check me-1"></i> Save Changes
                     </button>
                     <a href="{{ $cancelUrl }}" class="btn btn-secondary px-4">
@@ -218,5 +234,6 @@ $(document).ready(function() {
     });
 });
 </script>
+@include('orders.partials._schedule_guard_script')
 @endpush
 @endsection

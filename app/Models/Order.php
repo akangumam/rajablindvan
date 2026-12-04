@@ -121,4 +121,63 @@ class Order extends Model
 
         return ucfirst($this->status);
     }
+
+    /**
+     * Find an active order on the same vehicle whose rental period overlaps [$startDate, $endDate].
+     */
+    public static function findOverlappingActiveOrder(
+        int $vehicleId,
+        $startDate,
+        $endDate,
+        ?int $excludeOrderId = null
+    ): ?self {
+        $start = Carbon::parse($startDate)->toDateString();
+        $end   = Carbon::parse($endDate)->toDateString();
+
+        return self::with('customer:id,name')
+            ->where('vehicle_id', $vehicleId)
+            ->whereRaw('LOWER(status) = ?', [self::STATUS_ACTIVE])
+            ->when($excludeOrderId, fn ($q) => $q->where('id', '!=', $excludeOrderId))
+            ->whereDate('start_date', '<=', $end)
+            ->whereDate('end_date', '>=', $start)
+            ->orderBy('start_date')
+            ->first();
+    }
+
+    /**
+     * Active rental ranges grouped by vehicle ID for form badges and live overlap warnings.
+     */
+    public static function activeSchedulesByVehicle(?int $excludeOrderId = null): array
+    {
+        return self::with('customer:id,name')
+            ->whereRaw('LOWER(status) = ?', [self::STATUS_ACTIVE])
+            ->when($excludeOrderId, fn ($q) => $q->where('id', '!=', $excludeOrderId))
+            ->orderBy('start_date')
+            ->get()
+            ->groupBy('vehicle_id')
+            ->map(function ($orders) {
+                return $orders->map(fn ($o) => [
+                    'id'            => $o->id,
+                    'customer_name' => $o->customer->name ?? '-',
+                    'rental_type'   => $o->rental_type,
+                    'start_date'    => $o->start_date?->format('Y-m-d'),
+                    'end_date'      => $o->end_date?->format('Y-m-d'),
+                    'start_label'   => $o->start_date?->format('d M Y') ?? '-',
+                    'end_label'     => $o->end_date?->format('d M Y') ?? '-',
+                ])->values()->all();
+            })
+            ->all();
+    }
+
+    /**
+     * Human-readable conflict error message for overlapping active orders.
+     */
+    public function formatOverlapConflictMessage(): string
+    {
+        $customer = $this->customer->name ?? 'Customer lain';
+        $start    = $this->start_date?->format('d M Y') ?? '-';
+        $end      = $this->end_date?->format('d M Y') ?? '-';
+
+        return "Kendaraan ini masih memiliki order aktif (#{$this->id} — {$customer}) pada periode {$start} s/d {$end}. Selesaikan order tersebut terlebih dahulu atau pilih tanggal di luar periode sewa aktif.";
+    }
 }
