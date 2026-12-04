@@ -20,9 +20,7 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
         $locationId = LocationFilter::getLocationId();
-        
-        $this->autoCompleteOrders();
-        
+
         if ($request->has('vehicle_id')) {
             session(['selected_vehicle_id' => $request->vehicle_id]);
         }
@@ -59,18 +57,7 @@ class DashboardController extends Controller
             'rentalExpiryMonitoring' => $rentalExpiryMonitoring
         ], $fleetStats, $financialSummary));
     }
-    
-    private function autoCompleteOrders()
-    {
-        try {
-            Order::whereIn('status', ['active', 'Active', 'ACTIVE'])
-                ->where('end_date', '<', Carbon::today())
-                ->update(['status' => 'completed', 'completed_at' => now()]);
-        } catch (\Exception $e) {
-            // Silently fail - completed_at column may not exist yet
-        }
-    }
-    
+
     private function getVehicles($locationId)
     {
         $vehiclesQuery = Vehicle::with(['maintenances' => function($query) {
@@ -261,7 +248,7 @@ class DashboardController extends Controller
             ->get(['vehicle_id', 'date'])
             ->groupBy('vehicle_id')
             ->map(function ($rows) {
-                return $rows->map(function (HistoryRecord $r) {
+                return $rows->map(function ($r) {
                     if (!$r->date) return null;
                     return $r->date instanceof \Carbon\CarbonInterface
                         ? $r->date->copy()->startOfDay()
@@ -402,8 +389,12 @@ class DashboardController extends Controller
             
             $activeOrders = $rentalExpiryQuery->get();
             foreach ($activeOrders as $order) {
-                $daysUntilEnd = Carbon::today()->diffInDays($order->end_date, false);
-                
+                if (!$order->end_date) {
+                    continue;
+                }
+
+                $daysUntilEnd = (int) Carbon::today()->diffInDays(Carbon::parse($order->end_date)->startOfDay(), false);
+
                 if ($daysUntilEnd <= 7) {
                     $status = $daysUntilEnd < 0 ? 'red' : ($daysUntilEnd <= 3 ? 'yellow' : 'green');
                     $rentalExpiryMonitoring[] = [
@@ -413,7 +404,7 @@ class DashboardController extends Controller
                         'customer' => $order->customer->name ?? '-',
                         'rental_type' => $order->rental_type,
                         'end_date' => $order->end_date->format('d M Y'),
-                        'days_remaining' => abs(round($daysUntilEnd)),
+                        'days_remaining' => abs($daysUntilEnd),
                         'status' => $status,
                         'is_overdue' => $daysUntilEnd < 0,
                     ];

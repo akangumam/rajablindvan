@@ -312,12 +312,12 @@
                             <td data-label="End Date" class="text-nowrap">{{ $order->end_date->format('d M Y') }}</td>
                             <td data-label="Status" class="text-nowrap">
                                 <span class="badge bg-{{ $order->status_color }} d-inline-flex align-items-center gap-1"
-                                    @if($order->rental_type === 'Sewa Harian')
-                                        title="Hijau (Untuk semua sewa Harian)"
-                                    @elseif($order->remaining_days < 0)
-                                        title="Merah (Lewat Jatuh tempo)"
-                                    @elseif($order->remaining_days <= 7)
+                                    @if($order->isOverdue())
+                                        title="Merah (Lewat Jatuh Tempo — perlu selesaikan order manual)"
+                                    @elseif($order->rental_type === 'Sewa Bulanan' && $order->remaining_days !== null && $order->remaining_days <= 7)
                                         title="Kuning (akan jatuh tempo 7 hari sebelum)"
+                                    @elseif($order->rental_type === 'Sewa Harian' && strtolower((string) $order->status) === \App\Models\Order::STATUS_ACTIVE)
+                                        title="Hijau (Sewa Harian aktif)"
                                     @endif
                                 >
                                     <i class="fas fa-circle" style="font-size: 7px;"></i> {{ $order->status_text }}
@@ -336,7 +336,7 @@
                                             </a>
                                         </div>
 
-                                        @if($order->status === \App\Models\Order::STATUS_ACTIVE)
+                                        @if(strtolower((string) $order->status) === \App\Models\Order::STATUS_ACTIVE)
                                         <form action="{{ route('orders.complete', $order->id) }}" method="POST" class="radial-action-item" data-confirm="Tandai pesanan ini sebagai selesai?" data-confirm-title="Selesaikan Pesanan" data-confirm-btn="Ya, Selesaikan" data-confirm-variant="default">
                                             @csrf
                                             <button type="submit" class="radial-item-btn btn-complete" title="Complete Order">
@@ -404,11 +404,17 @@
                 <div class="col-md-6">
                     <h6 class="fw-bold">SEWA HARIAN</h6>
                     <ul class="list-unstyled">
-                        <li>
+                        <li class="mb-2">
                             <span class="badge bg-success">
                                 <i class="fas fa-circle" style="font-size: 8px;"></i>
                             </span>
-                            <strong>Hijau</strong> (Untuk semua sewa Harian)
+                            <strong>Hijau</strong> (Sewa Harian aktif)
+                        </li>
+                        <li>
+                            <span class="badge bg-danger">
+                                <i class="fas fa-circle" style="font-size: 8px;"></i>
+                            </span>
+                            <strong>Merah</strong> (Lewat Jatuh Tempo)
                         </li>
                     </ul>
                 </div>

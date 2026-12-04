@@ -76,50 +76,53 @@ class Order extends Model
 
     public function getRemainingDaysAttribute()
     {
-        if ($this->rental_type === 'Sewa Bulanan' && $this->status === self::STATUS_ACTIVE && $this->end_date) {
+        if (strtolower((string) $this->status) === self::STATUS_ACTIVE && $this->end_date) {
             $today = Carbon::today();
             $endDate = Carbon::parse($this->end_date)->startOfDay();
-            return $today->diffInDays($endDate, false);
+            return (int) $today->diffInDays($endDate, false);
         }
         return null;
     }
 
+    public function isOverdue(): bool
+    {
+        return strtolower((string) $this->status) === self::STATUS_ACTIVE
+            && $this->remaining_days !== null
+            && $this->remaining_days < 0;
+    }
+
     public function getStatusColorAttribute()
     {
-        if ($this->rental_type === 'Sewa Harian' && $this->status === self::STATUS_ACTIVE) {
-            return 'success';
+        if (strtolower((string) $this->status) !== self::STATUS_ACTIVE) {
+            return 'secondary';
         }
 
-        if ($this->rental_type === 'Sewa Bulanan' && $this->status === self::STATUS_ACTIVE) {
-            $remaining = $this->remaining_days;
-            if ($remaining < 0) {
-                return 'danger';
-            } elseif ($remaining <= 7) {
-                return 'warning';
-            }
-            return 'success';
+        if ($this->isOverdue()) {
+            return 'danger';
         }
 
-        return 'secondary';
+        if ($this->rental_type === 'Sewa Bulanan' && $this->remaining_days !== null && $this->remaining_days <= 7) {
+            return 'warning';
+        }
+
+        return 'success';
     }
 
     public function getStatusTextAttribute()
     {
-        if ($this->rental_type === 'Sewa Harian' && $this->status === self::STATUS_ACTIVE) {
-            return 'Active';
+        if (strtolower((string) $this->status) !== self::STATUS_ACTIVE) {
+            return ucfirst((string) $this->status);
         }
 
-        if ($this->rental_type === 'Sewa Bulanan' && $this->status === self::STATUS_ACTIVE) {
-            $remaining = $this->remaining_days;
-            if ($remaining < 0) {
-                return 'Overdue';
-            } elseif ($remaining <= 7) {
-                return 'Due Soon (' . $remaining . ' days)';
-            }
-            return 'Active';
+        if ($this->isOverdue()) {
+            return 'LEWAT JATUH TEMPO';
         }
 
-        return ucfirst($this->status);
+        if ($this->rental_type === 'Sewa Bulanan' && $this->remaining_days !== null && $this->remaining_days <= 7) {
+            return 'Due Soon (' . $this->remaining_days . ' days)';
+        }
+
+        return 'Active';
     }
 
     /**

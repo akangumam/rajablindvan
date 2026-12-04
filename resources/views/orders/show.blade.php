@@ -12,6 +12,14 @@
             <p class="text-muted mb-0 small">Informasi kontrak sewa &amp; dokumentasi foto serah terima kendaraan</p>
         </div>
         <div class="d-flex gap-2">
+            @if(strtolower((string) $order->status) === \App\Models\Order::STATUS_ACTIVE)
+                <form action="{{ route('orders.complete', $order) }}" method="POST" class="d-inline" data-confirm="Tandai pesanan ini sebagai selesai?" data-confirm-title="Selesaikan Pesanan" data-confirm-btn="Ya, Selesaikan" data-confirm-variant="default">
+                    @csrf
+                    <button type="submit" class="btn btn-success px-3">
+                        <i class="fas fa-check me-1"></i> Complete Order
+                    </button>
+                </form>
+            @endif
             @if(auth()->user()->canManageVehicles())
                 <a href="{{ route('orders.edit', $order) }}" class="btn btn-warning px-3">
                     <i class="fas fa-edit me-1"></i> Edit Order

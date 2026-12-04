@@ -96,7 +96,7 @@
                         </div>
                         <span class="status-badge status-{{ $item['status'] }} shrink-0 mt-1">
                             @if($item['status'] === 'red')
-                                TERLEWAT
+                                LEWAT JATUH TEMPO
                             @elseif($item['status'] === 'yellow')
                                 SEGERA BERAKHIR
                             @else
