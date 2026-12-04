@@ -7,6 +7,7 @@ use App\Models\Vehicle;
 use App\Models\Location;
 use App\Models\UploadedFile;
 use App\Http\Middleware\LocationFilter;
+use App\Support\ImageOptimizer;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
@@ -147,9 +148,7 @@ class VehicleController extends Controller
             Vehicle::ensurePhotoColumnExists();
             if ($request->hasFile('cover_photo')) {
                 $coverFile = $request->file('cover_photo');
-                $coverStored = Str::uuid() . '.' . $coverFile->getClientOriginalExtension();
-                $coverPath = $coverFile->storeAs('vehicle_photos', $coverStored, 'public');
-                $validated['photo_path'] = $coverPath;
+                $validated['photo_path'] = ImageOptimizer::storeOptimized($coverFile, 'vehicle_photos', 1280, 82);
             }
             unset($validated['cover_photo']);
 
@@ -261,8 +260,6 @@ class VehicleController extends Controller
             'location',
             'investor',
             'assignedDrivers',
-            'orders.photos',
-            'orders.customer',
         ]);
 
         // Period filter for financial stats
@@ -313,7 +310,7 @@ class VehicleController extends Controller
     }
 
     /**
-     * Collect vehicle photos (cover photo, image documents, order handover photos).
+     * Collect vehicle-only gallery items (dedicated vehicle cover photo and image documents).
      */
     private function buildVehicleGallery(Vehicle $vehicle): \Illuminate\Support\Collection
     {
@@ -335,17 +332,6 @@ class VehicleController extends Controller
                     'label'    => $doc->document_type ?: 'Dokumen',
                     'is_cover' => false,
                     'caption'  => $doc->document_name,
-                ]);
-            }
-        }
-
-        foreach ($vehicle->orders as $order) {
-            foreach ($order->photos as $photo) {
-                $items->push([
-                    'url'      => $photo->url,
-                    'label'    => 'Serah Terima',
-                    'is_cover' => false,
-                    'caption'  => $photo->caption ?: ($photo->original_name ?: 'Foto Serah Terima'),
                 ]);
             }
         }
@@ -561,8 +547,7 @@ class VehicleController extends Controller
                 Storage::disk('public')->delete($vehicle->photo_path);
             }
             $coverFile = $request->file('cover_photo');
-            $coverStored = Str::uuid() . '.' . $coverFile->getClientOriginalExtension();
-            $validated['photo_path'] = $coverFile->storeAs('vehicle_photos', $coverStored, 'public');
+            $validated['photo_path'] = ImageOptimizer::storeOptimized($coverFile, 'vehicle_photos', 1280, 82);
         }
         unset($validated['cover_photo'], $validated['remove_cover_photo']);
 

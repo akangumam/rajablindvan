@@ -110,9 +110,21 @@
                     @endforeach
                 </div>
             @else
+                @php
+                    $orderRefDate = $order->completed_at ?? $order->end_date ?? $order->updated_at;
+                    $isOldCompletedOrder = strtolower((string) $order->status) === \App\Models\Order::STATUS_COMPLETED
+                        && $orderRefDate
+                        && $orderRefDate->lte(now()->subDays(90));
+                @endphp
                 <div class="text-center py-5 text-muted">
-                    <i class="fas fa-images fa-3x mb-3 opacity-25"></i>
-                    <p class="mb-2">Belum ada foto serah terima kendaraan yang diunggah.</p>
+                    @if($isOldCompletedOrder)
+                        <i class="fas fa-archive fa-3x mb-3 opacity-25"></i>
+                        <p class="mb-1 fw-semibold text-dark">Foto serah terima telah dibersihkan otomatis</p>
+                        <p class="mb-2 small">Order berstatus selesai lebih dari 90 hari otomatis menghapus file foto serah terima demi efisiensi storage server, sedangkan seluruh riwayat order tetap tersimpan.</p>
+                    @else
+                        <i class="fas fa-images fa-3x mb-3 opacity-25"></i>
+                        <p class="mb-2">Belum ada foto serah terima kendaraan yang diunggah.</p>
+                    @endif
                     @if(auth()->user()->canManageVehicles())
                         <a href="{{ route('orders.edit', ['order' => $order->id, 'from' => 'show']) }}" class="btn btn-sm btn-primary">
                             <i class="fas fa-camera me-1"></i> Upload Foto Sekarang

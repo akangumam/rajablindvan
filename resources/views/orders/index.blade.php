@@ -272,9 +272,8 @@
                             $oVehicle = $order->vehicle;
                             $oCustomer = $order->customer;
                             $oVehicleCover = $oVehicle ? $oVehicle->cover_photo_url : null;
-                            $oHandoverPhoto = $order->photos->first() ? $order->photos->first()->url : null;
-                            $oPrimaryImg = $oVehicleCover ?: $oHandoverPhoto;
-                            $oTag = $oVehicleCover ? 'Foto Utama Mobil' : ($oHandoverPhoto ? 'Foto Serah Terima' : ($oVehicle->brand ?? 'Kendaraan'));
+                            $oPrimaryImg = $oVehicleCover;
+                            $oTag = $oVehicleCover ? 'Foto Utama Mobil' : ($oVehicle->brand ?? 'Kendaraan');
                             $oBadgeClass = $order->status_color === 'danger' ? 'status-danger' : ($order->status_color === 'warning' ? 'status-warning' : 'status-success');
                             $oPreviewPayload = [
                                 'mode' => 'order',

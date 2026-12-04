@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Auto-complete expired orders daily at midnight
 Schedule::command('orders:auto-complete')->daily();
+
+// Clean up handover photos from completed orders older than 90 days (keeps order history intact)
+Schedule::command('orders:cleanup-photos')->dailyAt('01:00');

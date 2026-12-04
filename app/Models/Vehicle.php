@@ -298,19 +298,12 @@ class Vehicle extends Model
     }
 
     /**
-     * Get primary cover photo URL (uploaded cover photo, then first image document, or null).
+     * Get primary vehicle cover photo URL (strictly from dedicated vehicles.photo_path column).
      */
     public function getCoverPhotoUrlAttribute(): ?string
     {
         if (!empty($this->photo_path)) {
             return asset('storage/' . $this->photo_path);
-        }
-
-        if ($this->relationLoaded('documents')) {
-            $imgDoc = $this->documents->firstWhere('file_type', 'image');
-            if ($imgDoc && !empty($imgDoc->document_path)) {
-                return asset('storage/' . $imgDoc->document_path);
-            }
         }
 
         return null;

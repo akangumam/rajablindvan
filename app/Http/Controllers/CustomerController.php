@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Customer;
+use App\Support\ImageOptimizer;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -58,8 +59,7 @@ class CustomerController extends Controller
             $photoPath = null;
             if ($request->hasFile('photo')) {
                 $photoFile = $request->file('photo');
-                $storedName = Str::uuid() . '.' . $photoFile->getClientOriginalExtension();
-                $photoPath = $photoFile->storeAs('customer_photos', $storedName, 'public');
+                $photoPath = ImageOptimizer::storeOptimized($photoFile, 'customer_photos', 720, 82);
             }
 
             // Create Customer record
@@ -150,8 +150,7 @@ class CustomerController extends Controller
                 Storage::disk('public')->delete($photoPath);
             }
             $photoFile = $request->file('photo');
-            $storedName = Str::uuid() . '.' . $photoFile->getClientOriginalExtension();
-            $photoPath = $photoFile->storeAs('customer_photos', $storedName, 'public');
+            $photoPath = ImageOptimizer::storeOptimized($photoFile, 'customer_photos', 720, 82);
         }
 
         // Update customer data

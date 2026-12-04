@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderPhoto;
 use App\Models\Vehicle;
 use App\Models\Customer;
+use App\Support\ImageOptimizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -221,9 +222,7 @@ class OrderController extends Controller
             }
 
             $originalName = $file->getClientOriginalName();
-            $extension    = $file->getClientOriginalExtension() ?: 'jpg';
-            $storedName   = Str::uuid() . '.' . $extension;
-            $path         = $file->storeAs('order-handovers', $storedName, 'public');
+            $path         = ImageOptimizer::storeOptimized($file, 'order-handovers', 1280, 80);
 
             OrderPhoto::create([
                 'order_id'      => $order->id,

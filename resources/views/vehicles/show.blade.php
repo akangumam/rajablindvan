@@ -772,30 +772,27 @@
     <!-- HERO SUMMARY CARD -->
     <div class="v2-card v2-hero">
         <div class="row g-4 align-items-start">
-            <!-- Left: Gallery -->
+            <!-- Left: Dedicated Vehicle Cover Photo (strictly 1 photo from vehicles.photo_path) -->
             <div class="col-lg-5">
                 @php
-                    $primaryPhoto = $galleryPhotos->first();
+                    $coverUrl = $vehicle->cover_photo_url;
                 @endphp
                 <div class="v2-media-main" id="v2MainMediaBox"
-                     @if($primaryPhoto) onclick="openPhotoLightbox(document.getElementById('v2MainHeroImg').src, document.getElementById('v2MainHeroImg').dataset.caption || @js($vehicle->name))" @endif>
-                    @if($primaryPhoto)
+                     @if($coverUrl) onclick="openPhotoLightbox(@js($coverUrl), @js($vehicle->name))" @endif>
+                    @if($coverUrl)
                         <img id="v2MainHeroImg"
-                             src="{{ $primaryPhoto['url'] }}"
-                             data-caption="{{ $primaryPhoto['caption'] }}"
+                             src="{{ $coverUrl }}"
+                             data-caption="{{ $vehicle->name }}"
                              alt="{{ $vehicle->name }}"
                              class="v2-main-photo">
-                        <span class="v2-overlay-pill v2-overlay-tl {{ $primaryPhoto['is_cover'] ? 'v2-overlay-cover' : '' }}" id="v2HeroBadge">
-                            @if($primaryPhoto['is_cover'])
-                                <i class="fas fa-star"></i> Cover
-                            @else
-                                {{ $primaryPhoto['label'] }}
-                            @endif
+                        <span class="v2-overlay-pill v2-overlay-tl v2-overlay-cover" id="v2HeroBadge">
+                            <i class="fas fa-star"></i> Cover
                         </span>
-                        <span class="v2-overlay-pill v2-overlay-tr" id="v2HeroCounter">1 / {{ $galleryPhotos->count() }}</span>
+                        @if($galleryPhotos->count() > 1)
                         <button type="button" class="v2-overlay-btn" onclick="event.stopPropagation(); switchV2Tab('tab-galeri');">
-                            <i class="fas fa-images"></i> Lihat semua foto
+                            <i class="fas fa-images"></i> Lihat galeri ({{ $galleryPhotos->count() }})
                         </button>
+                        @endif
                     @else
                         <div class="v2-media-empty">
                             @if($hasCustomBrandLogo)
@@ -804,7 +801,7 @@
                                 <div class="mb-2"><i class="fas fa-car" style="font-size: 32px; color: #cbd5e1;"></i></div>
                             @endif
                             <div class="fw-semibold text-dark" style="font-size: 13px;">Belum ada foto cover</div>
-                            <div style="font-size: 11.5px;" class="mb-3">Unggah foto utama kendaraan lewat halaman Edit</div>
+                            <div style="font-size: 11.5px;" class="mb-3">Unggah 1 foto utama kendaraan lewat halaman Edit</div>
                             @if(auth()->user()->canManageVehicles())
                             <a href="{{ route('vehicles.edit', $vehicle->id) }}" class="v2-btn v2-btn-soft-blue" style="height: 30px; font-size: 12px;" onclick="event.stopPropagation();">
                                 <i class="fas fa-camera"></i> Upload Foto
@@ -813,21 +810,6 @@
                         </div>
                     @endif
                 </div>
-
-                @if($galleryPhotos->count() > 1)
-                <div class="v2-thumbs-row">
-                    @foreach($galleryPhotos->take(5) as $idx => $gItem)
-                        <button type="button"
-                                class="v2-thumb-item {{ $idx === 0 ? 'is-active' : '' }}"
-                                onclick="selectHeroPhoto(this, @js($gItem['url']), @js($gItem['label']), {{ $gItem['is_cover'] ? 'true' : 'false' }}, {{ $idx + 1 }}, {{ $galleryPhotos->count() }}, @js($gItem['caption']))">
-                            <img src="{{ $gItem['url'] }}" alt="{{ $gItem['label'] }}">
-                            @if($idx === 4 && $galleryPhotos->count() > 5)
-                                <span class="v2-thumb-more">+{{ $galleryPhotos->count() - 5 }}</span>
-                            @endif
-                        </button>
-                    @endforeach
-                </div>
-                @endif
             </div>
 
             <!-- Right: Info + Actions + Key Specs -->
@@ -1762,7 +1744,7 @@
     <div id="tab-galeri" class="v2-tab-pane d-none">
         <div class="v2-card">
             <div class="v2-card-header">
-                <h4 class="v2-card-title">Galeri Foto Kendaraan &amp; Serah Terima</h4>
+                <h4 class="v2-card-title">Galeri Foto Kendaraan</h4>
                 @if(auth()->user()->canManageVehicles())
                     <a href="{{ route('vehicles.edit', $vehicle->id) }}" class="v2-btn v2-btn-soft-blue">
                         <i class="fas fa-camera"></i> Kelola Foto Cover
