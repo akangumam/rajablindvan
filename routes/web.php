@@ -71,6 +71,8 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
         Route::delete('vehicles/{vehicle}/drivers/{user}', [VehicleController::class, 'removeDriverAssignment'])->name('vehicles.remove-driver-assignment');
         Route::delete('vehicles/{vehicle}/barcode', [VehicleController::class, 'deleteBarcode'])->name('vehicles.delete-barcode');
         Route::post('vehicles/{vehicle}/upload-barcode', [VehicleController::class, 'uploadBarcode'])->name('vehicles.upload-barcode');
+        Route::delete('vehicles/{vehicle}/cover-photo', [VehicleController::class, 'deleteCoverPhoto'])->name('vehicles.delete-cover-photo');
+        Route::post('vehicles/{vehicle}/upload-cover-photo', [VehicleController::class, 'uploadCoverPhoto'])->name('vehicles.upload-cover-photo');
         Route::delete('vehicles/{vehicle}/document', [VehicleController::class, 'deleteDocument'])->name('vehicles.delete-document');
         Route::post('vehicles/{vehicle}/upload-document', [VehicleController::class, 'uploadDocument'])->name('vehicles.upload-document');
         Route::post('vehicles/{vehicle}/update-expiry-dates', [VehicleController::class, 'updateExpiryDates'])->name('vehicles.update-expiry-dates');

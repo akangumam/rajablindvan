@@ -221,6 +221,50 @@
         background: #ffffff;
     }
 
+    .v2-overlay-actions {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        z-index: 3;
+    }
+
+    .v2-overlay-action {
+        height: 28px;
+        padding: 0 9px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        background: rgba(255, 255, 255, 0.92);
+        color: #18181b;
+        font-size: 11.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+        backdrop-filter: blur(4px);
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .v2-overlay-action:hover {
+        background: #ffffff;
+        color: #09090b;
+    }
+
+    .v2-overlay-action.is-danger {
+        color: #dc2626;
+    }
+
+    .v2-overlay-action.is-danger:hover {
+        background: #fef2f2;
+        color: #b91c1c;
+    }
+        background: #ffffff;
+    }
+
     .v2-thumbs-row {
         display: grid;
         grid-template-columns: repeat(5, 1fr);
@@ -747,6 +791,16 @@
                         <span class="v2-overlay-pill v2-overlay-tl v2-overlay-cover" id="v2HeroBadge">
                             <i class="fas fa-star"></i> Cover
                         </span>
+                        @if(auth()->user()->canManageVehicles())
+                        <div class="v2-overlay-actions" onclick="event.stopPropagation();">
+                            <button type="button" class="v2-overlay-action" onclick="openUploadCoverPhotoModal()" title="Ganti Foto Cover">
+                                <i class="fas fa-camera"></i> Ganti
+                            </button>
+                            <button type="button" class="v2-overlay-action is-danger" onclick="confirmDeleteCoverPhoto()" title="Hapus Foto Cover">
+                                <i class="fas fa-trash"></i> Hapus
+                            </button>
+                        </div>
+                        @endif
                         @if($galleryPhotos->count() > 1)
                         <button type="button" class="v2-overlay-btn" onclick="event.stopPropagation(); switchV2Tab('tab-galeri');">
                             <i class="fas fa-images"></i> Lihat galeri ({{ $galleryPhotos->count() }})
@@ -760,11 +814,11 @@
                                 <div class="mb-2"><i class="fas fa-car" style="font-size: 32px; color: #cbd5e1;"></i></div>
                             @endif
                             <div class="fw-semibold text-dark" style="font-size: 13px;">Belum ada foto cover</div>
-                            <div style="font-size: 11.5px;" class="mb-3">Unggah 1 foto utama kendaraan lewat halaman Edit</div>
+                            <div style="font-size: 11.5px;" class="mb-3">Unggah 1 foto utama kendaraan</div>
                             @if(auth()->user()->canManageVehicles())
-                            <a href="{{ route('vehicles.edit', $vehicle->id) }}" class="v2-btn v2-btn-soft-blue" style="height: 30px; font-size: 12px;" onclick="event.stopPropagation();">
+                            <button type="button" class="v2-btn v2-btn-soft-blue" style="height: 30px; font-size: 12px;" onclick="event.stopPropagation(); openUploadCoverPhotoModal();">
                                 <i class="fas fa-camera"></i> Upload Foto
-                            </a>
+                            </button>
                             @endif
                         </div>
                     @endif
@@ -889,6 +943,20 @@
                                         <i class="fas fa-qrcode text-success me-2"></i>{{ $vehicle->barcode_path ? 'Ganti Barcode BBM' : 'Upload Barcode BBM' }}
                                     </button>
                                 </li>
+                                @if(auth()->user()->canManageVehicles())
+                                <li>
+                                    <button type="button" class="dropdown-item rounded-2 py-2" onclick="openUploadCoverPhotoModal()">
+                                        <i class="fas fa-camera text-primary me-2"></i>{{ $vehicle->photo_path ? 'Ganti Foto Cover' : 'Upload Foto Cover' }}
+                                    </button>
+                                </li>
+                                @if($vehicle->photo_path)
+                                <li>
+                                    <button type="button" class="dropdown-item rounded-2 py-2 text-danger" onclick="confirmDeleteCoverPhoto()">
+                                        <i class="fas fa-trash me-2"></i>Hapus Foto Cover
+                                    </button>
+                                </li>
+                                @endif
+                                @endif
                                 @if(auth()->user()->canDeleteRecords())
                                 <li><hr class="dropdown-divider my-1"></li>
                                 <li>
@@ -1684,9 +1752,16 @@
             <div class="v2-card-header">
                 <h4 class="v2-card-title">Galeri Foto Kendaraan</h4>
                 @if(auth()->user()->canManageVehicles())
-                    <a href="{{ route('vehicles.edit', $vehicle->id) }}" class="v2-btn v2-btn-soft-blue">
-                        <i class="fas fa-camera"></i> Kelola Foto Cover
-                    </a>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="v2-btn v2-btn-soft-blue" onclick="openUploadCoverPhotoModal()">
+                            <i class="fas fa-camera"></i> {{ $vehicle->photo_path ? 'Ganti Foto Cover' : 'Upload Foto Cover' }}
+                        </button>
+                        @if($vehicle->photo_path)
+                        <button type="button" class="v2-btn v2-btn-danger-soft" onclick="confirmDeleteCoverPhoto()">
+                            <i class="fas fa-trash"></i> Hapus Cover
+                        </button>
+                        @endif
+                    </div>
                 @endif
             </div>
             <div class="p-3">
@@ -1712,9 +1787,9 @@
                         <i class="fas fa-images mb-2" style="font-size: 30px; color: #cbd5e1;"></i>
                         <div class="mb-3" style="font-size: 13.5px;">Belum ada foto untuk kendaraan ini</div>
                         @if(auth()->user()->canManageVehicles())
-                            <a href="{{ route('vehicles.edit', $vehicle->id) }}" class="v2-btn v2-btn-primary">
+                            <button type="button" class="v2-btn v2-btn-primary" onclick="openUploadCoverPhotoModal()">
                                 <i class="fas fa-camera"></i> Upload Foto Cover
-                            </a>
+                            </button>
                         @endif
                     </div>
                 @endif
@@ -1730,6 +1805,47 @@
     @method('DELETE')
 </form>
 @endif
+
+<!-- Hidden Form for Deleting Cover Photo -->
+@if($vehicle->photo_path)
+<form id="deleteCoverPhotoForm" action="{{ route('vehicles.delete-cover-photo', $vehicle->id) }}" method="POST" style="display: none;">
+    @csrf
+    @method('DELETE')
+</form>
+@endif
+
+<!-- Modal Upload Cover Photo -->
+<div class="modal fade" id="uploadCoverPhotoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 14px; border: 1px solid #e4e4e7;">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title" style="font-size: 15px; font-weight: 600;">
+                    <i class="fas fa-camera text-primary me-2"></i>{{ $vehicle->photo_path ? 'Ganti Foto Cover Kendaraan' : 'Upload Foto Cover Kendaraan' }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="uploadCoverPhotoForm" enctype="multipart/form-data">
+                @csrf
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="font-size: 13px;">Pilih Foto Cover Kendaraan</label>
+                        <input type="file" class="form-control" name="cover_photo" id="cover_photo_input" accept="image/*" required>
+                        <small class="text-muted">Format: JPG, PNG, WebP (Maks: 5MB, otomatis dioptimasi)</small>
+                    </div>
+                    <div id="coverPhotoPreview" class="text-center mb-2" style="display:none;">
+                        <img id="coverPhotoPreviewImg" src="" alt="Preview Cover" style="max-width: 100%; max-height: 220px; border-radius: 8px; border: 1px solid #e4e4e7; object-fit: cover;">
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="v2-btn" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="v2-btn v2-btn-primary">
+                        <i class="fas fa-upload"></i> {{ $vehicle->photo_path ? 'Simpan Foto Baru' : 'Upload Foto' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <!-- Modal Upload Barcode -->
 <div class="modal fade" id="uploadBarcodeModal" tabindex="-1" aria-hidden="true">
@@ -1975,6 +2091,75 @@ function confirmDeleteVehicleDocument(documentId) {
 function openUploadBarcodeModal() {
     new bootstrap.Modal(document.getElementById('uploadBarcodeModal')).show();
 }
+
+function openUploadCoverPhotoModal() {
+    const input = document.getElementById('cover_photo_input');
+    const preview = document.getElementById('coverPhotoPreview');
+    if (input) input.value = '';
+    if (preview) preview.style.display = 'none';
+    new bootstrap.Modal(document.getElementById('uploadCoverPhotoModal')).show();
+}
+
+function confirmDeleteCoverPhoto() {
+    window.shadcnConfirm({
+        title: 'Hapus Foto Cover Kendaraan',
+        description: 'Apakah Anda yakin ingin menghapus foto cover kendaraan ini?',
+        note: 'Foto cover dapat diunggah kembali kapan saja langsung dari halaman ini.',
+        confirmText: 'Ya, Hapus Foto',
+        cancelText: 'Batal',
+        variant: 'destructive'
+    }).then(function(ok) {
+        if (ok) {
+            document.getElementById('deleteCoverPhotoForm')?.submit();
+        }
+    });
+}
+
+document.getElementById('cover_photo_input')?.addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            document.getElementById('coverPhotoPreviewImg').src = ev.target.result;
+            document.getElementById('coverPhotoPreview').style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+document.getElementById('uploadCoverPhotoForm')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+
+    fetch('{{ route("vehicles.upload-cover-photo", $vehicle->id) }}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'Accept': 'application/json'
+        }
+    })
+    .then(async r => {
+        const data = await r.json().catch(() => ({}));
+        if (r.ok && data.success) {
+            location.reload();
+        } else {
+            const msg = data?.errors?.cover_photo?.[0] || data?.message || 'Terjadi kesalahan';
+            alert('Error: ' + msg);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }
+    })
+    .catch(() => {
+        alert('Gagal upload foto cover. Silakan coba lagi.');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    });
+});
 
 function openUploadDocumentModal() {
     new bootstrap.Modal(document.getElementById('uploadDocumentModal')).show();

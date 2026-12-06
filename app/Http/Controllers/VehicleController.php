@@ -907,6 +907,59 @@ class VehicleController extends Controller
     }
 
     /**
+     * Upload / replace dedicated vehicle cover photo via AJAX (1 photo per vehicle).
+     */
+    public function uploadCoverPhoto(Request $request, Vehicle $vehicle)
+    {
+        $request->validate([
+            'cover_photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+        ]);
+
+        try {
+            Vehicle::ensurePhotoColumnExists();
+
+            if ($vehicle->photo_path) {
+                Storage::disk('public')->delete($vehicle->photo_path);
+            }
+
+            $coverPath = ImageOptimizer::storeOptimized($request->file('cover_photo'), 'vehicle_photos', 1280, 82);
+            $vehicle->update(['photo_path' => $coverPath]);
+
+            return response()->json([
+                'success'   => true,
+                'message'   => 'Foto cover kendaraan berhasil diupload!',
+                'photo_url' => asset('storage/' . $coverPath),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal upload foto cover: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Delete dedicated vehicle cover photo directly from vehicle detail page.
+     */
+    public function deleteCoverPhoto(Vehicle $vehicle)
+    {
+        try {
+            Vehicle::ensurePhotoColumnExists();
+
+            if (!$vehicle->photo_path) {
+                return redirect()->back()->with('error', 'Foto cover kendaraan tidak ditemukan.');
+            }
+
+            Storage::disk('public')->delete($vehicle->photo_path);
+            $vehicle->update(['photo_path' => null]);
+
+            return redirect()->back()->with('success', 'Foto cover kendaraan berhasil dihapus!');
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', 'Gagal menghapus foto cover: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Upload document via AJAX
      */
     public function uploadDocument(Request $request, Vehicle $vehicle)
