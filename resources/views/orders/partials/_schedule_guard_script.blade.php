@@ -63,6 +63,16 @@
     }
 
     $(document).ready(function () {
+        // Fix jQuery 3.6 + Select2 4.1.0-rc.0 focus bug so typing works immediately when dropdown opens
+        $(document).on('select2:open', function () {
+            setTimeout(function () {
+                const searchField = document.querySelector('.select2-container--open .select2-search__field');
+                if (searchField) {
+                    searchField.focus();
+                }
+            }, 0);
+        });
+
         $('#vehicle_id, #start_date, #end_date, #status').on('change input', evaluateScheduleConflict);
         evaluateScheduleConflict();
 
