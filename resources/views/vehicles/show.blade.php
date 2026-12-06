@@ -386,59 +386,18 @@
         word-break: break-word;
     }
 
-    .v2-hero-bottom {
-        margin-top: 16px;
-        padding-top: 14px;
-        border-top: 1px solid #f4f4f5;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-
-    .v2-expiry-strip {
-        padding: 0;
-        border-bottom: none;
-    }
-
-    .v2-expiry-strip-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        margin-bottom: 8px;
-    }
-
-    .v2-expiry-strip-title {
-        font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 0.4px;
-        text-transform: uppercase;
-        color: #71717a;
-    }
-
-    .v2-expiry-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    .v2-exp-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 11.5px;
-        font-weight: 500;
+    .v2-hero-person-box {
+        margin-top: 12px;
+        padding: 11px 14px;
+        background: #fcfcfd;
         border: 1px solid #e4e4e7;
-        background: #fafafa;
-        color: #27272a;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
     }
-
-    .v2-exp-chip.is-ok      { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
-    .v2-exp-chip.is-warn    { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-    .v2-exp-chip.is-expired { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
     .v2-hero-footer {
         display: flex;
@@ -810,6 +769,47 @@
                         </div>
                     @endif
                 </div>
+
+                @if(($vehicle->ownership_type === 'investor' && $vehicle->investor) || $firstDriver || auth()->user()->isPengelola())
+                <div class="v2-hero-person-box">
+                    @if($vehicle->ownership_type === 'investor' && $vehicle->investor)
+                        <div class="v2-person-chip">
+                            <div class="v2-person-avatar">{{ strtoupper(mb_substr($vehicle->investor->name, 0, 2)) }}</div>
+                            <div>
+                                <div style="font-size: 12.5px; font-weight: 600; color: #09090b;">{{ $vehicle->investor->name }}</div>
+                                <div style="font-size: 11px; color: #71717a;">Investor • Share {{ $vehicle->investor->investment_percentage }}%</div>
+                            </div>
+                        </div>
+                        @if(auth()->user()->hasRole(['super_admin']))
+                        <a href="{{ route('settings.investors.show', $vehicle->investor) }}" class="v2-btn" style="height: 30px; font-size: 12px;">
+                            <i class="fas fa-chart-line text-primary"></i> Laporan
+                        </a>
+                        @endif
+                    @elseif($firstDriver)
+                        <div class="v2-person-chip">
+                            <div class="v2-person-avatar">{{ strtoupper(mb_substr($firstDriver->name, 0, 2)) }}</div>
+                            <div>
+                                <div style="font-size: 12.5px; font-weight: 600; color: #09090b;">{{ $firstDriver->name }}</div>
+                                <div style="font-size: 11px; color: #71717a;">Driver Kendaraan</div>
+                            </div>
+                        </div>
+                        @if(auth()->user()->isPengelola())
+                        <a href="{{ route('vehicles.assign-drivers', $vehicle->id) }}" class="v2-btn" style="height: 30px; font-size: 12px;">Ganti</a>
+                        @endif
+                    @else
+                        <div class="v2-person-chip">
+                            <div class="v2-person-avatar"><i class="fas fa-user text-muted" style="font-size: 12px;"></i></div>
+                            <div>
+                                <div style="font-size: 12.5px; font-weight: 600; color: #09090b;">Sopir Belum Diatur</div>
+                                <div style="font-size: 11px; color: #71717a;">Penugasan Driver</div>
+                            </div>
+                        </div>
+                        <a href="{{ route('vehicles.assign-drivers', $vehicle->id) }}" class="v2-btn" style="height: 30px; font-size: 12px;">
+                            <i class="fas fa-user-plus text-primary"></i> Atur Sopir
+                        </a>
+                    @endif
+                </div>
+                @endif
             </div>
 
             <!-- Right: Info + Actions + Key Specs -->
@@ -1004,68 +1004,6 @@
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-
-        <!-- Hero Bottom Bar: Masa Berlaku Dokumen Pills + Driver / Investor -->
-        <div class="v2-hero-bottom">
-            <div class="v2-expiry-strip flex-grow-1">
-                <div class="v2-expiry-strip-head justify-content-start gap-3">
-                    <span class="v2-expiry-strip-title">Masa Berlaku Dokumen</span>
-                    @if(auth()->user()->canManageVehicles())
-                    <button type="button" class="btn btn-link p-0 text-primary text-decoration-none" style="font-size: 12px; font-weight: 600;" onclick="openUpdateExpiryDatesModal()">
-                        <i class="fas fa-edit me-1"></i>Update
-                    </button>
-                    @endif
-                </div>
-                <div class="v2-expiry-pills">
-                    <span class="v2-exp-chip {{ $stnkMeta['chip_cls'] }}">
-                        <i class="fas {{ $stnkMeta['days'] !== null && $stnkMeta['days'] <= 30 ? 'fa-exclamation-triangle' : 'fa-check-circle' }}"></i>
-                        <strong>STNK</strong> {{ $stnkMeta['set'] ? $stnkMeta['sisa'] : 'Not Set' }}
-                    </span>
-                    <span class="v2-exp-chip {{ $kirMeta['chip_cls'] }}">
-                        <i class="fas {{ $kirMeta['days'] !== null && $kirMeta['days'] <= 30 ? 'fa-exclamation-triangle' : 'fa-check-circle' }}"></i>
-                        <strong>KIR</strong> {{ $kirMeta['set'] ? $kirMeta['sisa'] : 'Not Set' }}
-                    </span>
-                    <span class="v2-exp-chip {{ $gpsMeta['chip_cls'] }}">
-                        <i class="fas {{ $gpsMeta['days'] !== null && $gpsMeta['days'] <= 7 ? 'fa-exclamation-triangle' : 'fa-check-circle' }}"></i>
-                        <strong>GPS</strong> {{ $gpsMeta['set'] ? $gpsMeta['sisa'] : 'Not Set' }}
-                    </span>
-                </div>
-            </div>
-
-            <div class="d-flex align-items-center gap-3">
-                @if($vehicle->ownership_type === 'investor' && $vehicle->investor)
-                    <div class="v2-person-chip">
-                        <div class="v2-person-avatar">{{ strtoupper(mb_substr($vehicle->investor->name, 0, 2)) }}</div>
-                        <div>
-                            <div style="font-size: 12.5px; font-weight: 600; color: #09090b;">{{ $vehicle->investor->name }}</div>
-                            <div style="font-size: 11px; color: #71717a;">Investor • Share {{ $vehicle->investor->investment_percentage }}%</div>
-                        </div>
-                    </div>
-                    @if(auth()->user()->hasRole(['super_admin']))
-                    <a href="{{ route('settings.investors.show', $vehicle->investor) }}" class="v2-btn" style="height: 30px; font-size: 12px;">
-                        <i class="fas fa-chart-line text-primary"></i> Laporan
-                    </a>
-                    @endif
-                @elseif($firstDriver)
-                    <div class="v2-person-chip">
-                        <div class="v2-person-avatar">{{ strtoupper(mb_substr($firstDriver->name, 0, 2)) }}</div>
-                        <div>
-                            <div style="font-size: 12.5px; font-weight: 600; color: #09090b;">{{ $firstDriver->name }}</div>
-                            <div style="font-size: 11px; color: #71717a;">Driver Kendaraan</div>
-                        </div>
-                    </div>
-                    @if(auth()->user()->isPengelola())
-                    <a href="{{ route('vehicles.assign-drivers', $vehicle->id) }}" class="v2-btn" style="height: 30px; font-size: 12px;">Ganti</a>
-                    @endif
-                @else
-                    @if(auth()->user()->isPengelola())
-                    <a href="{{ route('vehicles.assign-drivers', $vehicle->id) }}" class="v2-btn" style="height: 30px; font-size: 12px;">
-                        <i class="fas fa-user-plus text-primary"></i> Atur Sopir
-                    </a>
-                    @endif
-                @endif
             </div>
         </div>
     </div>
