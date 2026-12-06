@@ -40,8 +40,8 @@ class VehicleController extends Controller
         }
 
         // Search functionality
-        if ($request->has('search') && $request->search != '') {
-            $search = $request->search;
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
             $query->where(function($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('brand', 'like', "%{$search}%")
@@ -59,7 +59,11 @@ class VehicleController extends Controller
 
         $query->orderBy($sortBy, $sortOrder);
 
-        $vehicles = $query->paginate(10)->appends($request->except('page'));
+        $vehicles = $query->paginate(10)->appends($request->except(['page', 'partial']));
+
+        if ($request->ajax() || $request->boolean('partial')) {
+            return view('vehicles.partials._list', compact('vehicles', 'sortBy', 'sortOrder'));
+        }
 
         // Get locations for filter dropdown
         $locations = Location::active()->get();
