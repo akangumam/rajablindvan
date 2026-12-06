@@ -51,7 +51,7 @@ class VehicleController extends Controller
                   ->orWhere('model', 'like', "%{$search}%")
                   ->orWhere('license_plate', 'like', "%{$search}%");
 
-                if (mb_strlen($lowerSearch) >= 4) {
+                if (mb_strlen($lowerSearch) >= 3) {
                     if (str_contains('rented', $lowerSearch) || str_contains('disewa', $lowerSearch)) {
                         $q->orWhereRaw("vehicles.is_active = 1 AND {$bookedSql}");
                     }

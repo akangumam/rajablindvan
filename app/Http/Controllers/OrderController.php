@@ -46,7 +46,7 @@ class OrderController extends Controller
                                  ->orWhere('company_name', 'like', "%{$search}%");
                 });
 
-                if (mb_strlen($lowerSearch) >= 4) {
+                if (mb_strlen($lowerSearch) >= 3) {
                     if (str_contains('lewat jatuh tempo', $lowerSearch) || str_contains('overdue', $lowerSearch)) {
                         $q->orWhereRaw("LOWER(orders.status) = 'active' AND DATE(orders.end_date) < ?", [$todayStr]);
                     }
