@@ -835,7 +835,7 @@
                             </div>
                         </div>
                         @if(auth()->user()->hasRole(['super_admin']))
-                        <a href="{{ route('settings.investors.show', $vehicle->investor) }}" class="v2-btn" style="height: 30px; font-size: 12px;">
+                        <a href="{{ route('settings.investors.show', ['investor' => $vehicle->investor, 'from_vehicle' => $vehicle->id]) }}" class="v2-btn" style="height: 30px; font-size: 12px;">
                             <i class="fas fa-chart-line text-primary"></i> Laporan
                         </a>
                         @endif

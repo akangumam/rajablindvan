@@ -3,6 +3,13 @@
 @section('title', __('common.investor_financial_report') . ': ' . $investor->name)
 
 @section('content')
+@php
+    $fromVehicleId = request()->integer('from_vehicle');
+    $backToVehicle = $fromVehicleId > 0 && \App\Models\Vehicle::whereKey($fromVehicleId)->exists();
+    $backUrl = $backToVehicle
+        ? route('vehicles.show', $fromVehicleId)
+        : route('settings.investors.index');
+@endphp
 <div class="page-header">
     <div>
         <h1 class="page-title">
@@ -18,7 +25,7 @@
         <a href="{{ route('settings.investors.edit', $investor) }}" class="btn btn-warning">
             <i class="fas fa-edit"></i> {{ __('common.edit') }}
         </a>
-        <a href="{{ route('settings.investors.index') }}" class="btn btn-secondary">
+        <a href="{{ $backUrl }}" class="btn btn-secondary">
             <i class="fas fa-arrow-left"></i> {{ __('common.back') }}
         </a>
     </div>
@@ -98,6 +105,9 @@
 <div class="card mb-4">
     <div class="card-body">
         <form action="{{ route('settings.investors.show', $investor) }}" method="GET" class="row g-3">
+            @if($backToVehicle)
+                <input type="hidden" name="from_vehicle" value="{{ $fromVehicleId }}">
+            @endif
             <div class="col-md-4">
                 <label class="form-label">{{ __('common.start_date') }}</label>
                 <input type="date" name="start_date" class="form-control" value="{{ $startDate }}">
@@ -110,7 +120,7 @@
                 <button type="submit" class="btn btn-primary me-2">
                     <i class="fas fa-filter"></i> {{ __('common.filter') }}
                 </button>
-                <a href="{{ route('settings.investors.show', $investor) }}" class="btn btn-secondary">
+                <a href="{{ route('settings.investors.show', array_filter(['investor' => $investor, 'from_vehicle' => $backToVehicle ? $fromVehicleId : null])) }}" class="btn btn-secondary">
                     <i class="fas fa-redo"></i> {{ __('common.reset') }}
                 </a>
             </div>
