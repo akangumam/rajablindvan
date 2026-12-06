@@ -17,20 +17,49 @@ class CustomerController extends Controller
     {
         $query = Customer::with('rentals');
 
-        // Search functionality
-        if ($request->has('search') && $request->search != '') {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
+        // Search functionality (includes company address & active status)
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $lowerSearch = strtolower($search);
+            $query->where(function($q) use ($search, $lowerSearch) {
                 $q->where('company_name', 'like', "%{$search}%")
+                  ->orWhere('company_address', 'like', "%{$search}%")
                   ->orWhere('pic_name', 'like', "%{$search}%")
                   ->orWhere('contact_number', 'like', "%{$search}%")
                   ->orWhere('name', 'like', "%{$search}%");
+
+                if ($lowerSearch === 'ya' || (mb_strlen($lowerSearch) >= 4 && (str_contains('aktif', $lowerSearch) || str_contains('active', $lowerSearch)))) {
+                    $q->orWhere('is_active', true);
+                }
+                if (str_contains('tidak', $lowerSearch) && mb_strlen($lowerSearch) >= 3 || (mb_strlen($lowerSearch) >= 4 && (str_contains('nonaktif', $lowerSearch) || str_contains('inactive', $lowerSearch)))) {
+                    $q->orWhere('is_active', false);
+                }
             });
         }
 
-        $customers = $query->orderBy('name')->paginate(20);
+        // Sorting — whitelist kolom yang boleh diurutkan
+        $allowedSortColumns = ['company_name', 'company_address', 'pic_name', 'contact_number', 'is_active', 'name', 'created_at'];
+        $allowedSortOrders  = ['asc', 'desc'];
 
-        return view('customers.index', compact('customers'));
+        $sortBy    = in_array($request->input('sort_by'), $allowedSortColumns, true) ? $request->input('sort_by') : 'company_name';
+        $sortOrder = in_array(strtolower((string) $request->input('sort_order', 'asc')), $allowedSortOrders, true)
+            ? strtolower((string) $request->input('sort_order', 'asc'))
+            : 'asc';
+        $dir       = $sortOrder === 'asc' ? 'ASC' : 'DESC';
+
+        if ($sortBy === 'company_name') {
+            $query->orderByRaw("COALESCE(NULLIF(company_name, ''), name) {$dir}");
+        } else {
+            $query->orderBy($sortBy, $sortOrder);
+        }
+
+        $customers = $query->paginate(20)->appends($request->except(['page', 'partial']));
+
+        if ($request->ajax() || $request->boolean('partial')) {
+            return view('customers.partials._list', compact('customers', 'sortBy', 'sortOrder'));
+        }
+
+        return view('customers.index', compact('customers', 'sortBy', 'sortOrder'));
     }
 
     /**

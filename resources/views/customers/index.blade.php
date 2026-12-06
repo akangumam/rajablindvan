@@ -511,7 +511,13 @@
 @endif
 
 <!-- Search Form -->
-<form action="{{ route('customers.index') }}" method="GET" class="search-form">
+<form id="customerSearchForm" action="{{ route('customers.index') }}" method="GET" class="search-form">
+    @if(request('sort_by'))
+        <input type="hidden" name="sort_by" value="{{ request('sort_by') }}">
+    @endif
+    @if(request('sort_order'))
+        <input type="hidden" name="sort_order" value="{{ request('sort_order') }}">
+    @endif
     <div class="search-input-wrapper position-relative">
         <i class="fas fa-search position-absolute" style="left: 12px; top: 50%; transform: translateY(-50%); color: #999; z-index: 1;"></i>
         <input type="text"
@@ -520,164 +526,21 @@
                class="search-input"
                placeholder="Search by company name, PIC name, or contact number..."
                value="{{ request('search') }}"
-               style="padding-left: 40px; padding-right: 40px;"
+               autocomplete="off"
+               style="padding-left: 40px; padding-right: 58px;"
                autofocus>
+        <i id="searchSpinner" class="fas fa-spinner fa-spin position-absolute" style="right: 38px; top: 50%; transform: translateY(-50%); color: #3b82f6; font-size: 13px; display: none;"></i>
         <button type="button"
                 id="clearSearch"
                 class="clear-search-btn position-absolute"
                 onclick="clearSearchInput('customerSearch')"
-                style="right: 12px; top: 50%; transform: translateY(-50%); padding: 0; width: 24px; height: 24px; border: none; background: transparent; display: {{ request('search') ? 'block' : 'none' }};">
+                style="right: 12px; top: 50%; transform: translateY(-50%); padding: 0; width: 24px; height: 24px; border: none; background: transparent; display: {{ request('search') ? 'flex' : 'none' }};">
             <i class="fas fa-times text-muted"></i>
         </button>
     </div>
 </form>
 
-@if($customers->count() > 0)
-<div class="user-table-container">
-    <table class="user-table">
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>Company Name</th>
-                <th>Company Address</th>
-                <th>PIC Name</th>
-                <th>Contact Number</th>
-                <th>Active</th>
-                <th style="text-align: center; width: 72px;">Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($customers as $index => $customer)
-            @php
-                $cPreviewPayload = [
-                    'mode' => 'customer',
-                    'customerPhoto' => $customer->photo_url,
-                    'customerInitials' => $customer->initials,
-                    'title' => $customer->company_name ?? $customer->name,
-                    'subtitle' => trim(($customer->pic_name ? 'PIC: ' . $customer->pic_name : '') . ($customer->contact_number ?? $customer->phone ? (($customer->pic_name ? ' • ' : '') . ($customer->contact_number ?? $customer->phone)) : '')),
-                ];
-            @endphp
-            <tr data-hover-preview='@json($cPreviewPayload)'>
-                <td class="text-center text-muted" style="width: 44px;">{{ $index + 1 }}</td>
-                <td data-label="Company Name">
-                    <div class="user-name">{{ $customer->company_name ?? $customer->name }}</div>
-                </td>
-                <td data-label="Company Address">
-                    <div class="user-email">{{ $customer->company_address ?? '-' }}</div>
-                </td>
-                <td data-label="PIC Name">
-                    <div style="color: #666;">{{ $customer->pic_name ?? '-' }}</div>
-                </td>
-                <td data-label="Contact Number" class="text-nowrap">
-                    <div style="color: #666;">{{ $customer->contact_number ?? $customer->phone ?? '-' }}</div>
-                </td>
-                <td data-label="Active">
-                    <span class="Status-badge {{ $customer->is_active ? 'Status-Active' : 'Status-nonActive' }}">
-                        {{ $customer->is_active ? 'Ya' : 'Tidak' }}
-                    </span>
-                </td>
-                <td data-label="Actions" class="text-center">
-                    @php
-                        $activeRentals = $customer->getActiveRentals()->count();
-                        $canEditCustomer = auth()->user()->canManageVehicles();
-                        $canDeleteCustomer = ($activeRentals == 0 && auth()->user()->canDeleteRecords());
-                    @endphp
-                    @if($canEditCustomer || $canDeleteCustomer)
-                    <div class="radial-action-wrap">
-                        <button type="button"
-                                class="radial-trigger-btn"
-                                aria-expanded="false"
-                                title="Aksi">
-                            <i class="fas fa-ellipsis-v"></i>
-                        </button>
-                        <div class="radial-ring-menu">
-                            <div class="radial-halo"></div>
-                            @if($canEditCustomer)
-                            <div class="radial-action-item">
-                                <a href="{{ route('customers.edit', $customer) }}" class="radial-item-btn btn-edit" title="{{ __('customer.edit_customer') }}">
-                                    <i class="fas fa-pencil-alt"></i>
-                                </a>
-                            </div>
-                            @endif
-                            @if($canDeleteCustomer)
-                            <div class="radial-action-item">
-                                <form action="{{ route('customers.destroy', $customer) }}" method="POST" class="m-0" onsubmit="return confirmDelete(event, @js($customer->company_name ?? $customer->name))">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="radial-item-btn btn-delete" title="{{ __('customer.delete_customer') }}">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </form>
-                            </div>
-                            @endif
-                        </div>
-                    </div>
-                    @else
-                        <span class="text-muted">-</span>
-                    @endif
-                </td>
-            </tr>
-            @endforeach
-        </tbody>
-    </table>
-</div>
-
-<!-- Custom Pagination -->
-@if($customers->hasPages())
-<div class="pagination-wrapper">
-    <div class="pagination-info">
-        Showing {{ $customers->firstItem() }} to {{ $customers->lastItem() }} of {{ $customers->total() }} results
-    </div>
-
-    <div class="pagination-controls">
-        <!-- Previous Button -->
-        @if($customers->onFirstPage())
-            <span class="pagination-btn disabled">
-                <i class="fas fa-chevron-left"></i> Previous
-            </span>
-        @else
-            <a href="{{ $customers->previousPageUrl() }}" class="pagination-btn">
-                <i class="fas fa-chevron-left"></i> Previous
-            </a>
-        @endif
-
-        <!-- Page Numbers -->
-        <div class="pagination-numbers">
-            @foreach(range(1, $customers->lastPage()) as $page)
-                @if($page == $customers->currentPage())
-                    <span class="pagination-number active">{{ $page }}</span>
-                @else
-                    <a href="{{ $customers->url($page) }}" class="pagination-number">{{ $page }}</a>
-                @endif
-            @endforeach
-        </div>
-
-        <!-- Next Button -->
-        @if($customers->hasMorePages())
-            <a href="{{ $customers->nextPageUrl() }}" class="pagination-btn">
-                Next <i class="fas fa-chevron-right"></i>
-            </a>
-        @else
-            <span class="pagination-btn disabled">
-                Next <i class="fas fa-chevron-right"></i>
-            </span>
-        @endif
-    </div>
-</div>
-@endif
-
-@else
-<div class="empty-state">
-    <div class="empty-icon">👥</div>
-    <h3 class="empty-title">No data yet Pengguna</h3>
-    <p class="empty-description">
-        Start dengan menambahkan pengguna pertama you untuk mengelola sistem.
-    </p>
-    <a href="{{ route('customers.create') }}" class="btn btn-primary">
-        <i class="fas fa-plus-circle"></i> {{ strtoupper(__('customer.add_first')) }}
-    </a>
-</div>
-@endif
+@include('customers.partials._list')
 
 @push('scripts')
 <script>
@@ -692,38 +555,13 @@ function confirmDelete(event, customerName) {
         variant: 'destructive'
     });
 }
-
-function clearSearchInput(inputId) {
-    const input = document.getElementById(inputId);
-    if (input) {
-        input.value = '';
-        input.form.submit();
-    }
-}
-
-// Live search functionality
-document.addEventListener('DOMContentLoaded', function() {
-    const searchInput = document.getElementById('customerSearch');
-    const tableRows = document.querySelectorAll('.user-table tbody tr');
-    const clearBtn = document.getElementById('clearSearch');
-
-    if (searchInput) {
-        searchInput.addEventListener('input', function() {
-            const searchTerm = this.value.toLowerCase();
-
-            // Show/hide clear button
-            if (clearBtn) {
-                clearBtn.style.display = searchTerm ? 'block' : 'none';
-            }
-
-            tableRows.forEach(row => {
-                const text = row.textContent.toLowerCase();
-                row.style.display = text.includes(searchTerm) ? '' : 'none';
-            });
-        });
-    }
-});
 </script>
+@include('partials._live_search_script', [
+    'formId' => 'customerSearchForm',
+    'inputId' => 'customerSearch',
+    'containerId' => 'customerResultsContainer',
+    'baseUrl' => route('customers.index'),
+])
 @endpush
 @endsection
 

@@ -7,6 +7,7 @@ use App\Models\OrderPhoto;
 use App\Models\Vehicle;
 use App\Models\Customer;
 use App\Support\ImageOptimizer;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -29,9 +30,13 @@ class OrderController extends Controller
         }
 
         // Search functionality
-        if ($request->has('search') && $request->search != '') {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $lowerSearch = strtolower($search);
+            $todayStr    = Carbon::today()->toDateString();
+            $dueSoonStr  = Carbon::today()->addDays(7)->toDateString();
+
+            $query->where(function($q) use ($search, $lowerSearch, $todayStr, $dueSoonStr) {
                 $q->whereHas('vehicle', function($vehicleQuery) use ($search) {
                     $vehicleQuery->where('name', 'like', "%{$search}%")
                                 ->orWhere('license_plate', 'like', "%{$search}%");
@@ -40,11 +45,29 @@ class OrderController extends Controller
                     $customerQuery->where('name', 'like', "%{$search}%")
                                  ->orWhere('company_name', 'like', "%{$search}%");
                 });
+
+                if (mb_strlen($lowerSearch) >= 4) {
+                    if (str_contains('lewat jatuh tempo', $lowerSearch) || str_contains('overdue', $lowerSearch)) {
+                        $q->orWhereRaw("LOWER(orders.status) = 'active' AND DATE(orders.end_date) < ?", [$todayStr]);
+                    }
+                    if (str_contains('due soon', $lowerSearch) || str_contains('segera berakhir', $lowerSearch)) {
+                        $q->orWhereRaw("LOWER(orders.status) = 'active' AND orders.rental_type = 'Sewa Bulanan' AND DATE(orders.end_date) >= ? AND DATE(orders.end_date) <= ?", [$todayStr, $dueSoonStr]);
+                    }
+                    if (str_contains('active', $lowerSearch) || str_contains('aktif', $lowerSearch)) {
+                        $q->orWhereRaw("LOWER(orders.status) = 'active'");
+                    }
+                    if (str_contains('completed', $lowerSearch) || str_contains('selesai', $lowerSearch)) {
+                        $q->orWhereRaw("LOWER(orders.status) = 'completed'");
+                    }
+                    if (str_contains('cancelled', $lowerSearch) || str_contains('batal', $lowerSearch)) {
+                        $q->orWhereRaw("LOWER(orders.status) = 'cancelled'");
+                    }
+                }
             });
         }
 
         // Sorting — whitelist kolom yang boleh diurutkan
-        $allowedSortColumns = ['created_at', 'start_date', 'end_date', 'total_price', 'status',
+        $allowedSortColumns = ['created_at', 'start_date', 'end_date', 'total_price', 'status', 'rental_type',
                                 'vehicle_name', 'license_plate', 'year', 'customer_name'];
         $allowedSortOrders  = ['asc', 'desc'];
 
@@ -52,8 +75,9 @@ class OrderController extends Controller
         $requestedSortOrder = strtolower((string) $request->input('sort_order', 'desc'));
         $sortBy             = in_array($requestedSortBy, $allowedSortColumns, true) ? $requestedSortBy : 'created_at';
         $sortOrder          = in_array($requestedSortOrder, $allowedSortOrders, true) ? $requestedSortOrder : 'desc';
+        $dir                = $sortOrder === 'asc' ? 'ASC' : 'DESC';
 
-        // Handle relationship sorting
+        // Handle relationship & computed status sorting
         if ($sortBy === 'vehicle_name') {
             $query->join('vehicles', 'orders.vehicle_id', '=', 'vehicles.id')
                   ->orderBy('vehicles.name', $sortOrder)
@@ -70,6 +94,20 @@ class OrderController extends Controller
             $query->join('customers', 'orders.customer_id', '=', 'customers.id')
                   ->orderBy('customers.name', $sortOrder)
                   ->select('orders.*');
+        } elseif ($sortBy === 'status') {
+            $todayStr   = Carbon::today()->toDateString();
+            $dueSoonStr = Carbon::today()->addDays(7)->toDateString();
+            $query->orderByRaw(
+                "CASE
+                    WHEN LOWER(orders.status) = 'active' AND DATE(orders.end_date) < ? THEN 1
+                    WHEN LOWER(orders.status) = 'active' AND orders.rental_type = 'Sewa Bulanan' AND DATE(orders.end_date) >= ? AND DATE(orders.end_date) <= ? THEN 2
+                    WHEN LOWER(orders.status) = 'active' THEN 3
+                    WHEN LOWER(orders.status) = 'completed' THEN 4
+                    WHEN LOWER(orders.status) = 'cancelled' THEN 5
+                    ELSE 6
+                END {$dir}, orders.end_date {$dir}, orders.id {$dir}",
+                [$todayStr, $todayStr, $dueSoonStr]
+            );
         } else {
             $query->orderBy($sortBy, $sortOrder);
         }

@@ -725,114 +725,13 @@ function confirmDelete(event, vehicleName) {
     });
 }
 
-let vehicleSearchTimer = null;
-let vehicleSearchAbort = null;
-
-function runLiveVehicleSearch(term) {
-    const spinner = document.getElementById('searchSpinner');
-    const clearBtn = document.getElementById('clearSearch');
-    const form = document.getElementById('vehicleSearchForm');
-    const baseUrl = form ? form.action : '{{ route("vehicles.index") }}';
-
-    if (clearBtn) {
-        clearBtn.style.display = term.length > 0 ? 'flex' : 'none';
-    }
-
-    const currentParams = new URLSearchParams(window.location.search);
-    const params = new URLSearchParams();
-    if (term.trim() !== '') {
-        params.set('search', term.trim());
-    }
-    if (currentParams.get('sort_by')) {
-        params.set('sort_by', currentParams.get('sort_by'));
-    }
-    if (currentParams.get('sort_order')) {
-        params.set('sort_order', currentParams.get('sort_order'));
-    }
-
-    const displayQuery = params.toString();
-    const displayUrl = baseUrl + (displayQuery ? '?' + displayQuery : '');
-
-    const fetchParams = new URLSearchParams(params);
-    fetchParams.set('partial', '1');
-    const fetchUrl = baseUrl + '?' + fetchParams.toString();
-
-    if (vehicleSearchAbort) {
-        vehicleSearchAbort.abort();
-    }
-    vehicleSearchAbort = new AbortController();
-    if (spinner) spinner.style.display = 'inline-block';
-
-    fetch(fetchUrl, {
-        signal: vehicleSearchAbort.signal,
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-            'Accept': 'text/html'
-        }
-    })
-    .then(response => {
-        if (!response.ok) throw new Error('Network error');
-        return response.text();
-    })
-    .then(html => {
-        const currentContainer = document.getElementById('vehicleResultsContainer');
-        if (currentContainer && html.includes('id="vehicleResultsContainer"')) {
-            currentContainer.outerHTML = html;
-            window.history.replaceState({}, '', displayUrl);
-        }
-    })
-    .catch(err => {
-        if (err && err.name === 'AbortError') return;
-    })
-    .finally(() => {
-        if (spinner) spinner.style.display = 'none';
-    });
-}
-
-function clearSearchInput(inputId) {
-    const input = document.getElementById(inputId);
-    if (!input) return;
-    if (vehicleSearchTimer) clearTimeout(vehicleSearchTimer);
-    input.value = '';
-    input.focus();
-    runLiveVehicleSearch('');
-}
-
-// Live server-side debounced search without requiring Enter
-document.addEventListener('DOMContentLoaded', function() {
-    const searchInput = document.getElementById('vehicleSearch');
-    const searchForm = document.getElementById('vehicleSearchForm');
-
-    if (searchInput) {
-        if (searchInput.value.length > 0 && document.activeElement === searchInput) {
-            const len = searchInput.value.length;
-            searchInput.setSelectionRange(len, len);
-        }
-
-        searchInput.addEventListener('input', function() {
-            const term = this.value;
-            const clearBtn = document.getElementById('clearSearch');
-            if (clearBtn) {
-                clearBtn.style.display = term.length > 0 ? 'flex' : 'none';
-            }
-            if (vehicleSearchTimer) {
-                clearTimeout(vehicleSearchTimer);
-            }
-            vehicleSearchTimer = setTimeout(function() {
-                runLiveVehicleSearch(term);
-            }, 220);
-        });
-    }
-
-    if (searchForm) {
-        searchForm.addEventListener('submit', function() {
-            if (vehicleSearchTimer) {
-                clearTimeout(vehicleSearchTimer);
-            }
-        });
-    }
-});
 </script>
+@include('partials._live_search_script', [
+    'formId' => 'vehicleSearchForm',
+    'inputId' => 'vehicleSearch',
+    'containerId' => 'vehicleResultsContainer',
+    'baseUrl' => route('vehicles.index'),
+])
 @endpush
 @endsection
 

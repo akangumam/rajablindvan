@@ -39,25 +39,51 @@ class VehicleController extends Controller
             $query->where('location_id', $locationId);
         }
 
-        // Search functionality
+        $bookedSql = "(EXISTS (SELECT 1 FROM orders WHERE orders.vehicle_id = vehicles.id AND LOWER(orders.status) = 'active') OR EXISTS (SELECT 1 FROM rentals WHERE rentals.vehicle_id = vehicles.id AND LOWER(rentals.status) IN ('active', 'booked')))";
+
+        // Search functionality (includes status labels: Rented / Available / Inactive)
         $search = trim((string) $request->input('search', ''));
         if ($search !== '') {
-            $query->where(function($q) use ($search) {
+            $lowerSearch = strtolower($search);
+            $query->where(function($q) use ($search, $lowerSearch, $bookedSql) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('brand', 'like', "%{$search}%")
                   ->orWhere('model', 'like', "%{$search}%")
                   ->orWhere('license_plate', 'like', "%{$search}%");
+
+                if (mb_strlen($lowerSearch) >= 4) {
+                    if (str_contains('rented', $lowerSearch) || str_contains('disewa', $lowerSearch)) {
+                        $q->orWhereRaw("vehicles.is_active = 1 AND {$bookedSql}");
+                    }
+                    if (str_contains('available', $lowerSearch) || str_contains('tersedia', $lowerSearch)) {
+                        $q->orWhereRaw("vehicles.is_active = 1 AND NOT {$bookedSql}");
+                    }
+                    if (str_contains('inactive', $lowerSearch) || str_contains('nonaktif', $lowerSearch) || str_contains('tidak aktif', $lowerSearch)) {
+                        $q->orWhere('vehicles.is_active', false);
+                    }
+                }
             });
         }
 
         // Sorting functionality — whitelist kolom yang boleh diurutkan
-        $allowedSortColumns = ['created_at', 'name', 'brand', 'model', 'license_plate', 'year', 'vehicle_type', 'is_active'];
+        $allowedSortColumns = ['created_at', 'name', 'brand', 'model', 'license_plate', 'year', 'vehicle_type', 'is_active', 'status'];
         $allowedSortOrders  = ['asc', 'desc'];
 
         $sortBy    = in_array($request->input('sort_by'), $allowedSortColumns) ? $request->input('sort_by') : 'created_at';
-        $sortOrder = in_array(strtolower($request->input('sort_order')), $allowedSortOrders) ? strtolower($request->input('sort_order')) : 'desc';
+        $sortOrder = in_array(strtolower((string) $request->input('sort_order')), $allowedSortOrders) ? strtolower((string) $request->input('sort_order')) : 'desc';
+        $dir       = $sortOrder === 'asc' ? 'ASC' : 'DESC';
 
-        $query->orderBy($sortBy, $sortOrder);
+        if (in_array($sortBy, ['is_active', 'status'], true)) {
+            $query->orderByRaw(
+                "CASE
+                    WHEN vehicles.is_active = 0 THEN 0
+                    WHEN {$bookedSql} THEN 2
+                    ELSE 1
+                END {$dir}, vehicles.name ASC"
+            );
+        } else {
+            $query->orderBy($sortBy, $sortOrder);
+        }
 
         $vehicles = $query->paginate(10)->appends($request->except(['page', 'partial']));
 
