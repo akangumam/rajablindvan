@@ -471,6 +471,10 @@
         <div class="income-section">
             <div class="income-field">
                 <label class="income-field-label">Daftar Jenis Pendapatan</label>
+                @include('settings.partials._list_search', [
+                    'placeholder' => 'Cari jenis pendapatan...',
+                    'itemSelector' => '.income-list-item[data-id]',
+                ])
                 <div class="income-list">
                     <div class="income-list-header">
                         <span>Jenis Pendapatan</span>

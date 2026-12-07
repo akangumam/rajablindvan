@@ -639,6 +639,10 @@
         <div class="payment-section">
             <div class="payment-field">
                 <label class="payment-field-label">List of Metode Pembayaran</label>
+                @include('settings.partials._list_search', [
+                    'placeholder' => 'Cari metode pembayaran...',
+                    'itemSelector' => '.payment-list-item[data-id]',
+                ])
                 <div class="payment-list">
                     <div class="payment-list-header">
                         <span>Metode Pembayaran</span>

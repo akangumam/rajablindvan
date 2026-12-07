@@ -178,92 +178,37 @@
             </div>
         @endif
 
-        <div class="table-responsive">
-            <table class="table table-hover compact-data-table">
-                <thead>
-                    <tr>
-                        <th>Investor Name</th>
-                        <th>Vehicles Count</th>
-                        <th>Profit Share</th>
-                        <th>Status</th>
-                        <th class="col-actions">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($investors as $investor)
-                        <tr>
-                            <td>
-                                <div class="fw-bold">{{ $investor->name }}</div>
-                                @if($investor->id_number)
-                                    <small class="text-muted">{{ $investor->id_number }}</small>
-                                @endif
-                            </td>
-                            <td>
-                                <span class="badge bg-info">
-                                    <i class="fas fa-car"></i> {{ $investor->vehicles_count }} Unit
-                                </span>
-                            </td>
-                            <td>
-                                <span class="badge bg-success">{{ $investor->investment_percentage }}%</span>
-                            </td>
-                            <td>
-                                @if($investor->status === 'active')
-                                    <span class="badge bg-success">Active</span>
-                                @else
-                                    <span class="badge bg-secondary">Inactive</span>
-                                @endif
-                            </td>
-                            <td class="col-actions">
-                                <div class="radial-action-wrap">
-                                    <button type="button" class="radial-trigger-btn" aria-expanded="false" title="Menu Aksi">
-                                        <i class="fas fa-ellipsis-v"></i>
-                                    </button>
-                                    <div class="radial-ring-menu">
-                                        <div class="radial-halo"></div>
-                                        <div class="radial-action-item">
-                                            <a href="{{ route('settings.investors.show', $investor) }}" class="radial-item-btn btn-view" title="Lihat Laporan">
-                                                <i class="fas fa-chart-line"></i>
-                                            </a>
-                                        </div>
-                                        <div class="radial-action-item">
-                                            <a href="{{ route('settings.investors.edit', $investor) }}" class="radial-item-btn btn-edit" title="Edit Investor">
-                                                <i class="fas fa-pencil-alt"></i>
-                                            </a>
-                                        </div>
-                                        <form action="{{ route('settings.investors.destroy', $investor) }}"
-                                              method="POST"
-                                              class="radial-action-item"
-                                              data-confirm="Apakah Anda yakin ingin menghapus data investor"
-                                              data-confirm-title="Hapus Investor"
-                                              data-confirm-entity="{{ $investor->name }}"
-                                              data-confirm-note="Tindakan ini tidak dapat dibatalkan."
-                                              data-confirm-btn="Ya, Hapus">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="radial-item-btn btn-delete" title="Hapus Investor">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="text-center py-4">
-                                <i class="fas fa-info-circle"></i> No investors data yet
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        @if($investors->hasPages())
-            <div class="mt-3">
-                {{ $investors->links() }}
+        <form id="investorSearchForm" action="{{ route('settings.investors.index') }}" method="GET" class="mb-3">
+            <div class="position-relative" style="max-width: 400px;">
+                <i class="fas fa-search position-absolute" style="left: 12px; top: 50%; transform: translateY(-50%); color: #71717a; font-size: 13px; pointer-events: none; z-index: 1;"></i>
+                <input type="text"
+                       id="investorSearch"
+                       name="search"
+                       class="form-control"
+                       placeholder="Cari nama investor, NIK/ID, email, atau status..."
+                       value="{{ request('search') }}"
+                       autocomplete="off"
+                       style="height: 38px; padding-left: 36px; padding-right: 58px; border-radius: 8px; border: 1px solid #e4e4e7; font-size: 13.5px;">
+                <i id="searchSpinner" class="fas fa-spinner fa-spin position-absolute" style="right: 36px; top: 50%; transform: translateY(-50%); color: #2563eb; font-size: 13px; display: none;"></i>
+                <button type="button"
+                        id="clearSearch"
+                        onclick="clearSearchInput('investorSearch')"
+                        title="Hapus pencarian"
+                        style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: none; border-radius: 6px; background: transparent; color: #71717a; padding: 0; align-items: center; justify-content: center; display: {{ request('search') ? 'flex' : 'none' }};">
+                    <i class="fas fa-times"></i>
+                </button>
             </div>
-        @endif
+        </form>
+
+        @include('investors.partials._list')
     </div>
 </div>
+@push('scripts')
+@include('partials._live_search_script', [
+    'formId' => 'investorSearchForm',
+    'inputId' => 'investorSearch',
+    'containerId' => 'investorResultsContainer',
+    'baseUrl' => route('settings.investors.index'),
+])
+@endpush
 @endsection

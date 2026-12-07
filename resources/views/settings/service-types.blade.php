@@ -490,6 +490,10 @@
         <div class="service-section">
             <div class="service-field">
                 <label class="service-field-label">Daftar Jenis Service</label>
+                @include('settings.partials._list_search', [
+                    'placeholder' => 'Cari jenis service atau harga...',
+                    'itemSelector' => '.service-list-item[data-id]',
+                ])
                 <div class="service-list">
                     <div class="service-list-header">
                         <span>Jenis Service</span>

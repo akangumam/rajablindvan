@@ -106,6 +106,11 @@
             </div>
         @endif
 
+        @include('settings.partials._list_search', [
+            'placeholder' => 'Cari lokasi cabang, kode, atau alamat...',
+            'itemSelector' => '.settings-table-wrap tbody tr[data-id]',
+        ])
+
         <div class="settings-table-wrap">
             <div class="table-responsive">
                 <table class="table table-hover mb-0 compact-data-table">

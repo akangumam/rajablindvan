@@ -471,6 +471,10 @@
         <div class="expense-section">
             <div class="expense-field">
                 <label class="expense-field-label">Daftar Jenis Pengeluaran</label>
+                @include('settings.partials._list_search', [
+                    'placeholder' => 'Cari jenis pengeluaran...',
+                    'itemSelector' => '.expense-list-item[data-id]',
+                ])
                 <div class="expense-list">
                     <div class="expense-list-header">
                         <span>Jenis Pengeluaran</span>

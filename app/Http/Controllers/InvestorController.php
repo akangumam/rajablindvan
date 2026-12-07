@@ -16,11 +16,37 @@ class InvestorController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $investors = Investor::withCount('vehicles')
-            ->orderBy('name')
-            ->paginate(15);
+        $query = Investor::withCount('vehicles');
+
+        $search = trim((string) $request->input('search', ''));
+        if ($search !== '') {
+            $lowerSearch = strtolower($search);
+            $query->where(function ($q) use ($search, $lowerSearch) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('id_number', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%");
+
+                if (mb_strlen($lowerSearch) >= 3) {
+                    if (str_contains('active', $lowerSearch) || str_contains('aktif', $lowerSearch)) {
+                        $q->orWhere('status', 'active');
+                    }
+                    if (str_contains('inactive', $lowerSearch) || str_contains('nonaktif', $lowerSearch)) {
+                        $q->orWhere('status', 'inactive');
+                    }
+                }
+            });
+        }
+
+        $investors = $query->orderBy('name')
+            ->paginate(15)
+            ->appends($request->except(['page', 'partial']));
+
+        if ($request->ajax() || $request->boolean('partial')) {
+            return view('investors.partials._list', compact('investors'));
+        }
 
         return view('investors.index', compact('investors'));
     }
