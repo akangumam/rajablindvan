@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class UserController extends Controller
 {
@@ -25,7 +27,10 @@ class UserController extends Controller
      */
     public function create()
     {
-        $investors = Investor::orderBy('name')->get(['id', 'name', 'email', 'status']);
+        User::ensureInvestorColumnExists();
+        $investors = Schema::hasTable('investors')
+            ? Investor::orderBy('name')->get(['id', 'name', 'email', 'status'])
+            : collect();
         return view('users.create', compact('investors'));
     }
 
@@ -34,33 +39,44 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        User::ensureInvestorColumnExists();
+
+        $rules = [
             'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-            'title' => ['nullable', 'string', 'max:255'],
-            'role' => ['required', 'in:super_admin,admin,manager,operator,investor'],
-            'investor_id' => ['nullable', 'required_if:role,investor', 'exists:investors,id'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-            'status' => ['required', 'in:active,inactive'],
-        ], [
+            'last_name'  => ['nullable', 'string', 'max:255'],
+            'email'      => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'title'      => ['nullable', 'string', 'max:255'],
+            'role'       => ['required', 'in:super_admin,admin,manager,operator,investor'],
+            'password'   => ['required', 'string', 'min:8', 'confirmed'],
+            'status'     => ['required', 'in:active,inactive'],
+        ];
+        if (Schema::hasTable('investors')) {
+            $rules['investor_id'] = ['nullable', 'required_if:role,investor', 'exists:investors,id'];
+        }
+
+        $validated = $request->validate($rules, [
             'investor_id.required_if' => 'Silakan pilih Profil Investor untuk akun dengan role Investor.',
         ]);
 
         try {
             // Combine first and last name for the name field
-            $validated['name'] = trim($validated['first_name'] . ' ' . $validated['last_name']);
+            $lastName = trim((string) ($validated['last_name'] ?? ''));
+            $validated['name'] = trim($validated['first_name'] . ($lastName !== '' ? ' ' . $lastName : ''));
 
             // Instantiate user dengan field yang ada di $fillable saja
-            $user = new User([
-                'name'        => $validated['name'],
-                'first_name'  => $validated['first_name'],
-                'last_name'   => $validated['last_name'],
-                'email'       => $validated['email'],
-                'title'       => $validated['title'] ?? null,
-                'investor_id' => $validated['role'] === 'investor' ? $validated['investor_id'] : null,
-                'user_type'   => $validated['role'] === 'investor' ? 'investor' : 'admin',
-            ]);
+            $userData = [
+                'name'       => $validated['name'],
+                'first_name' => $validated['first_name'],
+                'last_name'  => $lastName,
+                'email'      => $validated['email'],
+                'title'      => $validated['title'] ?? null,
+                'user_type'  => $validated['role'] === 'investor' ? 'investor' : 'admin',
+            ];
+            if (Schema::hasColumn('users', 'investor_id')) {
+                $userData['investor_id'] = $validated['role'] === 'investor' ? ($validated['investor_id'] ?? null) : null;
+            }
+
+            $user = new User($userData);
 
             // Set field privileged secara eksplisit (tidak ada di $fillable)
             $user->password  = Hash::make($validated['password']);
@@ -76,9 +92,10 @@ class UserController extends Controller
             return redirect()->route('users.index')
                 ->with('success', 'Pengguna "' . $user->name . '" berhasil dibuat.');
         } catch (\Exception $e) {
+            Log::error('Failed creating user: ' . $e->getMessage(), ['exception' => $e]);
             return redirect()->back()
                 ->withInput()
-                ->with('error', 'Gagal membuat pengguna. Silakan coba lagi.');
+                ->with('error', 'Gagal membuat pengguna: ' . $e->getMessage());
         }
     }
 
@@ -95,6 +112,8 @@ class UserController extends Controller
      */
     public function edit(User $user)
     {
+        User::ensureInvestorColumnExists();
+
         // If first_name and last_name are empty, split from name field
         if (empty($user->first_name) && empty($user->last_name) && !empty($user->name)) {
             $nameParts = explode(' ', $user->name, 2);
@@ -102,7 +121,9 @@ class UserController extends Controller
             $user->last_name = $nameParts[1] ?? '';
         }
 
-        $investors = Investor::orderBy('name')->get(['id', 'name', 'email', 'status']);
+        $investors = Schema::hasTable('investors')
+            ? Investor::orderBy('name')->get(['id', 'name', 'email', 'status'])
+            : collect();
 
         return view('users.edit', compact('user', 'investors'));
     }
@@ -112,31 +133,41 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        $validated = $request->validate([
+        User::ensureInvestorColumnExists();
+
+        $rules = [
             'first_name' => ['required', 'string', 'max:255'],
-            'last_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
-            'title' => ['nullable', 'string', 'max:255'],
-            'role' => ['required', 'in:super_admin,admin,manager,operator,investor'],
-            'investor_id' => ['nullable', 'required_if:role,investor', 'exists:investors,id'],
-            'status' => ['required', 'in:active,inactive'],
-        ], [
+            'last_name'  => ['nullable', 'string', 'max:255'],
+            'email'      => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'title'      => ['nullable', 'string', 'max:255'],
+            'role'       => ['required', 'in:super_admin,admin,manager,operator,investor'],
+            'status'     => ['required', 'in:active,inactive'],
+        ];
+        if (Schema::hasTable('investors')) {
+            $rules['investor_id'] = ['nullable', 'required_if:role,investor', 'exists:investors,id'];
+        }
+
+        $validated = $request->validate($rules, [
             'investor_id.required_if' => 'Silakan pilih Profil Investor untuk akun dengan role Investor.',
         ]);
 
         try {
             // Combine first and last name for the name field
-            $validated['name'] = trim($validated['first_name'] . ' ' . $validated['last_name']);
+            $lastName = trim((string) ($validated['last_name'] ?? ''));
+            $validated['name'] = trim($validated['first_name'] . ($lastName !== '' ? ' ' . $lastName : ''));
 
             // Update field yang ada di $fillable
-            $user->update([
-                'name'        => $validated['name'],
-                'first_name'  => $validated['first_name'],
-                'last_name'   => $validated['last_name'],
-                'email'       => $validated['email'],
-                'title'       => $validated['title'] ?? null,
-                'investor_id' => $validated['role'] === 'investor' ? $validated['investor_id'] : null,
-            ]);
+            $userData = [
+                'name'       => $validated['name'],
+                'first_name' => $validated['first_name'],
+                'last_name'  => $lastName,
+                'email'      => $validated['email'],
+                'title'      => $validated['title'] ?? null,
+            ];
+            if (Schema::hasColumn('users', 'investor_id')) {
+                $userData['investor_id'] = $validated['role'] === 'investor' ? ($validated['investor_id'] ?? null) : null;
+            }
+            $user->update($userData);
 
             // Update field privileged secara eksplisit
             $user->is_active = ($validated['status'] === 'active');
@@ -154,9 +185,10 @@ class UserController extends Controller
             return redirect()->route('users.index')
                 ->with('success', 'Pengguna "' . $user->name . '" berhasil diperbarui.');
         } catch (\Exception $e) {
+            Log::error('Failed updating user: ' . $e->getMessage(), ['exception' => $e]);
             return redirect()->back()
                 ->withInput()
-                ->with('error', 'Gagal memperbarui pengguna. Silakan coba lagi.');
+                ->with('error', 'Gagal memperbarui pengguna: ' . $e->getMessage());
         }
     }
 

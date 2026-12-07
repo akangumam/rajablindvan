@@ -4,8 +4,11 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -132,14 +135,43 @@ class User extends Authenticatable
         return $this->role === 'investor'; // Investor role (view-only own vehicles)
     }
 
+    public static function ensureInvestorColumnExists(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        try {
+            if (!Schema::hasTable('users')) {
+                return;
+            }
+
+            if (!Schema::hasColumn('users', 'investor_id')) {
+                Schema::table('users', function (Blueprint $table) {
+                    if (Schema::hasTable('investors')) {
+                        $table->foreignId('investor_id')->nullable()->after('location_id')->constrained('investors')->nullOnDelete();
+                    } else {
+                        $table->unsignedBigInteger('investor_id')->nullable()->after('location_id');
+                    }
+                });
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Failed to ensure users.investor_id column exists: ' . $e->getMessage());
+        }
+    }
+
     public function getOwnedVehicleIds(): array
     {
         if (!$this->isInvestor()) {
             return [];
         }
 
-        $investorId = $this->investor_id;
-        if (!$investorId && !empty($this->email)) {
+        static::ensureInvestorColumnExists();
+
+        $investorId = Schema::hasColumn('users', 'investor_id') ? $this->investor_id : null;
+        if (!$investorId && !empty($this->email) && Schema::hasTable('investors')) {
             $investorId = Investor::where('email', $this->email)->value('id');
         }
 

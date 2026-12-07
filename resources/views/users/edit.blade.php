@@ -19,8 +19,8 @@
 
     <!-- Last Name -->
     <div class="mb-4">
-        <label class="form-label">Nama Belakang <span class="text-danger">*</span></label>
-        <input type="text" class="form-control @error('last_name') is-invalid @enderror" name="last_name" value="{{ old('last_name', $user->last_name) }}" placeholder="Masukkan nama belakang" required>
+        <label class="form-label">Nama Belakang</label>
+        <input type="text" class="form-control @error('last_name') is-invalid @enderror" name="last_name" value="{{ old('last_name', $user->last_name) }}" placeholder="Masukkan nama belakang (opsional)">
         @error('last_name')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
