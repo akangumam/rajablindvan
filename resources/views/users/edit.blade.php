@@ -58,8 +58,8 @@
         @enderror
         <small class="text-muted">
             <strong>Administrator:</strong> Akses penuh ke semua fitur<br>
-            <strong>Sales:</strong> Dapat mengelola kendaraan, sewa, dan laporan penjualan<br>
-            <strong>Operation:</strong> Akses terbatas ke kendaraan yang ditugaskan dan operasional
+            <strong>Sales:</strong> Dapat mengelola kendaraan, pelanggan, pendapatan, pesanan, dan laporan<br>
+            <strong>Operation:</strong> Akses operasional (servis, pengeluaran, view kendaraan &amp; pelanggan, edit pesanan tanpa hapus/complete &amp; tanpa data keuangan)
         </small>
     </div>
 

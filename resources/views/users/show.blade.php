@@ -178,20 +178,20 @@
         <div class="detail-row">
             <div class="detail-label">User Type/Authorization</div>
             <div class="detail-value">
-                @if($user->user_type == 'admin')
+                @if($user->role === 'super_admin')
                     <span class="badge-role badge-admin">
                         <i class="fas fa-user-shield me-2"></i>Administrator
                     </span>
-                @elseif($user->user_type == 'manager')
+                @elseif($user->role === 'manager')
                     <span class="badge-role badge-manager">
                         <i class="fas fa-user-tie me-2"></i>Sales
                     </span>
-                @elseif($user->user_type == 'driver')
+                @elseif($user->role === 'operator')
                     <span class="badge-role badge-driver">
                         <i class="fas fa-user-cog me-2"></i>Operation
                     </span>
                 @else
-                    <span class="badge-role" style="background: #f5f5f5; color: #666;">User</span>
+                    <span class="badge-role" style="background: #f5f5f5; color: #666;">{{ ucfirst($user->role ?? $user->user_type ?? 'User') }}</span>
                 @endif
             </div>
         </div>
