@@ -385,6 +385,10 @@ class VehicleController extends Controller
      */
     private function buildVehicleActivities(Vehicle $vehicle, bool $includeIncome = true): \Illuminate\Support\Collection
     {
+        $user = auth()->user();
+        $canManageServices = $user?->canManageServices() ?? false;
+        $canManageExpenses = $user?->canManageExpenses() ?? false;
+        $canManageIncomes  = $user?->canManageIncomes() ?? false;
         $activities = collect();
 
         if ($includeIncome) {
@@ -405,7 +409,7 @@ class VehicleController extends Controller
                     'amount'     => (float) $income->amount,
                     'is_income'  => true,
                     'show_url'   => route('incomes.show', $income),
-                    'edit_url'   => route('incomes.edit', $income),
+                    'edit_url'   => $canManageIncomes ? route('incomes.edit', $income) : null,
                 ]);
             }
         }
@@ -448,7 +452,7 @@ class VehicleController extends Controller
                 'amount'     => (float) $m->cost,
                 'is_income'  => false,
                 'show_url'   => route('maintenances.show', $m),
-                'edit_url'   => route('maintenances.edit', $m),
+                'edit_url'   => $canManageServices ? route('maintenances.edit', $m) : null,
             ]);
         }
 
@@ -469,7 +473,7 @@ class VehicleController extends Controller
                 'amount'     => (float) $exp->amount,
                 'is_income'  => false,
                 'show_url'   => route('expenses.show', $exp),
-                'edit_url'   => route('expenses.edit', $exp),
+                'edit_url'   => $canManageExpenses ? route('expenses.edit', $exp) : null,
             ]);
         }
 

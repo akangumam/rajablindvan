@@ -658,7 +658,7 @@
         </h1>
         <p class="page-subtitle">{{ __('common.manage_fleet_vehicles') }}</p>
     </div>
-    @if(auth()->user()->canManageVehicles())
+    @if(auth()->user()->canCreateVehicles())
     <a href="{{ route('vehicles.create') }}" class="btn btn-primary">
         <i class="fas fa-plus-circle"></i> {{ __('common.add_new_vehicle') }}
     </a>

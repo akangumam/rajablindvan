@@ -240,9 +240,11 @@
             <p class="page-subtitle">Informasi lengkap data service kendaraan</p>
         </div>
         <div class="btn-group-actions">
+            @if(auth()->user()->canManageServices())
             <a href="{{ route('maintenances.edit', $maintenance) }}" class="btn btn-warning">
                 <i class="fas fa-edit me-2"></i>Edit
             </a>
+            @endif
             <a href="{{ route('maintenances.index') }}" class="btn btn-secondary">
                 <i class="fas fa-arrow-left me-2"></i>Kembali
             </a>
@@ -424,7 +426,7 @@
             @endif
 
             <!-- Actions Section -->
-            @if(auth()->user() && auth()->user()->canDeleteRecords())
+            @if(auth()->user() && auth()->user()->canDeleteRecords() && auth()->user()->canManageServices())
             <div class="info-section">
                 <h3 class="section-title">
                     <i class="fas fa-cog"></i>

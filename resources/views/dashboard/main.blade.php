@@ -365,9 +365,11 @@
                             <span>Terakhir: <strong>{{ $item['last_oil_date'] }}</strong></span>
                         </div>
                         <div class="d-flex align-items-center gap-3 shrink-0">
+                            @if(auth()->user()->canManageServices())
                             <a href="{{ route('maintenances.create-for-vehicle', ['vehicle' => $item['id']]) }}" class="action-link text-success">
                                 <i class="fas fa-plus-circle me-1"></i>Catat Ganti Oli
                             </a>
+                            @endif
                             <a href="{{ route('vehicles.show', ['vehicle' => $item['id']]) }}" class="action-link">
                                 Detail <i class="fas fa-arrow-right"></i>
                             </a>

@@ -88,7 +88,7 @@
                     @php
                         $activeRentals = $customer->getActiveRentals()->count();
                         $canEditCustomer = auth()->user()->canManageCustomers();
-                        $canDeleteCustomer = ($activeRentals == 0 && auth()->user()->canDeleteRecords());
+                        $canDeleteCustomer = ($activeRentals == 0 && auth()->user()->canDeleteCustomers());
                     @endphp
                     @if($canEditCustomer || $canDeleteCustomer)
                     <div class="radial-action-wrap">

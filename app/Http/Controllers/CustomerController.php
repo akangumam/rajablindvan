@@ -202,6 +202,10 @@ class CustomerController extends Controller
      */
     public function destroy(Customer $customer)
     {
+        if (!(auth()->user()?->canDeleteCustomers() ?? false)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menghapus pelanggan.');
+        }
+
         // Check if customer has active rentals
         if ($customer->getActiveRentals()->count() > 0) {
             return redirect()->route('customers.index')

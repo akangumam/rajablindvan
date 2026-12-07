@@ -220,11 +220,13 @@
                                             <i class="bi bi-eye me-2"></i>Lihat Detail
                                         </a>
                                     </li>
+                                    @if(auth()->user()->canManageExpenses())
                                     <li>
                                         <a class="dropdown-item" href="{{ route('expenses.edit', $expense) }}">
                                             <i class="bi bi-pencil-square me-2"></i>Edit
                                         </a>
                                     </li>
+                                    @if(auth()->user()->canDeleteRecords())
                                     <li><hr class="dropdown-divider"></li>
                                     <li>
                                         <form action="{{ route('expenses.destroy', $expense) }}" method="POST"
@@ -239,6 +241,8 @@
                                             </button>
                                         </form>
                                     </li>
+                                    @endif
+                                    @endif
                                 </ul>
                             </div>
                         </div>
@@ -265,9 +269,11 @@
         Start record Expenses Vehicle you seperti
         insurance, tax, parking, dan Cost Others.
     </p>
+    @if(auth()->user()->canManageExpenses())
     <a href="{{ route('expenses.create') }}" class="btn btn-primary btn-lg rounded-pill px-5 shadow">
         <i class="bi bi-plus-lg me-2"></i>Tambah Expenses Pertama
     </a>
+    @endif
 </div>
 @endif
 @endsection

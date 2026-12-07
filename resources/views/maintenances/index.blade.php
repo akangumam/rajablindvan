@@ -15,9 +15,11 @@
                         </h2>
                         <p class="text-muted mb-0">Kelola riwayat service dan perawatan kendaraan</p>
                     </div>
+                    @if(auth()->user()->canManageServices())
                     <a href="{{ route('maintenances.create') }}" class="btn btn-primary">
                         <i class="fas fa-plus me-2"></i>Tambah Service
                     </a>
+                    @endif
                 </div>
             </div>
 
@@ -69,11 +71,13 @@
                                                         <i class="fas fa-eye"></i>
                                                     </a>
                                                 </div>
+                                                @if(Auth::user()->canManageServices())
                                                 <div class="radial-action-item">
                                                     <a href="{{ route('maintenances.edit', $maintenance->id) }}" class="radial-item-btn btn-edit" title="Edit">
                                                         <i class="fas fa-pencil-alt"></i>
                                                     </a>
                                                 </div>
+                                                @endif
                                                 @if(Auth::user()->canManageUsers())
                                                 <form action="{{ route('maintenances.destroy', $maintenance->id) }}" method="POST" class="radial-action-item" data-confirm="Apakah Anda yakin ingin menghapus data servis ini?" data-confirm-title="Hapus Data Servis" data-confirm-entity="{{ $maintenance->vehicle->name ?? '' }}" data-confirm-note="Tindakan ini tidak dapat dibatalkan." data-confirm-btn="Ya, Hapus">
                                                     @csrf

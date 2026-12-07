@@ -990,9 +990,11 @@
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <div class="d-grid gap-2 w-100">
+                        @if(Auth::user()->canCreateVehicles())
                         <button type="button" class="btn btn-primary" onclick="window.location.href='{{ route('vehicles.create') }}'">
                             {{ __('vehicle.add_vehicle_new') }}
                         </button>
+                        @endif
                         @php
                             $currentVehicleId = request()->input('vehicle_id') ?? session('selected_vehicle_id');
                             if (!$currentVehicleId && isset($allVehicles) && $allVehicles->count() > 0) {
@@ -1079,6 +1081,7 @@
                         </div>
                         @endif
 
+                        @if(Auth::user()->canManageServices())
                         <!-- Servis -->
                         <div class="col-12">
                             <a href="{{ route('maintenances.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #4facfe15 0%, #00f2fe15 100%); border: 2px solid #4facfe30; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
@@ -1094,7 +1097,9 @@
                                 </div>
                             </a>
                         </div>
+                        @endif
 
+                        @if(Auth::user()->canManageExpenses())
                         <!-- Pengeluaran -->
                         <div class="col-12">
                             <a href="{{ route('expenses.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #fa709a15 0%, #fee14015 100%); border: 2px solid #fa709a30; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
@@ -1110,6 +1115,7 @@
                                 </div>
                             </a>
                         </div>
+                        @endif
 
                         @if(Auth::user()->canCreateOrders())
                         <!-- Pesanan -->

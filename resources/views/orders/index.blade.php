@@ -370,7 +370,7 @@
                                         </div>
                                         @endif
 
-                                        @if(auth()->user()->canDeleteRecords())
+                                        @if(auth()->user()->canDeleteOrders())
                                         <form action="{{ route('orders.destroy', $order->id) }}" method="POST" class="radial-action-item" data-confirm="Apakah Anda yakin ingin menghapus pesanan ini?" data-confirm-title="Hapus Pesanan" data-confirm-entity="{{ $order->vehicle->name ?? '' }}" data-confirm-note="Tindakan ini tidak dapat dibatalkan." data-confirm-btn="Ya, Hapus">
                                             @csrf
                                             @method('DELETE')

@@ -476,6 +476,7 @@
                     <i class="fas fa-truck vehicle-item-icon"></i>
                 </a>
             @endforeach
+            @if(Auth::user()->canCreateVehicles())
             <a href="{{ route('vehicles.create') }}" class="vehicle-list-item" style="color: #007bff;">
                 <div class="vehicle-item-placeholder" style="background: #e7f3ff;">
                     <i class="fas fa-plus" style="color: #007bff;"></i>
@@ -485,6 +486,7 @@
                 </div>
                 <i class="fas fa-chevron-right vehicle-item-icon" style="color: #007bff;"></i>
             </a>
+            @endif
         </div>
     </div>
 </div>

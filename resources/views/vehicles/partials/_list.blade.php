@@ -147,7 +147,7 @@
                                 </a>
                             </div>
                             @endif
-                            @if(auth()->user()->canDeleteRecords())
+                            @if(auth()->user()->canDeleteVehicles())
                             <div class="radial-action-item">
                                 <form action="{{ route('vehicles.destroy', $vehicle->id) }}" method="POST" class="m-0" onsubmit="return confirmDelete(event, '{{ $vehicle->name }}')">
                                     @csrf
@@ -216,7 +216,7 @@
                     <i class="fas fa-pencil-alt me-1"></i> {{ __('common.edit') }}
                 </a>
                 @endif
-                @if(auth()->user()->canDeleteRecords())
+                @if(auth()->user()->canDeleteVehicles())
                 <form action="{{ route('vehicles.destroy', $vehicle->id) }}" method="POST" class="d-inline" style="flex: 1;" onsubmit="return confirmDelete(event, '{{ $vehicle->name }}')">
                     @csrf
                     @method('DELETE')
@@ -296,7 +296,7 @@
         <a href="{{ route('vehicles.index') }}" class="btn btn-secondary px-4">
             <i class="fas fa-arrow-left me-2"></i>{{ __('common.back_to_all') }}
         </a>
-    @else
+    @elseif(auth()->user()->canCreateVehicles())
         <a href="{{ route('vehicles.create') }}" class="btn btn-primary btn-lg px-4">
             <i class="fas fa-plus-circle me-2"></i>{{ __('common.add_first_vehicle') }}
         </a>

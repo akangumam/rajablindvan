@@ -118,7 +118,7 @@
                         @enderror
                         @else
                         <input type="text" class="form-control bg-light" value="{{ ucfirst(strtolower($order->status)) }}" readonly>
-                        <small class="text-muted">Status order tidak dapat diubah oleh Operasional.</small>
+                        <small class="text-muted">Status order hanya dapat diubah oleh Administrator.</small>
                         @endif
                     </div>
                 </div>

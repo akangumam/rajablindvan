@@ -887,16 +887,20 @@
                                 <i class="fas fa-plus"></i> Tambah Data
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm p-1" style="border-radius: 10px; border: 1px solid #e4e4e7; font-size: 13px;">
+                                @if(auth()->user()->canManageServices())
                                 <li>
                                     <a class="dropdown-item rounded-2 py-2" href="{{ route('maintenances.create-for-vehicle', $vehicle) }}">
                                         <i class="fas fa-wrench text-danger me-2"></i>Servis
                                     </a>
                                 </li>
+                                @endif
+                                @if(auth()->user()->canManageExpenses())
                                 <li>
                                     <a class="dropdown-item rounded-2 py-2" href="{{ route('expenses.create-for-vehicle', $vehicle) }}">
                                         <i class="fas fa-receipt text-warning me-2"></i>Pengeluaran
                                     </a>
                                 </li>
+                                @endif
                                 @if(auth()->user()->canManageIncomes())
                                 <li>
                                     <a class="dropdown-item rounded-2 py-2" href="{{ route('incomes.create-for-vehicle', $vehicle) }}">
@@ -961,7 +965,7 @@
                                 </li>
                                 @endif
                                 @endif
-                                @if(auth()->user()->canDeleteRecords())
+                                @if(auth()->user()->canDeleteVehicles())
                                 <li><hr class="dropdown-divider my-1"></li>
                                 <li>
                                     <form action="{{ route('vehicles.destroy', $vehicle->id) }}"
@@ -1356,11 +1360,13 @@
                                                             <i class="fas fa-eye"></i>
                                                         </a>
                                                     </div>
+                                                    @if(!empty($act['edit_url']))
                                                     <div class="radial-action-item">
                                                         <a href="{{ $act['edit_url'] }}" class="radial-item-btn btn-edit" title="Edit">
                                                             <i class="fas fa-pencil-alt"></i>
                                                         </a>
                                                     </div>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>
@@ -1475,11 +1481,13 @@
                                                             <i class="fas fa-eye"></i>
                                                         </a>
                                                     </div>
+                                                    @if(auth()->user()->canManageServices())
                                                     <div class="radial-action-item">
                                                         <a href="{{ route('maintenances.edit', $maintenance) }}" class="radial-item-btn btn-edit" title="Edit Servis">
                                                             <i class="fas fa-pencil-alt"></i>
                                                         </a>
                                                     </div>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </td>
@@ -1492,9 +1500,11 @@
                         <div class="text-center py-4 text-muted">
                             <i class="fas fa-wrench mb-2" style="font-size: 28px; color: #cbd5e1;"></i>
                             <div class="mb-3" style="font-size: 13.5px;">Belum ada data servis</div>
+                            @if(auth()->user()->canManageServices())
                             <a href="{{ route('maintenances.create-for-vehicle', $vehicle) }}" class="v2-btn v2-btn-primary">
                                 <i class="fas fa-plus"></i> Tambah Data Servis
                             </a>
+                            @endif
                         </div>
                     @endif
                 </div>
@@ -1532,11 +1542,13 @@
                                                             <i class="fas fa-eye"></i>
                                                         </a>
                                                     </div>
+                                                    @if(auth()->user()->canManageExpenses())
                                                     <div class="radial-action-item">
                                                         <a href="{{ route('expenses.edit', $expense) }}" class="radial-item-btn btn-edit" title="Edit Pengeluaran">
                                                             <i class="fas fa-pencil-alt"></i>
                                                         </a>
                                                     </div>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </td>
@@ -1549,9 +1561,11 @@
                         <div class="text-center py-4 text-muted">
                             <i class="fas fa-receipt mb-2" style="font-size: 28px; color: #cbd5e1;"></i>
                             <div class="mb-3" style="font-size: 13.5px;">Belum ada data pengeluaran</div>
+                            @if(auth()->user()->canManageExpenses())
                             <a href="{{ route('expenses.create-for-vehicle', $vehicle) }}" class="v2-btn v2-btn-primary">
                                 <i class="fas fa-plus"></i> Tambah Data Pengeluaran
                             </a>
+                            @endif
                         </div>
                     @endif
                 </div>

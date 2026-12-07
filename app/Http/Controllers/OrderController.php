@@ -430,9 +430,9 @@ class OrderController extends Controller
      */
     public function destroy(Order $order)
     {
-        // Only Administrator & Sales can delete
-        if (!auth()->user()->canDeleteRecords()) {
-            abort(403, 'Unauthorized action. Only Administrator and Sales can delete orders.');
+        // Only Administrator can delete orders
+        if (!(auth()->user()?->canDeleteOrders() ?? false)) {
+            abort(403, 'Unauthorized action. Only Administrator can delete orders.');
         }
 
         OrderPhoto::ensureTableExists();

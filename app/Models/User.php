@@ -136,7 +136,17 @@ class User extends Authenticatable
     
     public function canManageVehicles()
     {
-        return $this->isAdmin() || $this->isManager(); // Administrator & Sales
+        return $this->isAdmin() || $this->isManager(); // Administrator & Sales (edit existing vehicle attributes)
+    }
+
+    public function canCreateVehicles()
+    {
+        return $this->isAdmin(); // Only Administrator
+    }
+
+    public function canDeleteVehicles()
+    {
+        return $this->isAdmin(); // Only Administrator
     }
     
     public function canViewReports()
@@ -154,9 +164,24 @@ class User extends Authenticatable
         return $this->isAdmin() || $this->isManager();
     }
 
+    public function canManageServices()
+    {
+        return $this->isAdmin() || $this->isOperator();
+    }
+
+    public function canManageExpenses()
+    {
+        return $this->isAdmin() || $this->isOperator();
+    }
+
     public function canManageCustomers()
     {
         return $this->isAdmin() || $this->isManager();
+    }
+
+    public function canDeleteCustomers()
+    {
+        return $this->isAdmin(); // Only Administrator
     }
     
     public function canCreateOrders()
@@ -171,7 +196,12 @@ class User extends Authenticatable
 
     public function canCompleteOrders()
     {
-        return $this->isAdmin() || $this->isManager();
+        return $this->isAdmin(); // Only Administrator
+    }
+
+    public function canDeleteOrders()
+    {
+        return $this->isAdmin(); // Only Administrator
     }
 
     public function canAddServiceTypes()
@@ -181,7 +211,7 @@ class User extends Authenticatable
     
     public function canDeleteRecords()
     {
-        return $this->isAdmin() || $this->isManager(); // Administrator & Sales
+        return $this->isAdmin() || $this->isManager(); // Administrator & Sales (e.g. History/Income)
     }
     
     public function isPengelola()
