@@ -366,6 +366,49 @@ class OrderController extends Controller
     }
 
     /**
+     * Reopen a completed/cancelled order back to Active (remains Active or displays as LEWAT JATUH TEMPO if overdue).
+     */
+    public function activate(Order $order)
+    {
+        $conflictMessage = null;
+
+        DB::transaction(function () use ($order, &$conflictMessage) {
+            $vehicle = Vehicle::where('id', (int) $order->vehicle_id)->lockForUpdate()->first();
+
+            if (!$vehicle || !$vehicle->is_active) {
+                $conflictMessage = 'Kendaraan sedang tidak aktif sehingga order tidak dapat dikembalikan ke Active.';
+                return;
+            }
+
+            $conflict = Order::findOverlappingActiveOrder(
+                (int) $order->vehicle_id,
+                $order->start_date,
+                $order->end_date,
+                $order->id
+            );
+
+            if ($conflict) {
+                $conflictMessage = $conflict->formatOverlapConflictMessage();
+                return;
+            }
+
+            $order->update([
+                'status'       => Order::STATUS_ACTIVE,
+                'completed_at' => null,
+            ]);
+        });
+
+        if ($conflictMessage) {
+            return redirect()->back()->with('error', $conflictMessage);
+        }
+
+        $order->refresh();
+        $suffix = $order->isOverdue() ? ' (status tampilan: LEWAT JATUH TEMPO).' : '.';
+
+        return redirect()->back()->with('success', "Order #{$order->id} berhasil dikembalikan ke Active{$suffix}");
+    }
+
+    /**
      * Remove the specified resource from storage.
      */
     public function destroy(Order $order)

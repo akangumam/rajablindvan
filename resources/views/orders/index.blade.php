@@ -154,6 +154,12 @@
     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
 </div>
 @endif
+@if(session('error'))
+<div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <i class="fas fa-exclamation-triangle me-2"></i>{{ session('error') }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+@endif
 
 <!-- Status Filter Tabs -->
 <div class="status-tabs mb-4">
@@ -341,6 +347,13 @@
                                             @csrf
                                             <button type="submit" class="radial-item-btn btn-complete" title="Complete Order">
                                                 <i class="fas fa-check"></i>
+                                            </button>
+                                        </form>
+                                        @else
+                                        <form action="{{ route('orders.activate', $order->id) }}" method="POST" class="radial-action-item" data-confirm="Kembalikan pesanan ini ke status Active?" data-confirm-title="Aktifkan Kembali Order" data-confirm-btn="Ya, Aktifkan" data-confirm-variant="default">
+                                            @csrf
+                                            <button type="submit" class="radial-item-btn btn-reset" title="Kembalikan ke Active">
+                                                <i class="fas fa-undo"></i>
                                             </button>
                                         </form>
                                         @endif

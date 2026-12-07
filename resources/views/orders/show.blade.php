@@ -19,6 +19,13 @@
                         <i class="fas fa-check me-1"></i> Complete Order
                     </button>
                 </form>
+            @else
+                <form action="{{ route('orders.activate', $order) }}" method="POST" class="d-inline" data-confirm="Kembalikan pesanan ini ke status Active?" data-confirm-title="Aktifkan Kembali Order" data-confirm-btn="Ya, Aktifkan" data-confirm-variant="default">
+                    @csrf
+                    <button type="submit" class="btn btn-warning text-dark px-3">
+                        <i class="fas fa-undo me-1"></i> Kembalikan ke Active
+                    </button>
+                </form>
             @endif
             @if(auth()->user()->canManageVehicles())
                 <a href="{{ route('orders.edit', $order) }}" class="btn btn-warning px-3">
@@ -34,6 +41,12 @@
     @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>{{ session('error') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
