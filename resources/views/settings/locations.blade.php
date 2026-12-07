@@ -170,11 +170,13 @@
                                                 <i class="fas fa-pencil-alt"></i>
                                             </button>
                                         </div>
+                                        @if(auth()->user()->canDeleteSettings())
                                         <div class="radial-action-item">
                                             <button type="button" class="radial-item-btn btn-delete" title="Hapus" onclick="confirmDelete({{ $location->id }}, {{ \Illuminate\Support\Js::from($location->name) }})">
                                                 <i class="fas fa-trash"></i>
                                             </button>
                                         </div>
+                                        @endif
                                     </div>
                                 </div>
                             </td>

@@ -530,9 +530,11 @@
                                     <button class="btn-edit" onclick="openEditModal({{ $serviceType->id }}, @js($serviceType->name), @js($serviceType->description ?? ''), '{{ $serviceType->price }}', false)">
                                         <i class="fas fa-edit"></i>
                                     </button>
+                                    @if(auth()->user()->canDeleteSettings())
                                     <button class="btn-delete" onclick="confirmDelete({{ $serviceType->id }}, @js($serviceType->name))">
                                         <i class="fas fa-trash"></i>
                                     </button>
+                                    @endif
                                 @endif
                             </div>
                         </div>

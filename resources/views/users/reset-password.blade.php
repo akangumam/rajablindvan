@@ -178,7 +178,9 @@
             <p><strong>Email:</strong> {{ $user->email }}</p>
             <p><strong>Role:</strong> 
                 @if($user->role === 'super_admin')
-                    Administrator
+                    Super Admin
+                @elseif($user->role === 'admin')
+                    Admin
                 @elseif($user->role === 'manager')
                     Sales
                 @elseif($user->role === 'operator')

@@ -55,7 +55,7 @@ class User extends Authenticatable
 
     public function assignRole(string $role): void
     {
-        if (!in_array($role, ['super_admin', 'manager', 'operator', 'staff'])) {
+        if (!in_array($role, ['super_admin', 'admin', 'manager', 'operator', 'staff'])) {
             throw new \InvalidArgumentException('Invalid role');
         }
         $this->role = $role;
@@ -108,7 +108,7 @@ class User extends Authenticatable
     
     public function isAdmin()
     {
-        return $this->isSuperAdmin(); // Only super_admin now (Administrator)
+        return $this->role === 'admin' || $this->isSuperAdmin(); // Super Admin & Admin
     }
 
     public function isManager()
@@ -131,22 +131,22 @@ class User extends Authenticatable
     
     public function canManageUsers()
     {
-        return $this->isSuperAdmin(); // Only Administrator
+        return $this->isSuperAdmin(); // Only Super Admin
     }
     
     public function canManageVehicles()
     {
-        return $this->isAdmin() || $this->isManager(); // Administrator & Sales (edit existing vehicle attributes)
+        return $this->isAdmin() || $this->isManager(); // Super Admin, Admin & Sales (edit existing vehicle attributes)
     }
 
     public function canCreateVehicles()
     {
-        return $this->isAdmin(); // Only Administrator
+        return $this->isAdmin(); // Super Admin & Admin
     }
 
     public function canDeleteVehicles()
     {
-        return $this->isAdmin(); // Only Administrator
+        return $this->isSuperAdmin(); // Only Super Admin
     }
     
     public function canViewReports()
@@ -181,7 +181,7 @@ class User extends Authenticatable
 
     public function canDeleteCustomers()
     {
-        return $this->isAdmin(); // Only Administrator
+        return $this->isSuperAdmin(); // Only Super Admin
     }
     
     public function canCreateOrders()
@@ -196,12 +196,22 @@ class User extends Authenticatable
 
     public function canCompleteOrders()
     {
-        return $this->isAdmin(); // Only Administrator
+        return $this->isAdmin(); // Super Admin & Admin
     }
 
     public function canDeleteOrders()
     {
-        return $this->isAdmin(); // Only Administrator
+        return $this->isSuperAdmin(); // Only Super Admin
+    }
+
+    public function canManageSettings()
+    {
+        return $this->isAdmin() || $this->isManager();
+    }
+
+    public function canDeleteSettings()
+    {
+        return $this->isSuperAdmin(); // Only Super Admin can delete Lokasi, Tempat, Setting
     }
 
     public function canAddServiceTypes()
@@ -211,7 +221,7 @@ class User extends Authenticatable
     
     public function canDeleteRecords()
     {
-        return $this->isAdmin() || $this->isManager(); // Administrator & Sales (e.g. History/Income)
+        return $this->isAdmin() || $this->isManager(); // Super Admin, Admin & Sales (e.g. History/Income)
     }
     
     public function isPengelola()

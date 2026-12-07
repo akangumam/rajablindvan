@@ -34,38 +34,38 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
     // VEHICLE ROUTES (Must be ordered correctly!)
     // ========================================
 
-    // 1. Specific Actions (Create, Store) - Administrator Only
+    // 1. Specific Actions (Create, Store) - Super Admin & Admin
     Route::get('vehicles/create', [VehicleController::class, 'create'])
         ->name('vehicles.create')
-        ->middleware('role:super_admin');
+        ->middleware('role:super_admin,admin');
 
     Route::post('vehicles', [VehicleController::class, 'store'])
         ->name('vehicles.store')
-        ->middleware('role:super_admin');
+        ->middleware('role:super_admin,admin');
 
     // 2. Index - All Roles
     Route::get('vehicles', [VehicleController::class, 'index'])
         ->name('vehicles.index');
 
-    // 3. Specific Vehicle Actions (Edit/Update: Admin & Sales; Delete: Admin Only)
+    // 3. Specific Vehicle Actions (Edit/Update: Super Admin, Admin & Sales; Delete: Super Admin Only)
     // MUST be before 'show' if using same URI pattern, but here we use /edit suffix so it's safe
     Route::get('vehicles/{vehicle}/edit', [VehicleController::class, 'edit'])
         ->name('vehicles.edit')
-        ->middleware('role:super_admin,manager');
+        ->middleware('role:super_admin,admin,manager');
 
     Route::put('vehicles/{vehicle}', [VehicleController::class, 'update'])
         ->name('vehicles.update')
-        ->middleware('role:super_admin,manager');
+        ->middleware('role:super_admin,admin,manager');
 
     Route::patch('vehicles/{vehicle}', [VehicleController::class, 'update'])
-        ->middleware('role:super_admin,manager');
+        ->middleware('role:super_admin,admin,manager');
 
     Route::delete('vehicles/{vehicle}', [VehicleController::class, 'destroy'])
         ->name('vehicles.destroy')
         ->middleware('role:super_admin');
 
-    // 4. Special Vehicle Actions - Admin/Manager Only
-    Route::group(['middleware' => ['role:super_admin,manager']], function () {
+    // 4. Special Vehicle Actions - Super Admin, Admin & Sales
+    Route::group(['middleware' => ['role:super_admin,admin,manager']], function () {
         Route::get('vehicles/{vehicle}/export-pdf', [VehicleController::class, 'exportPdf'])->name('vehicles.export-pdf');
         Route::get('vehicles/{vehicle}/assign-drivers', [VehicleController::class, 'assignDrivers'])->name('vehicles.assign-drivers');
         Route::post('vehicles/{vehicle}/assign-drivers', [VehicleController::class, 'storeDriverAssignment'])->name('vehicles.store-driver-assignment');
@@ -104,8 +104,8 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
     Route::get('vehicles/{vehicle}/fuel-fills/create', [FuelFillController::class, 'createForVehicle'])
         ->name('fuel-fills.create-for-vehicle');
 
-    // Maintenances - All can view; Create/Edit/Delete for Administrator & Operation only (blocked for Sales)
-    Route::middleware(['role:super_admin,operator'])->group(function () {
+    // Maintenances - All can view; Create/Edit/Delete for Super Admin, Admin & Operation (blocked for Sales)
+    Route::middleware(['role:super_admin,admin,operator'])->group(function () {
         Route::get('maintenances/create', [MaintenanceController::class, 'create'])
             ->name('maintenances.create');
         Route::post('maintenances', [MaintenanceController::class, 'store'])
@@ -125,8 +125,8 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
     Route::get('maintenances/{maintenance}', [MaintenanceController::class, 'show'])
         ->name('maintenances.show');
 
-    // Expenses - All can view; Create/Edit/Delete for Administrator & Operation only (blocked for Sales)
-    Route::middleware(['role:super_admin,operator'])->group(function () {
+    // Expenses - All can view; Create/Edit/Delete for Super Admin, Admin & Operation (blocked for Sales)
+    Route::middleware(['role:super_admin,admin,operator'])->group(function () {
         Route::get('expenses/create', [ExpenseController::class, 'create'])
             ->name('expenses.create');
         Route::post('expenses', [ExpenseController::class, 'store'])
@@ -146,8 +146,8 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
     Route::get('expenses/{expense}', [ExpenseController::class, 'show'])
         ->name('expenses.show');
 
-    // Incomes - Administrator & Sales only
-    Route::middleware(['role:super_admin,manager'])->group(function () {
+    // Incomes - Super Admin, Admin & Sales
+    Route::middleware(['role:super_admin,admin,manager'])->group(function () {
         Route::resource('incomes', \App\Http\Controllers\IncomeController::class);
         Route::get('vehicles/{vehicle}/incomes/create', [\App\Http\Controllers\IncomeController::class, 'createForVehicle'])
             ->name('incomes.create-for-vehicle');
@@ -158,10 +158,10 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
     Route::get('vehicles/{vehicle}/trips/create', [\App\Http\Controllers\TripController::class, 'createForVehicle'])
         ->name('trips.create-for-vehicle');
 
-    // Customers - Operation can view only; Sales can view/create/edit; Admin can create/edit/delete
+    // Customers - Operation can view only; Admin & Sales can create/edit; Super Admin can delete
     Route::get('customers', [\App\Http\Controllers\CustomerController::class, 'index'])
         ->name('customers.index');
-    Route::middleware(['role:super_admin,manager'])->group(function () {
+    Route::middleware(['role:super_admin,admin,manager'])->group(function () {
         Route::get('customers/create', [\App\Http\Controllers\CustomerController::class, 'create'])
             ->name('customers.create');
         Route::post('customers', [\App\Http\Controllers\CustomerController::class, 'store'])
@@ -184,18 +184,20 @@ Route::resource('checklists', \App\Http\Controllers\ChecklistController::class);
 // Reminders - All roles
 Route::resource('reminders', \App\Http\Controllers\ReminderController::class);
 
-// Orders - Operation: view & edit only; Sales: view, create & edit (no delete / complete); Admin: full access
-Route::middleware(['role:super_admin,manager'])->group(function () {
+// Orders - Operation: view/edit; Sales: view/create/edit; Admin: view/create/edit/complete; Super Admin: full
+Route::middleware(['role:super_admin,admin,manager'])->group(function () {
     Route::get('orders/create', [\App\Http\Controllers\OrderController::class, 'create'])
         ->name('orders.create');
     Route::post('orders', [\App\Http\Controllers\OrderController::class, 'store'])
         ->name('orders.store');
 });
-Route::middleware(['role:super_admin'])->group(function () {
+Route::middleware(['role:super_admin,admin'])->group(function () {
     Route::post('orders/{order}/complete', [\App\Http\Controllers\OrderController::class, 'complete'])
         ->name('orders.complete');
     Route::post('orders/{order}/activate', [\App\Http\Controllers\OrderController::class, 'activate'])
         ->name('orders.activate');
+});
+Route::middleware(['role:super_admin'])->group(function () {
     Route::delete('orders/{order}', [\App\Http\Controllers\OrderController::class, 'destroy'])
         ->name('orders.destroy');
 });
@@ -211,8 +213,8 @@ Route::patch('orders/{order}', [\App\Http\Controllers\OrderController::class, 'u
 Route::delete('orders/{order}/photos/{photo}', [\App\Http\Controllers\OrderController::class, 'destroyPhoto'])
     ->name('orders.photos.destroy');
 
-// Rentals - Administrator & Sales only
-Route::middleware(['role:super_admin,manager'])->group(function () {
+// Rentals - Super Admin, Admin & Sales
+Route::middleware(['role:super_admin,admin,manager'])->group(function () {
     Route::post('rentals/{rental}/start', [\App\Http\Controllers\RentalController::class, 'startRental'])
         ->name('rentals.start');
     Route::post('rentals/{rental}/complete', [\App\Http\Controllers\RentalController::class, 'completeRental'])
@@ -249,8 +251,8 @@ Route::middleware(['role:super_admin'])->group(function () {
     });
 });
 
-// Reports routes - Administrator & Sales only
-Route::prefix('reports')->name('reports.')->middleware('role:super_admin,manager')->group(function () {
+// Reports routes - Super Admin, Admin & Sales
+Route::prefix('reports')->name('reports.')->middleware('role:super_admin,admin,manager')->group(function () {
     Route::get('/', [\App\Http\Controllers\ReportController::class, 'index'])->name('index');
     Route::post('generate', [\App\Http\Controllers\ReportController::class, 'generate'])->name('generate');
     Route::get('download/general', [\App\Http\Controllers\ReportController::class, 'downloadGeneral'])->name('download.general');
@@ -281,14 +283,14 @@ Route::prefix('settings')->name('settings.')->group(function () {
     Route::get('/account', [\App\Http\Controllers\SettingsController::class, 'account'])->name('account');
     Route::post('/account/password', [\App\Http\Controllers\SettingsController::class, 'updatePassword'])->name('account.password');
 
-    // Quick-add Service Type from Maintenance form (allowed for Operation)
+    // Quick-add Service Type from Maintenance form (allowed for Operation, Admin, Sales, Super Admin)
     Route::post('/service-types', [\App\Http\Controllers\SettingsController::class, 'storeServiceType'])
         ->name('service-types.store')
-        ->middleware('role:super_admin,manager,operator');
+        ->middleware('role:super_admin,admin,manager,operator');
 });
 
-// Settings routes - Admin/Manager Only
-Route::prefix('settings')->name('settings.')->middleware('role:super_admin,manager')->group(function () {
+// Settings routes - Super Admin, Admin & Sales (View, Add, Edit; Delete restricted to Super Admin)
+Route::prefix('settings')->name('settings.')->middleware('role:super_admin,admin,manager')->group(function () {
     Route::get('/', [\App\Http\Controllers\SettingsController::class, 'index'])->name('index');
 
     // Pengaturan sub-menu
@@ -301,7 +303,9 @@ Route::prefix('settings')->name('settings.')->middleware('role:super_admin,manag
     Route::get('/file-storage', [\App\Http\Controllers\SettingsController::class, 'fileStorage'])->name('file-storage');
     Route::post('/file-storage/upload', [\App\Http\Controllers\SettingsController::class, 'uploadFile'])->name('file-storage.upload');
     Route::get('/file-storage/download/{id}', [\App\Http\Controllers\SettingsController::class, 'downloadFile'])->name('file-storage.download');
-    Route::delete('/file-storage/delete/{id}', [\App\Http\Controllers\SettingsController::class, 'deleteFile'])->name('file-storage.delete');
+    Route::delete('/file-storage/delete/{id}', [\App\Http\Controllers\SettingsController::class, 'deleteFile'])
+        ->name('file-storage.delete')
+        ->middleware('role:super_admin');
     Route::get('/file-storage/download-all', [\App\Http\Controllers\SettingsController::class, 'downloadAllFiles'])->name('file-storage.download-all');
 
     Route::get('/fuel-types', [\App\Http\Controllers\SettingsController::class, 'fuelTypes'])->name('fuel-types');
@@ -312,13 +316,17 @@ Route::prefix('settings')->name('settings.')->middleware('role:super_admin,manag
     Route::get('/locations', [\App\Http\Controllers\SettingsController::class, 'locations'])->name('locations');
     Route::post('/locations', [\App\Http\Controllers\SettingsController::class, 'storeLocation'])->name('locations.store');
     Route::put('/locations/{id}', [\App\Http\Controllers\SettingsController::class, 'updateLocation'])->name('locations.update');
-    Route::delete('/locations/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyLocation'])->name('locations.destroy');
+    Route::delete('/locations/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyLocation'])
+        ->name('locations.destroy')
+        ->middleware('role:super_admin');
 
     // Places (Tempat Aksi — dropdown for Service & Expense forms)
     Route::get('/places', [\App\Http\Controllers\SettingsController::class, 'places'])->name('places');
     Route::post('/places', [\App\Http\Controllers\SettingsController::class, 'storePlace'])->name('places.store');
     Route::put('/places/{id}', [\App\Http\Controllers\SettingsController::class, 'updatePlace'])->name('places.update');
-    Route::delete('/places/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyPlace'])->name('places.destroy');
+    Route::delete('/places/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyPlace'])
+        ->name('places.destroy')
+        ->middleware('role:super_admin');
     Route::get('/run-migrations', function() {
         try {
             \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
@@ -338,25 +346,33 @@ Route::prefix('settings')->name('settings.')->middleware('role:super_admin,manag
     // Service Types
     Route::get('/service-types', [\App\Http\Controllers\SettingsController::class, 'serviceTypes'])->name('service-types');
     Route::put('/service-types/{id}', [\App\Http\Controllers\SettingsController::class, 'updateServiceType'])->name('service-types.update');
-    Route::delete('/service-types/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyServiceType'])->name('service-types.destroy');
+    Route::delete('/service-types/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyServiceType'])
+        ->name('service-types.destroy')
+        ->middleware('role:super_admin');
 
     // Expense Types
     Route::get('/expense-types', [\App\Http\Controllers\SettingsController::class, 'expenseTypes'])->name('expense-types');
     Route::post('/expense-types', [\App\Http\Controllers\SettingsController::class, 'storeExpenseType'])->name('expense-types.store');
     Route::put('/expense-types/{id}', [\App\Http\Controllers\SettingsController::class, 'updateExpenseType'])->name('expense-types.update');
-    Route::delete('/expense-types/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyExpenseType'])->name('expense-types.destroy');
+    Route::delete('/expense-types/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyExpenseType'])
+        ->name('expense-types.destroy')
+        ->middleware('role:super_admin');
 
     // Income Types
     Route::get('/income-types', [\App\Http\Controllers\SettingsController::class, 'incomeTypes'])->name('income-types');
     Route::post('/income-types', [\App\Http\Controllers\SettingsController::class, 'storeIncomeType'])->name('income-types.store');
     Route::put('/income-types/{id}', [\App\Http\Controllers\SettingsController::class, 'updateIncomeType'])->name('income-types.update');
-    Route::delete('/income-types/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyIncomeType'])->name('income-types.destroy');
+    Route::delete('/income-types/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyIncomeType'])
+        ->name('income-types.destroy')
+        ->middleware('role:super_admin');
 
     // Payment Methods
     Route::get('/payment-methods', [\App\Http\Controllers\SettingsController::class, 'paymentMethods'])->name('payment-methods');
     Route::post('/payment-methods', [\App\Http\Controllers\SettingsController::class, 'storePaymentMethod'])->name('payment-methods.store');
     Route::put('/payment-methods/{id}', [\App\Http\Controllers\SettingsController::class, 'updatePaymentMethod'])->name('payment-methods.update');
-    Route::delete('/payment-methods/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyPaymentMethod'])->name('payment-methods.destroy');
+    Route::delete('/payment-methods/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyPaymentMethod'])
+        ->name('payment-methods.destroy')
+        ->middleware('role:super_admin');
 
     Route::get('/reasons', [\App\Http\Controllers\SettingsController::class, 'reasons'])->name('reasons');
     Route::get('/forms', [\App\Http\Controllers\SettingsController::class, 'forms'])->name('forms');

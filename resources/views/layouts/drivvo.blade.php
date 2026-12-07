@@ -825,7 +825,7 @@
 
                 <!-- Lokasi Cabang & Tempat -->
                 @auth
-                @if(Auth::user()->hasRole(['super_admin', 'manager']))
+                @if(Auth::user()->hasRole(['super_admin', 'admin', 'manager']))
                 <div class="drivvo-nav-item">
                     <a href="{{ route('settings.locations') }}" class="drivvo-nav-link {{ request()->routeIs('settings.locations*') ? 'active' : '' }}" title="Lokasi Cabang">
                         <i class="fas fa-map-marker-alt"></i>

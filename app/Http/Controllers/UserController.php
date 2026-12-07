@@ -37,7 +37,7 @@ class UserController extends Controller
                 'last_name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
                 'title' => ['nullable', 'string', 'max:255'],
-                'role' => ['required', 'in:super_admin,manager,operator'],
+                'role' => ['required', 'in:super_admin,admin,manager,operator'],
                 'password' => ['required', 'string', 'min:8', 'confirmed'],
                 'status' => ['required', 'in:active,inactive'],
             ]);
@@ -109,7 +109,7 @@ class UserController extends Controller
                 'last_name' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
                 'title' => ['nullable', 'string', 'max:255'],
-                'role' => ['required', 'in:super_admin,manager,operator'],
+                'role' => ['required', 'in:super_admin,admin,manager,operator'],
                 'status' => ['required', 'in:active,inactive'],
             ]);
 

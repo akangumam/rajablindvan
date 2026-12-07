@@ -180,7 +180,11 @@
             <div class="detail-value">
                 @if($user->role === 'super_admin')
                     <span class="badge-role badge-admin">
-                        <i class="fas fa-user-shield me-2"></i>Administrator
+                        <i class="fas fa-user-shield me-2"></i>Super Admin
+                    </span>
+                @elseif($user->role === 'admin')
+                    <span class="badge-role badge-admin" style="background: #fce4ec; color: #c2185b;">
+                        <i class="fas fa-user-check me-2"></i>Admin
                     </span>
                 @elseif($user->role === 'manager')
                     <span class="badge-role badge-manager">

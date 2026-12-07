@@ -49,7 +49,8 @@
         <label class="form-label">Tipe Pengguna/Otorisasi <span class="text-danger">*</span></label>
         <select class="form-control @error('role') is-invalid @enderror" name="role" required>
             <option value="">Pilih Tipe Pengguna</option>
-            <option value="super_admin" {{ old('role') == 'super_admin' ? 'selected' : '' }}>Administrator</option>
+            <option value="super_admin" {{ old('role') == 'super_admin' ? 'selected' : '' }}>Super Admin</option>
+            <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Admin</option>
             <option value="manager" {{ old('role') == 'manager' ? 'selected' : '' }}>Sales</option>
             <option value="operator" {{ old('role') == 'operator' ? 'selected' : '' }}>Operation</option>
         </select>
@@ -57,7 +58,8 @@
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
         <small class="text-muted">
-            <strong>Administrator:</strong> Akses penuh ke semua fitur<br>
+            <strong>Super Admin:</strong> Akses penuh ke semua fitur termasuk hapus data &amp; kelola user<br>
+            <strong>Admin:</strong> Akses penuh operasional, kendaraan, pelanggan, pesanan &amp; pengaturan (tanpa kelola user &amp; hapus data utama)<br>
             <strong>Sales:</strong> Dapat mengelola kendaraan, pelanggan, pendapatan, pesanan, dan laporan<br>
             <strong>Operation:</strong> Akses operasional (servis, pengeluaran, view kendaraan &amp; pelanggan, edit pesanan tanpa hapus/complete &amp; tanpa data keuangan)
         </small>

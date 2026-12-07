@@ -503,9 +503,11 @@
                                     <button class="btn-edit" onclick="openEditModal({{ $expenseType->id }}, '{{ $expenseType->name }}', '{{ $expenseType->description }}')">
                                         <i class="fas fa-edit"></i>
                                     </button>
+                                    @if(auth()->user()->canDeleteSettings())
                                     <button class="btn-delete" onclick="confirmDelete({{ $expenseType->id }}, '{{ $expenseType->name }}')">
                                         <i class="fas fa-trash"></i>
                                     </button>
+                                    @endif
                                 @endif
                             </div>
                         </div>

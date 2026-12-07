@@ -503,7 +503,9 @@
                 </td>
                 <td data-label="Role">
                     @if($user->role == 'super_admin')
-                        <span class="badge-role badge-admin">Administrator</span>
+                        <span class="badge-role badge-admin">Super Admin</span>
+                    @elseif($user->role == 'admin')
+                        <span class="badge-role badge-admin" style="background: #fce4ec; color: #c2185b;">Admin</span>
                     @elseif($user->role == 'manager')
                         <span class="badge-role badge-manager">Sales</span>
                     @elseif($user->role == 'operator')

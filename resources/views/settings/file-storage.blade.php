@@ -527,6 +527,7 @@
                             <a href="{{ route('settings.file-storage.download', $file->id) }}" class="btn-download">
                                 <i class="fas fa-download me-1"></i> DOWNLOAD
                             </a>
+                            @if(auth()->user()->canDeleteSettings())
                             <form action="{{ route('settings.file-storage.delete', $file->id) }}" method="POST" style="display: inline;" data-confirm="Apakah Anda yakin ingin menghapus file" data-confirm-title="Hapus File" data-confirm-entity="{{ $file->original_name ?? $file->name ?? 'ini' }}" data-confirm-note="Tindakan ini tidak dapat dibatalkan." data-confirm-btn="Ya, Hapus">
                                 @csrf
                                 @method('DELETE')
@@ -534,6 +535,7 @@
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </form>
+                            @endif
                         </div>
                     </div>
                     @empty
