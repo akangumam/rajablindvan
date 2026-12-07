@@ -489,7 +489,7 @@
         </h1>
         <p class="page-subtitle">{{ __('common.manage_customer_info') }}</p>
     </div>
-    @if(auth()->user()->canManageVehicles())
+    @if(auth()->user()->canManageCustomers())
     <a href="{{ route('customers.create') }}" class="btn btn-primary">
         <i class="fas fa-plus-circle"></i> {{ __('common.add_new_customer') }}
     </a>

@@ -897,11 +897,13 @@
                                         <i class="fas fa-receipt text-warning me-2"></i>Pengeluaran
                                     </a>
                                 </li>
+                                @if(auth()->user()->canManageIncomes())
                                 <li>
                                     <a class="dropdown-item rounded-2 py-2" href="{{ route('incomes.create-for-vehicle', $vehicle) }}">
                                         <i class="fas fa-money-bill-wave text-success me-2"></i>Pendapatan
                                     </a>
                                 </li>
+                                @endif
                                 <li>
                                     <a class="dropdown-item rounded-2 py-2" href="{{ route('fuel-fills.create-for-vehicle', $vehicle) }}">
                                         <i class="fas fa-gas-pump text-primary me-2"></i>Isi BBM
@@ -916,9 +918,11 @@
                         </a>
                         @endif
 
+                        @if(auth()->user()->canViewFinancials())
                         <a href="{{ route('vehicles.export-pdf', $vehicle->id) }}" class="v2-btn" target="_blank">
                             <i class="fas fa-file-pdf text-danger"></i> Download PDF
                         </a>
+                        @endif
 
                         @if(auth()->user()->canManageVehicles() || auth()->user()->isPengelola())
                         <div class="dropdown">
@@ -1062,6 +1066,7 @@
                             <div class="v2-spec-label">Kepemilikan</div>
                             <div class="v2-spec-val">{{ $vehicle->ownership_type === 'investor' ? 'Investor Owned' : 'Company Owned' }}</div>
                         </div>
+                        @if(auth()->user()->canViewFinancials())
                         <div>
                             <div class="v2-spec-label">Tarif Harian</div>
                             <div class="v2-spec-val">{{ $vehicle->daily_rental_rate > 0 ? 'Rp ' . number_format($vehicle->daily_rental_rate, 0, ',', '.') : '-' }}</div>
@@ -1070,6 +1075,7 @@
                             <div class="v2-spec-label">Tarif Bulanan</div>
                             <div class="v2-spec-val">{{ $vehicle->monthly_rental_rate > 0 ? 'Rp ' . number_format($vehicle->monthly_rental_rate, 0, ',', '.') : '-' }}</div>
                         </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -1212,6 +1218,7 @@
         </div>
     </div>
 
+    @if(auth()->user()->canViewFinancials())
     <!-- STATISTIK KEUANGAN -->
     <div class="v2-stats-section">
         <div class="v2-stats-bar">
@@ -1289,6 +1296,7 @@
             </div>
         </div>
     </div>
+    @endif
 
     <!-- 4-TAB NAVIGATION BAR -->
     <div class="v2-tabs-nav" id="v2DetailTabs" role="tablist">
@@ -1377,7 +1385,7 @@
                         @empty
                             <div class="text-center py-5 text-muted">
                                 <i class="fas fa-clipboard-list mb-2" style="font-size: 26px; color: #cbd5e1;"></i>
-                                <div style="font-size: 13px;">Belum ada aktivitas servis, BBM, pengeluaran, atau pendapatan</div>
+                                <div style="font-size: 13px;">{{ auth()->user()->canViewFinancials() ? 'Belum ada aktivitas servis, BBM, pengeluaran, atau pendapatan' : 'Belum ada aktivitas servis, BBM, atau pengeluaran' }}</div>
                             </div>
                         @endforelse
                     </div>
@@ -1414,11 +1422,13 @@
                             <i class="fas fa-receipt me-1"></i>Pengeluaran ({{ $vehicle->expenses->count() }})
                         </button>
                     </li>
+                    @if(auth()->user()->canViewFinancials())
                     <li class="nav-item" role="presentation">
                         <button class="nav-link py-1 px-3" style="font-size: 13px; border-radius: 8px;" data-bs-toggle="pill" data-bs-target="#income" type="button">
                             <i class="fas fa-money-bill-wave me-1"></i>Pendapatan ({{ $vehicle->incomes->count() }})
                         </button>
                     </li>
+                    @endif
                     <li class="nav-item" role="presentation">
                         <button class="nav-link py-1 px-3" style="font-size: 13px; border-radius: 8px;" data-bs-toggle="pill" data-bs-target="#fuelfills" type="button">
                             <i class="fas fa-gas-pump me-1"></i>BBM ({{ $vehicle->fuelFills->count() }})
@@ -1546,6 +1556,7 @@
                     @endif
                 </div>
 
+                @if(auth()->user()->canViewFinancials())
                 <!-- Subtab Pendapatan -->
                 <div class="tab-pane fade" id="income">
                     @if($vehicle->incomes->count() > 0)
@@ -1602,6 +1613,7 @@
                         </div>
                     @endif
                 </div>
+                @endif
 
                 <!-- Subtab BBM -->
                 <div class="tab-pane fade" id="fuelfills">

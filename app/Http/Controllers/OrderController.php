@@ -207,13 +207,17 @@ class OrderController extends Controller
     {
         OrderPhoto::ensureTableExists();
 
-        $validated = $request->validate([
+        $canCompleteOrders = auth()->user()?->canCompleteOrders() ?? false;
+        if (!$canCompleteOrders && $request->filled('status') && strtolower((string) $request->input('status')) !== strtolower((string) $order->status)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengubah status order.');
+        }
+
+        $rules = [
             'vehicle_id'         => 'required|exists:vehicles,id',
             'customer_id'        => 'required|exists:customers,id',
             'rental_type'        => 'required|in:Sewa Harian,Sewa Bulanan',
             'start_date'         => 'required|date',
             'end_date'           => 'required|date|after_or_equal:start_date',
-            'status'             => 'required|in:active,completed,cancelled',
             'handover_photos'    => 'nullable|array',
             'handover_photos.*'  => 'image|mimes:jpg,jpeg,png,webp|max:5120',
             'photo_captions'     => 'nullable|array',
@@ -221,10 +225,16 @@ class OrderController extends Controller
             'existing_captions'  => 'nullable|array',
             'delete_photo_ids'   => 'nullable|array',
             'delete_photo_ids.*' => 'integer',
-        ]);
+        ];
+        if ($canCompleteOrders) {
+            $rules['status'] = 'required|in:active,completed,cancelled';
+        }
 
-        DB::transaction(function () use ($validated, $order) {
-            if ($validated['status'] === Order::STATUS_ACTIVE) {
+        $validated = $request->validate($rules);
+        $targetStatus = $canCompleteOrders ? $validated['status'] : strtolower((string) $order->status);
+
+        DB::transaction(function () use ($validated, $order, $targetStatus) {
+            if ($targetStatus === Order::STATUS_ACTIVE) {
                 $vehicle = Vehicle::where('id', (int) $validated['vehicle_id'])->lockForUpdate()->firstOrFail();
 
                 if (!$vehicle->is_active) {
@@ -247,7 +257,7 @@ class OrderController extends Controller
                 'rental_type' => $validated['rental_type'],
                 'start_date'  => $validated['start_date'],
                 'end_date'    => $validated['end_date'],
-                'status'      => $validated['status'],
+                'status'      => $targetStatus,
             ]);
         });
 
@@ -357,6 +367,10 @@ class OrderController extends Controller
      */
     public function complete(Order $order)
     {
+        if (!(auth()->user()?->canCompleteOrders() ?? false)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk menyelesaikan order.');
+        }
+
         $order->update([
             'status' => 'completed',
             'completed_at' => now()
@@ -370,6 +384,9 @@ class OrderController extends Controller
      */
     public function activate(Order $order)
     {
+        if (!(auth()->user()?->canCompleteOrders() ?? false)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengaktifkan kembali order.');
+        }
         $conflictMessage = null;
 
         DB::transaction(function () use ($order, &$conflictMessage) {

@@ -141,12 +141,42 @@ class User extends Authenticatable
     
     public function canViewReports()
     {
-        return true; // All users can view reports
+        return $this->isAdmin() || $this->isManager();
+    }
+
+    public function canViewFinancials()
+    {
+        return $this->isAdmin() || $this->isManager();
+    }
+
+    public function canManageIncomes()
+    {
+        return $this->isAdmin() || $this->isManager();
+    }
+
+    public function canManageCustomers()
+    {
+        return $this->isAdmin() || $this->isManager();
     }
     
     public function canCreateOrders()
     {
-        return true; // All 3 roles can create orders
+        return $this->isAdmin() || $this->isManager();
+    }
+
+    public function canEditOrders()
+    {
+        return $this->isAdmin() || $this->isManager() || $this->isOperator();
+    }
+
+    public function canCompleteOrders()
+    {
+        return $this->isAdmin() || $this->isManager();
+    }
+
+    public function canAddServiceTypes()
+    {
+        return $this->isAdmin() || $this->isManager() || $this->isOperator();
     }
     
     public function canDeleteRecords()

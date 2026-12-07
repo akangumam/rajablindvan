@@ -36,9 +36,19 @@ class DashboardController extends Controller
         
         $fleetStats = $this->getFleetStats($locationId);
         
-        $financialSummary = $this->getFinancialSummary($locationId);
-        
-        $fuelChartData = $this->getFuelExpensesChartData($locationId);
+        $canViewFinancials = auth()->user()?->canViewFinancials() ?? false;
+
+        $financialSummary = $canViewFinancials
+            ? $this->getFinancialSummary($locationId)
+            : [
+                'monthlyIncome' => 0.0,
+                'monthlyExpense' => 0.0,
+                'monthlyProfit' => 0.0,
+            ];
+
+        $fuelChartData = $canViewFinancials
+            ? $this->getFuelExpensesChartData($locationId)
+            : ['labels' => [], 'income' => [], 'expense' => []];
         
         $locations = Location::active()->get();
         $selectedLocation = $locationId;

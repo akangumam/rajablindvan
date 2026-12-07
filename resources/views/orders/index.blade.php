@@ -143,9 +143,11 @@
         </h1>
         <p class="page-subtitle">List of order based on Vehicle</p>
     </div>
+    @if(auth()->user()->canCreateOrders())
     <a href="{{ route('orders.create') }}" class="btn btn-add-new">
         <i class="fas fa-plus-circle"></i> Add New Order
     </a>
+    @endif
 </div>
 
 @if(session('success'))
@@ -342,23 +344,25 @@
                                             </a>
                                         </div>
 
-                                        @if(strtolower((string) $order->status) === \App\Models\Order::STATUS_ACTIVE)
-                                        <form action="{{ route('orders.complete', $order->id) }}" method="POST" class="radial-action-item" data-confirm="Tandai pesanan ini sebagai selesai?" data-confirm-title="Selesaikan Pesanan" data-confirm-btn="Ya, Selesaikan" data-confirm-variant="default">
-                                            @csrf
-                                            <button type="submit" class="radial-item-btn btn-complete" title="Complete Order">
-                                                <i class="fas fa-check"></i>
-                                            </button>
-                                        </form>
-                                        @else
-                                        <form action="{{ route('orders.activate', $order->id) }}" method="POST" class="radial-action-item" data-confirm="Kembalikan pesanan ini ke status Active?" data-confirm-title="Aktifkan Kembali Order" data-confirm-btn="Ya, Aktifkan" data-confirm-variant="default">
-                                            @csrf
-                                            <button type="submit" class="radial-item-btn btn-reset" title="Kembalikan ke Active">
-                                                <i class="fas fa-undo"></i>
-                                            </button>
-                                        </form>
+                                        @if(auth()->user()->canCompleteOrders())
+                                            @if(strtolower((string) $order->status) === \App\Models\Order::STATUS_ACTIVE)
+                                            <form action="{{ route('orders.complete', $order->id) }}" method="POST" class="radial-action-item" data-confirm="Tandai pesanan ini sebagai selesai?" data-confirm-title="Selesaikan Pesanan" data-confirm-btn="Ya, Selesaikan" data-confirm-variant="default">
+                                                @csrf
+                                                <button type="submit" class="radial-item-btn btn-complete" title="Complete Order">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                            </form>
+                                            @else
+                                            <form action="{{ route('orders.activate', $order->id) }}" method="POST" class="radial-action-item" data-confirm="Kembalikan pesanan ini ke status Active?" data-confirm-title="Aktifkan Kembali Order" data-confirm-btn="Ya, Aktifkan" data-confirm-variant="default">
+                                                @csrf
+                                                <button type="submit" class="radial-item-btn btn-reset" title="Kembalikan ke Active">
+                                                    <i class="fas fa-undo"></i>
+                                                </button>
+                                            </form>
+                                            @endif
                                         @endif
 
-                                        @if(auth()->user()->canManageVehicles())
+                                        @if(auth()->user()->canEditOrders())
                                         <div class="radial-action-item">
                                             <a href="{{ route('orders.edit', $order->id) }}" class="radial-item-btn btn-edit" title="Edit">
                                                 <i class="fas fa-pencil-alt"></i>

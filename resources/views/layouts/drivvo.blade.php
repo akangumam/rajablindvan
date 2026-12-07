@@ -787,12 +787,16 @@
                     </a>
                 </div>
 
+                @auth
+                @if(Auth::user()->canViewReports())
                 <div class="drivvo-nav-item">
                     <a href="{{ route('reports.index') }}" class="drivvo-nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}">
                         <i class="fas fa-chart-line"></i>
                         <span class="nav-text">{{ __('common.reports') }}</span>
                     </a>
                 </div>
+                @endif
+                @endauth
 
                 <div class="nav-divider"></div>
 
@@ -855,12 +859,14 @@
                 <div class="nav-divider"></div>
 
                 <!-- Settings -->
+                @auth
                 <div class="drivvo-nav-item">
-                    <a href="{{ route('settings.index') }}" class="drivvo-nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
+                    <a href="{{ Auth::user()->canManageVehicles() ? route('settings.index') : route('settings.account') }}" class="drivvo-nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}">
                         <i class="fas fa-cog"></i>
-                        <span class="nav-text">{{ __('common.settings') }}</span>
+                        <span class="nav-text">{{ Auth::user()->canManageVehicles() ? __('common.settings') : 'Akun Saya' }}</span>
                     </a>
                 </div>
+                @endauth
 
                 <!-- Logout -->
                 <div class="drivvo-nav-item">
@@ -1055,6 +1061,7 @@
                     <p class="text-muted mb-4" style="font-size: 14px;">Pilih jenis data yang ingin Anda tambahkan:</p>
 
                     <div class="row g-3">
+                        @if(Auth::user()->canManageIncomes())
                         <!-- Pendapatan -->
                         <div class="col-12">
                             <a href="{{ route('incomes.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); border: 2px solid #667eea30; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
@@ -1070,6 +1077,7 @@
                                 </div>
                             </a>
                         </div>
+                        @endif
 
                         <!-- Servis -->
                         <div class="col-12">
@@ -1103,6 +1111,7 @@
                             </a>
                         </div>
 
+                        @if(Auth::user()->canCreateOrders())
                         <!-- Pesanan -->
                         <div class="col-12">
                             <a href="{{ route('orders.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #f7971e15 0%, #ffd20015 100%); border: 2px solid #f7971e30; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
@@ -1118,6 +1127,7 @@
                                 </div>
                             </a>
                         </div>
+                        @endif
                     </div>
                 </div>
             </div>

@@ -28,17 +28,21 @@ class HistoryController extends Controller
         $groupedHistory  = [];
         $performance     = null;
 
+        $canViewFinancials = auth()->user()?->canViewFinancials() ?? false;
+
         if ($selectedVehicle) {
             session(['last_active_vehicle_id' => $selectedVehicle->id]);
             cookie()->queue(cookie('last_active_vehicle_id', $selectedVehicle->id, 60 * 24 * 30));
 
-            $groupedHistory = $this->getVehicleHistory($selectedVehicle->id);
-            $performance    = $this->getPerformance(
-                $selectedVehicle->id,
-                $request->input('period', 'last_month'),
-                $request->input('start_date'),
-                $request->input('end_date')
-            );
+            $groupedHistory = $this->getVehicleHistory($selectedVehicle->id, $canViewFinancials);
+            if ($canViewFinancials) {
+                $performance = $this->getPerformance(
+                    $selectedVehicle->id,
+                    $request->input('period', 'last_month'),
+                    $request->input('start_date'),
+                    $request->input('end_date')
+                );
+            }
         }
 
         return view('history.index', array_merge(
@@ -88,32 +92,51 @@ class HistoryController extends Controller
      */
     private function getEditReferenceData(): array
     {
+        $canViewFinancials = auth()->user()?->canViewFinancials() ?? false;
+
         return [
             'serviceTypes'   => ServiceType::active()->orderBy('name')->get(['id', 'name', 'price']),
             'places'         => Place::getAllActive(),
             'paymentMethods' => PaymentMethod::active()->orderBy('name')->get(['id', 'name']),
             'users'          => User::active()->orderBy('name')->get(['id', 'name', 'user_type']),
             'expenseTypes'   => ExpenseType::active()->orderBy('name')->get(['id', 'name']),
-            'incomeTypes'    => IncomeType::active()->orderBy('name')->get(['id', 'name']),
+            'incomeTypes'    => $canViewFinancials ? IncomeType::active()->orderBy('name')->get(['id', 'name']) : collect(),
         ];
     }
 
-    private function getVehicleHistory($vehicleId)
+    private function isIncomeRecord(HistoryRecord $record): bool
     {
-        // Auto-sync any unsynced incomes for this vehicle
-        $unsyncedIncomes = Income::where('vehicle_id', $vehicleId)
-            ->whereNotIn('id', function($q) {
-                $q->select('related_id')
-                  ->from('history_records')
-                  ->where('related_type', 'App\\Models\\Income');
-            })->get();
+        return $record->type === 'income' || str_ends_with((string) $record->related_type, 'Income');
+    }
 
-        foreach ($unsyncedIncomes as $income) {
-            HistoryRecord::createFromIncome($income);
+    private function getVehicleHistory($vehicleId, bool $includeIncome = true)
+    {
+        if ($includeIncome) {
+            // Auto-sync any unsynced incomes for this vehicle
+            $unsyncedIncomes = Income::where('vehicle_id', $vehicleId)
+                ->whereNotIn('id', function($q) {
+                    $q->select('related_id')
+                      ->from('history_records')
+                      ->where('related_type', 'App\\Models\\Income');
+                })->get();
+
+            foreach ($unsyncedIncomes as $income) {
+                HistoryRecord::createFromIncome($income);
+            }
         }
 
-        $records = HistoryRecord::where('vehicle_id', $vehicleId)
-            ->with('vehicle')
+        $query = HistoryRecord::where('vehicle_id', $vehicleId)
+            ->with('vehicle');
+
+        if (!$includeIncome) {
+            $query->where('type', '!=', 'income')
+                ->where(function ($q) {
+                    $q->whereNull('related_type')
+                      ->orWhere('related_type', 'not like', '%Income');
+                });
+        }
+
+        $records = $query
             ->orderBy('date', 'desc')
             ->orderBy('created_at', 'desc')
             ->get();
@@ -258,7 +281,7 @@ class HistoryController extends Controller
     {
         $vehicleId = $request->input('vehicle_id');
         $vehicle = Vehicle::findOrFail($vehicleId);
-        $groupedHistory = $this->getVehicleHistory($vehicleId);
+        $groupedHistory = $this->getVehicleHistory($vehicleId, auth()->user()?->canViewFinancials() ?? false);
 
         $pdf = Pdf::loadView('history.pdf', compact('vehicle', 'groupedHistory'));
         return $pdf->download('vehicle-history-' . $vehicle->name . '.pdf');
@@ -276,6 +299,10 @@ class HistoryController extends Controller
     {
         $record = HistoryRecord::with('vehicle')->findOrFail($id);
 
+        if (!(auth()->user()?->canViewFinancials() ?? false) && $this->isIncomeRecord($record)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengakses data pendapatan.');
+        }
+
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
                 'success' => true,
@@ -292,6 +319,11 @@ class HistoryController extends Controller
     public function update(Request $request, $id)
     {
         $record = HistoryRecord::findOrFail($id);
+
+        if (!(auth()->user()?->canViewFinancials() ?? false) && $this->isIncomeRecord($record)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengubah data pendapatan.');
+        }
+
         $vehicle = Vehicle::findOrFail($record->vehicle_id);
 
         $validated = $request->validate([

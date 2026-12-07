@@ -72,9 +72,11 @@
                     <div class="col-md-6 mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <label for="customer_id" class="form-label mb-0">4. Customer <span class="text-danger">*</span></label>
+                            @if(auth()->user()->canManageCustomers())
                             <button type="button" class="btn-quick-add-customer" data-bs-toggle="modal" data-bs-target="#quickAddCustomerModal">
                                 <i class="fas fa-plus-circle"></i> Tambah Customer
                             </button>
+                            @endif
                         </div>
                         <select class="form-select @error('customer_id') is-invalid @enderror" id="customer_id" name="customer_id" required>
                             <option value="">Select Customer</option>
@@ -105,6 +107,7 @@
 
                     <div class="col-md-6 mb-3">
                         <label for="status" class="form-label">Status <span class="text-danger">*</span></label>
+                        @if(auth()->user()->canCompleteOrders())
                         <select class="form-select @error('status') is-invalid @enderror" id="status" name="status" required>
                             <option value="active" {{ old('status', strtolower($order->status)) == 'active' ? 'selected' : '' }}>Active</option>
                             <option value="completed" {{ old('status', strtolower($order->status)) == 'completed' ? 'selected' : '' }}>Completed</option>
@@ -113,6 +116,10 @@
                         @error('status')
                         <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
+                        @else
+                        <input type="text" class="form-control bg-light" value="{{ ucfirst(strtolower($order->status)) }}" readonly>
+                        <small class="text-muted">Status order tidak dapat diubah oleh Operasional.</small>
+                        @endif
                     </div>
                 </div>
 
@@ -151,7 +158,9 @@
     </div>
 </div>
 
+@if(auth()->user()->canManageCustomers())
 @include('orders.partials._quick_add_customer_modal')
+@endif
 
 <style>
 .page-header {

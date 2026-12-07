@@ -57,7 +57,8 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
         ->name('vehicles.update')
         ->middleware('role:super_admin,manager');
 
-    Route::patch('vehicles/{vehicle}', [VehicleController::class, 'update']);
+    Route::patch('vehicles/{vehicle}', [VehicleController::class, 'update'])
+        ->middleware('role:super_admin,manager');
 
     Route::delete('vehicles/{vehicle}', [VehicleController::class, 'destroy'])
         ->name('vehicles.destroy')
@@ -113,18 +114,36 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
     Route::get('vehicles/{vehicle}/expenses/create', [ExpenseController::class, 'createForVehicle'])
         ->name('expenses.create-for-vehicle');
 
-    // Incomes - All can view, Operation can create
-    Route::resource('incomes', \App\Http\Controllers\IncomeController::class);
-    Route::get('vehicles/{vehicle}/incomes/create', [\App\Http\Controllers\IncomeController::class, 'createForVehicle'])
-        ->name('incomes.create-for-vehicle');
+    // Incomes - Administrator & Sales only
+    Route::middleware(['role:super_admin,manager'])->group(function () {
+        Route::resource('incomes', \App\Http\Controllers\IncomeController::class);
+        Route::get('vehicles/{vehicle}/incomes/create', [\App\Http\Controllers\IncomeController::class, 'createForVehicle'])
+            ->name('incomes.create-for-vehicle');
+    });
 
     // Trips (Rute)
     Route::resource('trips', \App\Http\Controllers\TripController::class);
     Route::get('vehicles/{vehicle}/trips/create', [\App\Http\Controllers\TripController::class, 'createForVehicle'])
         ->name('trips.create-for-vehicle');
 
-    // Customers - All roles
-    Route::resource('customers', \App\Http\Controllers\CustomerController::class);
+    // Customers - Operation can view only; Admin & Manager can create/edit/delete
+    Route::get('customers', [\App\Http\Controllers\CustomerController::class, 'index'])
+        ->name('customers.index');
+    Route::middleware(['role:super_admin,manager'])->group(function () {
+        Route::get('customers/create', [\App\Http\Controllers\CustomerController::class, 'create'])
+            ->name('customers.create');
+        Route::post('customers', [\App\Http\Controllers\CustomerController::class, 'store'])
+            ->name('customers.store');
+        Route::get('customers/{customer}/edit', [\App\Http\Controllers\CustomerController::class, 'edit'])
+            ->name('customers.edit');
+        Route::put('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])
+            ->name('customers.update');
+        Route::patch('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'update']);
+        Route::delete('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'destroy'])
+            ->name('customers.destroy');
+    });
+    Route::get('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'show'])
+        ->name('customers.show');
 
 // Checklists - All roles
 Route::resource('checklists', \App\Http\Controllers\ChecklistController::class);
@@ -132,21 +151,39 @@ Route::resource('checklists', \App\Http\Controllers\ChecklistController::class);
 // Reminders - All roles
 Route::resource('reminders', \App\Http\Controllers\ReminderController::class);
 
-// Orders - All roles can view and create
-Route::post('orders/{order}/complete', [\App\Http\Controllers\OrderController::class, 'complete'])
-    ->name('orders.complete');
-Route::post('orders/{order}/activate', [\App\Http\Controllers\OrderController::class, 'activate'])
-    ->name('orders.activate');
+// Orders - Operation can view and edit (without status complete/activate/create/delete)
+Route::middleware(['role:super_admin,manager'])->group(function () {
+    Route::get('orders/create', [\App\Http\Controllers\OrderController::class, 'create'])
+        ->name('orders.create');
+    Route::post('orders', [\App\Http\Controllers\OrderController::class, 'store'])
+        ->name('orders.store');
+    Route::post('orders/{order}/complete', [\App\Http\Controllers\OrderController::class, 'complete'])
+        ->name('orders.complete');
+    Route::post('orders/{order}/activate', [\App\Http\Controllers\OrderController::class, 'activate'])
+        ->name('orders.activate');
+    Route::delete('orders/{order}', [\App\Http\Controllers\OrderController::class, 'destroy'])
+        ->name('orders.destroy');
+});
+Route::get('orders', [\App\Http\Controllers\OrderController::class, 'index'])
+    ->name('orders.index');
+Route::get('orders/{order}', [\App\Http\Controllers\OrderController::class, 'show'])
+    ->name('orders.show');
+Route::get('orders/{order}/edit', [\App\Http\Controllers\OrderController::class, 'edit'])
+    ->name('orders.edit');
+Route::put('orders/{order}', [\App\Http\Controllers\OrderController::class, 'update'])
+    ->name('orders.update');
+Route::patch('orders/{order}', [\App\Http\Controllers\OrderController::class, 'update']);
 Route::delete('orders/{order}/photos/{photo}', [\App\Http\Controllers\OrderController::class, 'destroyPhoto'])
     ->name('orders.photos.destroy');
-Route::resource('orders', \App\Http\Controllers\OrderController::class);
 
-// Rentals - All roles can view and create
-Route::post('rentals/{rental}/start', [\App\Http\Controllers\RentalController::class, 'startRental'])
-    ->name('rentals.start');
-Route::post('rentals/{rental}/complete', [\App\Http\Controllers\RentalController::class, 'completeRental'])
-    ->name('rentals.complete');
-Route::resource('rentals', \App\Http\Controllers\RentalController::class);
+// Rentals - Administrator & Sales only
+Route::middleware(['role:super_admin,manager'])->group(function () {
+    Route::post('rentals/{rental}/start', [\App\Http\Controllers\RentalController::class, 'startRental'])
+        ->name('rentals.start');
+    Route::post('rentals/{rental}/complete', [\App\Http\Controllers\RentalController::class, 'completeRental'])
+        ->name('rentals.complete');
+    Route::resource('rentals', \App\Http\Controllers\RentalController::class);
+});
 
 // ========================================
 // ADMINISTRATOR ONLY
@@ -177,8 +214,8 @@ Route::middleware(['role:super_admin'])->group(function () {
     });
 });
 
-// Reports routes - All roles can view
-Route::prefix('reports')->name('reports.')->group(function () {
+// Reports routes - Administrator & Sales only
+Route::prefix('reports')->name('reports.')->middleware('role:super_admin,manager')->group(function () {
     Route::get('/', [\App\Http\Controllers\ReportController::class, 'index'])->name('index');
     Route::post('generate', [\App\Http\Controllers\ReportController::class, 'generate'])->name('generate');
     Route::get('download/general', [\App\Http\Controllers\ReportController::class, 'downloadGeneral'])->name('download.general');
@@ -208,6 +245,11 @@ Route::prefix('settings')->name('settings.')->group(function () {
     // Account
     Route::get('/account', [\App\Http\Controllers\SettingsController::class, 'account'])->name('account');
     Route::post('/account/password', [\App\Http\Controllers\SettingsController::class, 'updatePassword'])->name('account.password');
+
+    // Quick-add Service Type from Maintenance form (allowed for Operation)
+    Route::post('/service-types', [\App\Http\Controllers\SettingsController::class, 'storeServiceType'])
+        ->name('service-types.store')
+        ->middleware('role:super_admin,manager,operator');
 });
 
 // Settings routes - Admin/Manager Only
@@ -260,7 +302,6 @@ Route::prefix('settings')->name('settings.')->middleware('role:super_admin,manag
 
     // Service Types
     Route::get('/service-types', [\App\Http\Controllers\SettingsController::class, 'serviceTypes'])->name('service-types');
-    Route::post('/service-types', [\App\Http\Controllers\SettingsController::class, 'storeServiceType'])->name('service-types.store');
     Route::put('/service-types/{id}', [\App\Http\Controllers\SettingsController::class, 'updateServiceType'])->name('service-types.update');
     Route::delete('/service-types/{id}', [\App\Http\Controllers\SettingsController::class, 'destroyServiceType'])->name('service-types.destroy');
 

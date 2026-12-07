@@ -442,6 +442,7 @@
 </div>
 @endif
 
+@if(auth()->user()->canViewFinancials())
 {{-- ===== 5. RINGKASAN KEUANGAN BULAN INI ===== --}}
 <div class="section-label mb-3">
     <i class="fas fa-chart-pie me-2"></i>
@@ -507,9 +508,11 @@
         </div>
     </div>
 </div>
+@endif
 @endsection
 
 @push('scripts')
+@if(auth()->user()->canViewFinancials())
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -572,4 +575,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+@endif
 @endpush

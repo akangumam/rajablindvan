@@ -281,16 +281,21 @@ class VehicleController extends Controller
         session(['last_active_vehicle_id' => $vehicle->id]);
         cookie()->queue(cookie('last_active_vehicle_id', $vehicle->id, 60 * 24 * 30));
 
-        $vehicle->load([
+        $canViewFinancials = auth()->user()?->canViewFinancials() ?? false;
+
+        $relations = [
             'fuelFills',
             'maintenances',
             'expenses',
             'documents',
-            'incomes',
             'location',
             'investor',
             'assignedDrivers',
-        ]);
+        ];
+        if ($canViewFinancials) {
+            $relations[] = 'incomes';
+        }
+        $vehicle->load($relations);
 
         // Period filter for financial stats
         $period    = $request->input('stat_period', 'all');
@@ -299,14 +304,20 @@ class VehicleController extends Controller
 
         [$periodLabel, $dateFrom, $dateTo] = $this->resolveStatPeriod($period, $statStart, $statEnd);
 
-        if ($dateFrom && $dateTo) {
-            $totalMaintenance = $vehicle->maintenances()->whereBetween('maintenance_date', [$dateFrom, $dateTo])->sum('cost');
-            $totalExpenses    = $vehicle->expenses()->whereBetween('expense_date', [$dateFrom, $dateTo])->sum('amount');
-            $totalIncome      = $vehicle->incomes()->whereBetween('income_date', [$dateFrom, $dateTo])->sum('amount');
+        if ($canViewFinancials) {
+            if ($dateFrom && $dateTo) {
+                $totalMaintenance = $vehicle->maintenances()->whereBetween('maintenance_date', [$dateFrom, $dateTo])->sum('cost');
+                $totalExpenses    = $vehicle->expenses()->whereBetween('expense_date', [$dateFrom, $dateTo])->sum('amount');
+                $totalIncome      = $vehicle->incomes()->whereBetween('income_date', [$dateFrom, $dateTo])->sum('amount');
+            } else {
+                $totalMaintenance = $vehicle->maintenances->sum('cost');
+                $totalExpenses    = $vehicle->expenses->sum('amount');
+                $totalIncome      = $vehicle->incomes->sum('amount');
+            }
         } else {
-            $totalMaintenance = $vehicle->maintenances->sum('cost');
-            $totalExpenses    = $vehicle->expenses->sum('amount');
-            $totalIncome      = $vehicle->incomes->sum('amount');
+            $totalMaintenance = 0;
+            $totalExpenses    = 0;
+            $totalIncome      = 0;
         }
 
         $stats = [
@@ -318,14 +329,14 @@ class VehicleController extends Controller
             'total_expenses_count'     => $vehicle->expenses->count(),
             'total_cost'               => $totalMaintenance + $totalExpenses,
             'total_income'             => $totalIncome,
-            'total_income_count'       => $vehicle->incomes->count(),
-            'balance'                  => $totalIncome - ($totalMaintenance + $totalExpenses),
+            'total_income_count'       => $canViewFinancials ? $vehicle->incomes->count() : 0,
+            'balance'                  => $canViewFinancials ? ($totalIncome - ($totalMaintenance + $totalExpenses)) : 0,
             'avg_fuel_efficiency'      => $vehicle->getAverageFuelEfficiency(),
             'latest_odometer'          => $vehicle->getLatestOdometer(),
         ];
 
         $galleryPhotos = $this->buildVehicleGallery($vehicle);
-        $recentActivities = $this->buildVehicleActivities($vehicle)->take(6);
+        $recentActivities = $this->buildVehicleActivities($vehicle, $canViewFinancials)->take(6);
 
         return view('vehicles.show', compact(
             'vehicle',
@@ -372,29 +383,31 @@ class VehicleController extends Controller
     /**
      * Merge vehicle maintenance, fuel, expense, and income entries into a unified timeline.
      */
-    private function buildVehicleActivities(Vehicle $vehicle): \Illuminate\Support\Collection
+    private function buildVehicleActivities(Vehicle $vehicle, bool $includeIncome = true): \Illuminate\Support\Collection
     {
         $activities = collect();
 
-        foreach ($vehicle->incomes as $income) {
-            $dt = $income->income_date ? Carbon::parse($income->income_date) : $income->created_at;
-            $activities->push([
-                'kind'       => 'PENDAPATAN',
-                'badge_cls'  => 'v2-act-badge-income',
-                'icon'       => 'fas fa-arrow-trend-up',
-                'icon_cls'   => 'v2-act-icon-income',
-                'title'      => $income->type ?: 'Pendapatan Kendaraan',
-                'date_ts'    => $dt ? $dt->timestamp : 0,
-                'date_str'   => $dt ? $dt->format('d M Y') : '-',
-                'odometer'   => $income->odometer,
-                'place'      => null,
-                'payment'    => null,
-                'note'       => $income->notes ?: $income->description,
-                'amount'     => (float) $income->amount,
-                'is_income'  => true,
-                'show_url'   => route('incomes.show', $income),
-                'edit_url'   => route('incomes.edit', $income),
-            ]);
+        if ($includeIncome) {
+            foreach ($vehicle->incomes as $income) {
+                $dt = $income->income_date ? Carbon::parse($income->income_date) : $income->created_at;
+                $activities->push([
+                    'kind'       => 'PENDAPATAN',
+                    'badge_cls'  => 'v2-act-badge-income',
+                    'icon'       => 'fas fa-arrow-trend-up',
+                    'icon_cls'   => 'v2-act-icon-income',
+                    'title'      => $income->type ?: 'Pendapatan Kendaraan',
+                    'date_ts'    => $dt ? $dt->timestamp : 0,
+                    'date_str'   => $dt ? $dt->format('d M Y') : '-',
+                    'odometer'   => $income->odometer,
+                    'place'      => null,
+                    'payment'    => null,
+                    'note'       => $income->notes ?: $income->description,
+                    'amount'     => (float) $income->amount,
+                    'is_income'  => true,
+                    'show_url'   => route('incomes.show', $income),
+                    'edit_url'   => route('incomes.edit', $income),
+                ]);
+            }
         }
 
         foreach ($vehicle->fuelFills as $fuel) {

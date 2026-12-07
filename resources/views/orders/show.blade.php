@@ -12,22 +12,24 @@
             <p class="text-muted mb-0 small">Informasi kontrak sewa &amp; dokumentasi foto serah terima kendaraan</p>
         </div>
         <div class="d-flex gap-2">
-            @if(strtolower((string) $order->status) === \App\Models\Order::STATUS_ACTIVE)
-                <form action="{{ route('orders.complete', $order) }}" method="POST" class="d-inline" data-confirm="Tandai pesanan ini sebagai selesai?" data-confirm-title="Selesaikan Pesanan" data-confirm-btn="Ya, Selesaikan" data-confirm-variant="default">
-                    @csrf
-                    <button type="submit" class="btn btn-success px-3">
-                        <i class="fas fa-check me-1"></i> Complete Order
-                    </button>
-                </form>
-            @else
-                <form action="{{ route('orders.activate', $order) }}" method="POST" class="d-inline" data-confirm="Kembalikan pesanan ini ke status Active?" data-confirm-title="Aktifkan Kembali Order" data-confirm-btn="Ya, Aktifkan" data-confirm-variant="default">
-                    @csrf
-                    <button type="submit" class="btn btn-warning text-dark px-3">
-                        <i class="fas fa-undo me-1"></i> Kembalikan ke Active
-                    </button>
-                </form>
+            @if(auth()->user()->canCompleteOrders())
+                @if(strtolower((string) $order->status) === \App\Models\Order::STATUS_ACTIVE)
+                    <form action="{{ route('orders.complete', $order) }}" method="POST" class="d-inline" data-confirm="Tandai pesanan ini sebagai selesai?" data-confirm-title="Selesaikan Pesanan" data-confirm-btn="Ya, Selesaikan" data-confirm-variant="default">
+                        @csrf
+                        <button type="submit" class="btn btn-success px-3">
+                            <i class="fas fa-check me-1"></i> Complete Order
+                        </button>
+                    </form>
+                @else
+                    <form action="{{ route('orders.activate', $order) }}" method="POST" class="d-inline" data-confirm="Kembalikan pesanan ini ke status Active?" data-confirm-title="Aktifkan Kembali Order" data-confirm-btn="Ya, Aktifkan" data-confirm-variant="default">
+                        @csrf
+                        <button type="submit" class="btn btn-warning text-dark px-3">
+                            <i class="fas fa-undo me-1"></i> Kembalikan ke Active
+                        </button>
+                    </form>
+                @endif
             @endif
-            @if(auth()->user()->canManageVehicles())
+            @if(auth()->user()->canEditOrders())
                 <a href="{{ route('orders.edit', $order) }}" class="btn btn-warning px-3">
                     <i class="fas fa-edit me-1"></i> Edit Order
                 </a>
@@ -96,7 +98,7 @@
                 <i class="fas fa-camera text-primary me-2"></i>Foto Serah Terima Kendaraan
                 <span class="badge bg-primary bg-opacity-10 text-primary ms-2">{{ $order->photos->count() }} Foto</span>
             </h5>
-            @if(auth()->user()->canManageVehicles())
+            @if(auth()->user()->canEditOrders())
                 <a href="{{ route('orders.edit', ['order' => $order->id, 'from' => 'show']) }}" class="btn btn-sm btn-outline-primary">
                     <i class="fas fa-plus-circle me-1"></i> Kelola / Tambah Foto
                 </a>
@@ -146,7 +148,7 @@
                         <i class="fas fa-images fa-3x mb-3 opacity-25"></i>
                         <p class="mb-2">Belum ada foto serah terima kendaraan yang diunggah.</p>
                     @endif
-                    @if(auth()->user()->canManageVehicles())
+                    @if(auth()->user()->canEditOrders())
                         <a href="{{ route('orders.edit', ['order' => $order->id, 'from' => 'show']) }}" class="btn btn-sm btn-primary">
                             <i class="fas fa-camera me-1"></i> Upload Foto Sekarang
                         </a>

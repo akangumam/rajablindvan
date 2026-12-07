@@ -171,18 +171,21 @@
             <h2 class="settings-page-sidebar-title">Pengaturan</h2>
         </div>
         <ul class="settings-page-menu">
+            @if(auth()->user()->canManageVehicles())
             <li class="settings-page-menu-item">
                 <a href="{{ route('settings.format') }}" class="settings-page-menu-link">
                     <i class="fas fa-sliders-h" style="color: #667eea; font-size: 14px; margin-right: 12px;"></i>
                     Format Aplikasi
                 </a>
             </li>
+            @endif
             <li class="settings-page-menu-item">
                 <a href="{{ route('settings.account') }}" class="settings-page-menu-link active">
                     <i class="fas fa-user-circle" style="color: #3498db; font-size: 14px; margin-right: 12px;"></i>
                     Akun Saya
                 </a>
             </li>
+            @if(auth()->user()->canManageVehicles())
             <li class="settings-page-menu-item">
                 <a href="{{ route('settings.file-storage') }}" class="settings-page-menu-link">
                     <i class="fas fa-folder-open" style="color: #f39c12; font-size: 14px; margin-right: 12px;"></i>
@@ -233,6 +236,7 @@
                     Metode Pembayaran
                 </a>
             </li>
+            @endif
         </ul>
     </div>
 

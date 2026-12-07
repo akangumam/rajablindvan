@@ -87,7 +87,7 @@
                 <td data-label="Actions" class="text-center">
                     @php
                         $activeRentals = $customer->getActiveRentals()->count();
-                        $canEditCustomer = auth()->user()->canManageVehicles();
+                        $canEditCustomer = auth()->user()->canManageCustomers();
                         $canDeleteCustomer = ($activeRentals == 0 && auth()->user()->canDeleteRecords());
                     @endphp
                     @if($canEditCustomer || $canDeleteCustomer)

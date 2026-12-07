@@ -884,6 +884,7 @@
     </div>
 
     @if($selectedVehicle)
+    @if(auth()->user()->canViewFinancials())
     <!-- Section 2: Performance -->
     <div class="col-12">
         <div class="section-card">
@@ -982,6 +983,7 @@
             @endif
         </div>
     </div>
+    @endif
 
     <!-- Section 3: History View -->
     <div class="col-12">
@@ -1466,6 +1468,7 @@
                             </div>
                         </div>
 
+                        @if(auth()->user()->canViewFinancials())
                         <!-- Extra: Income Type -->
                         <div id="incomeExtraSection" class="col-12" style="display: none;">
                             <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 16px;">
@@ -1480,6 +1483,7 @@
                                 </select>
                             </div>
                         </div>
+                        @endif
 
                         <!-- Extra: Expense Type -->
                         <div id="expenseExtraSection" class="col-12" style="display: none;">
