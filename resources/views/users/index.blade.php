@@ -510,6 +510,8 @@
                         <span class="badge-role badge-manager">Sales</span>
                     @elseif($user->role == 'operator')
                         <span class="badge-role badge-driver">Operation</span>
+                    @elseif($user->role == 'investor')
+                        <span class="badge-role" style="background: #fef3c7; color: #b45309;">Investor</span>
                     @else
                         <span class="badge-role" style="background: #f5f5f5; color: #666;">User</span>
                     @endif

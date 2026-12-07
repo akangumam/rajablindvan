@@ -882,6 +882,7 @@
                     </div>
 
                     <div class="d-flex align-items-center flex-wrap gap-2">
+                        @if(auth()->user()->canUseAddNew())
                         <div class="dropdown">
                             <button type="button" class="v2-btn v2-btn-soft-blue dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                                 <i class="fas fa-plus"></i> Tambah Data
@@ -908,13 +909,16 @@
                                     </a>
                                 </li>
                                 @endif
+                                @if(auth()->user()->canManageFuelFills())
                                 <li>
                                     <a class="dropdown-item rounded-2 py-2" href="{{ route('fuel-fills.create-for-vehicle', $vehicle) }}">
                                         <i class="fas fa-gas-pump text-primary me-2"></i>Isi BBM
                                     </a>
                                 </li>
+                                @endif
                             </ul>
                         </div>
+                        @endif
 
                         @if(auth()->user()->canManageVehicles())
                         <a href="{{ route('vehicles.edit', $vehicle->id) }}" class="v2-btn v2-btn-primary">
@@ -1604,11 +1608,13 @@
                                                             <i class="fas fa-eye"></i>
                                                         </a>
                                                     </div>
+                                                    @if(auth()->user()->canManageIncomes())
                                                     <div class="radial-action-item">
                                                         <a href="{{ route('incomes.edit', $income) }}" class="radial-item-btn btn-edit" title="Edit Pendapatan">
                                                             <i class="fas fa-pencil-alt"></i>
                                                         </a>
                                                     </div>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </td>
@@ -1621,9 +1627,11 @@
                         <div class="text-center py-4 text-muted">
                             <i class="fas fa-money-bill-wave mb-2" style="font-size: 28px; color: #cbd5e1;"></i>
                             <div class="mb-3" style="font-size: 13.5px;">Belum ada data pendapatan</div>
+                            @if(auth()->user()->canManageIncomes())
                             <a href="{{ route('incomes.create-for-vehicle', $vehicle) }}" class="v2-btn v2-btn-primary">
                                 <i class="fas fa-plus"></i> Tambah Data Pendapatan
                             </a>
+                            @endif
                         </div>
                     @endif
                 </div>
@@ -1664,11 +1672,13 @@
                                                             <i class="fas fa-eye"></i>
                                                         </a>
                                                     </div>
+                                                    @if(auth()->user()->canManageFuelFills())
                                                     <div class="radial-action-item">
                                                         <a href="{{ route('fuel-fills.edit', $fuel) }}" class="radial-item-btn btn-edit" title="Edit BBM">
                                                             <i class="fas fa-pencil-alt"></i>
                                                         </a>
                                                     </div>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </td>
@@ -1681,9 +1691,11 @@
                         <div class="text-center py-4 text-muted">
                             <i class="fas fa-gas-pump mb-2" style="font-size: 28px; color: #cbd5e1;"></i>
                             <div class="mb-3" style="font-size: 13.5px;">Belum ada data pengisian BBM</div>
+                            @if(auth()->user()->canManageFuelFills())
                             <a href="{{ route('fuel-fills.create-for-vehicle', $vehicle) }}" class="v2-btn v2-btn-primary">
                                 <i class="fas fa-plus"></i> Tambah Data BBM
                             </a>
+                            @endif
                         </div>
                     @endif
                 </div>

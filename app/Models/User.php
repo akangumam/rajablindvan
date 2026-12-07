@@ -20,6 +20,7 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'location_id',
+        'investor_id',
         'name',
         'first_name',
         'last_name',
@@ -55,11 +56,16 @@ class User extends Authenticatable
 
     public function assignRole(string $role): void
     {
-        if (!in_array($role, ['super_admin', 'admin', 'manager', 'operator', 'staff'])) {
+        if (!in_array($role, ['super_admin', 'admin', 'manager', 'operator', 'investor', 'staff'])) {
             throw new \InvalidArgumentException('Invalid role');
         }
         $this->role = $role;
         $this->save();
+    }
+
+    public function investor()
+    {
+        return $this->belongsTo(Investor::class);
     }
 
     // Relationships
@@ -120,6 +126,38 @@ class User extends Authenticatable
     {
         return $this->role === 'operator'; // Operation role
     }
+
+    public function isInvestor()
+    {
+        return $this->role === 'investor'; // Investor role (view-only own vehicles)
+    }
+
+    public function getOwnedVehicleIds(): array
+    {
+        if (!$this->isInvestor()) {
+            return [];
+        }
+
+        $investorId = $this->investor_id;
+        if (!$investorId && !empty($this->email)) {
+            $investorId = Investor::where('email', $this->email)->value('id');
+        }
+
+        if (!$investorId) {
+            return [];
+        }
+
+        return Vehicle::where('ownership_type', 'investor')
+            ->where('investor_id', $investorId)
+            ->pluck('id')
+            ->all();
+    }
+
+    public function ownsVehicle(int|Vehicle $vehicle): bool
+    {
+        $id = $vehicle instanceof Vehicle ? $vehicle->id : $vehicle;
+        return in_array((int) $id, array_map('intval', $this->getOwnedVehicleIds()), true);
+    }
     
     public function hasRole($role)
     {
@@ -156,7 +194,32 @@ class User extends Authenticatable
 
     public function canViewFinancials()
     {
-        return $this->isAdmin() || $this->isManager();
+        return $this->isAdmin() || $this->isManager() || $this->isInvestor();
+    }
+
+    public function canUseAddNew()
+    {
+        return !$this->isInvestor();
+    }
+
+    public function canViewCustomers()
+    {
+        return !$this->isInvestor();
+    }
+
+    public function canViewReminders()
+    {
+        return !$this->isInvestor();
+    }
+
+    public function canManageFuelFills()
+    {
+        return !$this->isInvestor();
+    }
+
+    public function canEditHistory()
+    {
+        return !$this->isInvestor();
     }
 
     public function canManageIncomes()

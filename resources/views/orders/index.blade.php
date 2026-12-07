@@ -168,17 +168,17 @@
     <a href="{{ route('orders.index', ['status' => 'active']) }}"
        class="status-tab {{ $status === 'active' ? 'active' : '' }}">
         <i class="fas fa-play-circle"></i> Active Orders
-        <span class="badge">{{ \App\Models\Order::whereIn('status', ['active', 'Active', 'ACTIVE'])->count() }}</span>
+        <span class="badge">{{ $activeOrderCount }}</span>
     </a>
     <a href="{{ route('orders.index', ['status' => 'completed']) }}"
        class="status-tab {{ $status === 'completed' ? 'active' : '' }}">
         <i class="fas fa-check-circle"></i> History (Completed)
-        <span class="badge">{{ \App\Models\Order::whereIn('status', ['completed', 'Completed', 'COMPLETED'])->count() }}</span>
+        <span class="badge">{{ $completedOrderCount }}</span>
     </a>
     <a href="{{ route('orders.index', ['status' => 'all']) }}"
        class="status-tab {{ $status === 'all' ? 'active' : '' }}">
         <i class="fas fa-list"></i> All Orders
-        <span class="badge">{{ \App\Models\Order::count() }}</span>
+        <span class="badge">{{ $allOrderCount }}</span>
     </a>
 </div>
 

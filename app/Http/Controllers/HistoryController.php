@@ -23,7 +23,17 @@ class HistoryController extends Controller
 {
     public function index(Request $request)
     {
-        $vehicles        = Vehicle::where('is_active', true)->orderBy('name')->get();
+        $user          = auth()->user();
+        $vehiclesQuery = Vehicle::where('is_active', true)->orderBy('name');
+
+        if ($user && $user->isInvestor()) {
+            if ($request->filled('vehicle_id') && !$user->ownsVehicle((int) $request->input('vehicle_id'))) {
+                abort(403, 'Anda hanya dapat melihat riwayat kendaraan milik Anda.');
+            }
+            $vehiclesQuery->whereIn('id', $user->getOwnedVehicleIds() ?: [0]);
+        }
+
+        $vehicles        = $vehiclesQuery->get();
         $selectedVehicle = $this->resolveSelectedVehicle($request, $vehicles);
         $groupedHistory  = [];
         $performance     = null;
@@ -279,7 +289,11 @@ class HistoryController extends Controller
 
     public function downloadPdf(Request $request)
     {
-        $vehicleId = $request->input('vehicle_id');
+        $vehicleId = (int) $request->input('vehicle_id');
+        if (auth()->user()?->isInvestor() && !auth()->user()->ownsVehicle($vehicleId)) {
+            abort(403, 'Anda hanya dapat mengunduh riwayat kendaraan milik Anda.');
+        }
+
         $vehicle = Vehicle::findOrFail($vehicleId);
         $groupedHistory = $this->getVehicleHistory($vehicleId, auth()->user()?->canViewFinancials() ?? false);
 
@@ -297,6 +311,10 @@ class HistoryController extends Controller
      */
     public function edit(Request $request, $id)
     {
+        if (auth()->user()?->isInvestor()) {
+            abort(403, 'Akun Investor hanya memiliki akses melihat data (view-only).');
+        }
+
         $record = HistoryRecord::with('vehicle')->findOrFail($id);
 
         if (!(auth()->user()?->canViewFinancials() ?? false) && $this->isIncomeRecord($record)) {
@@ -318,6 +336,10 @@ class HistoryController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if (auth()->user()?->isInvestor()) {
+            abort(403, 'Akun Investor hanya memiliki akses melihat data (view-only).');
+        }
+
         $record = HistoryRecord::findOrFail($id);
 
         if (!(auth()->user()?->canViewFinancials() ?? false) && $this->isIncomeRecord($record)) {

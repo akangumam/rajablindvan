@@ -11,7 +11,7 @@ class VehicleComposer
     /**
      * Bind data to the view.
      *
-     * @param  \Illuminate\View\View  $view
+     * @param  View  $view
      * @return void
      */
     public function compose(View $view)
@@ -23,6 +23,10 @@ class VehicleComposer
         $query = Vehicle::where('is_active', true)
                         ->with('location')
                         ->orderBy('name', 'asc');
+
+        if ($user && $user->isInvestor()) {
+            $query->whereIn('id', $user->getOwnedVehicleIds() ?: [0]);
+        }
         
         // Apply location filter
         if ($locationId) {
@@ -32,7 +36,7 @@ class VehicleComposer
         $allVehicles = $query->get();
         
         // Get current vehicle ID from request or session
-        $currentVehicleId = request()->get('vehicle_id') ?? session('selected_vehicle_id');
+        $currentVehicleId = request()->input('vehicle_id') ?? session('selected_vehicle_id');
         
         // If no vehicle selected, select the first one
         if (!$currentVehicleId && $allVehicles->count() > 0) {

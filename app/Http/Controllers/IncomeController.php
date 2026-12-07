@@ -180,6 +180,10 @@ class IncomeController extends Controller
      */
     public function show(Income $income)
     {
+        if (auth()->user()?->isInvestor() && (!$income->vehicle_id || !auth()->user()->ownsVehicle((int) $income->vehicle_id))) {
+            abort(403, 'Anda hanya dapat melihat data pendapatan untuk kendaraan milik Anda.');
+        }
+
         $income->load(['vehicle', 'user']);
         return view('incomes.show', compact('income'));
     }

@@ -185,6 +185,8 @@
                     Sales
                 @elseif($user->role === 'operator')
                     Operation
+                @elseif($user->role === 'investor')
+                    Investor
                 @else
                     {{ ucfirst($user->role ?? $user->user_type ?? 'User') }}
                 @endif

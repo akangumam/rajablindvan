@@ -20,12 +20,15 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
         $locationId = LocationFilter::getLocationId();
+        $scopedVehicleIds = ($user && $user->isInvestor())
+            ? ($user->getOwnedVehicleIds() ?: [0])
+            : null;
 
         if ($request->has('vehicle_id')) {
             session(['selected_vehicle_id' => $request->vehicle_id]);
         }
         
-        $vehicles = $this->getVehicles($locationId);
+        $vehicles = $this->getVehicles($locationId, $scopedVehicleIds);
         
         $locationStats = $this->getLocationStats($locationId);
         
@@ -34,12 +37,12 @@ class DashboardController extends Controller
         $gpsMonitoring = $this->getGpsMonitoring($vehicles);
         $oilChangeMonitoring = $this->getOilChangeMonitoring($vehicles);
         
-        $fleetStats = $this->getFleetStats($locationId);
+        $fleetStats = $this->getFleetStats($locationId, $scopedVehicleIds);
         
         $canViewFinancials = auth()->user()?->canViewFinancials() ?? false;
 
         $financialSummary = $canViewFinancials
-            ? $this->getFinancialSummary($locationId)
+            ? $this->getFinancialSummary($locationId, $scopedVehicleIds)
             : [
                 'monthlyIncome' => 0.0,
                 'monthlyExpense' => 0.0,
@@ -47,13 +50,13 @@ class DashboardController extends Controller
             ];
 
         $fuelChartData = $canViewFinancials
-            ? $this->getFuelExpensesChartData($locationId)
+            ? $this->getFuelExpensesChartData($locationId, $scopedVehicleIds)
             : ['labels' => [], 'income' => [], 'expense' => []];
         
         $locations = Location::active()->get();
         $selectedLocation = $locationId;
         
-        $rentalExpiryMonitoring = $this->getRentalExpiryMonitoring($locationId);
+        $rentalExpiryMonitoring = $this->getRentalExpiryMonitoring($locationId, $scopedVehicleIds);
 
         return view('dashboard.main', array_merge([
             'stnkMonitoring' => $stnkMonitoring,
@@ -68,12 +71,16 @@ class DashboardController extends Controller
         ], $fleetStats, $financialSummary));
     }
 
-    private function getVehicles($locationId)
+    private function getVehicles($locationId, ?array $scopedVehicleIds = null)
     {
         $vehiclesQuery = Vehicle::with(['maintenances' => function($query) {
             $query->where('service_date', '>=', Carbon::now())
                   ->orderBy('service_date', 'asc');
         }])->where('is_active', true);
+
+        if ($scopedVehicleIds !== null) {
+            $vehiclesQuery->whereIn('id', $scopedVehicleIds);
+        }
         
         if ($locationId) {
             $vehiclesQuery->where('location_id', $locationId);
@@ -328,7 +335,7 @@ class DashboardController extends Controller
         }, $oilMonitoring);
     }
     
-    private function getFleetStats($locationId)
+    private function getFleetStats($locationId, ?array $scopedVehicleIds = null)
     {
         $bookedQuery = Vehicle::where('is_active', true)->where(function($query) {
             $query->whereHas('rentals', function($q) {
@@ -348,6 +355,11 @@ class DashboardController extends Controller
             ->whereDoesntHave('orders', function($query) {
                 $query->whereIn('status', ['active', 'Active', 'ACTIVE']);
             });
+
+        if ($scopedVehicleIds !== null) {
+            $bookedQuery->whereIn('id', $scopedVehicleIds);
+            $availableQuery->whereIn('id', $scopedVehicleIds);
+        }
         
         if ($locationId) {
             $bookedQuery->where('location_id', $locationId);
@@ -364,12 +376,17 @@ class DashboardController extends Controller
         ];
     }
     
-    private function getFinancialSummary($locationId)
+    private function getFinancialSummary($locationId, ?array $scopedVehicleIds = null)
     {
         $incomeQuery = Income::whereYear('income_date', Carbon::now()->year)
             ->whereMonth('income_date', Carbon::now()->month);
         $expenseQuery = Expense::whereYear('expense_date', Carbon::now()->year)
             ->whereMonth('expense_date', Carbon::now()->month);
+
+        if ($scopedVehicleIds !== null) {
+            $incomeQuery->whereIn('vehicle_id', $scopedVehicleIds);
+            $expenseQuery->whereIn('vehicle_id', $scopedVehicleIds);
+        }
 
         if ($locationId) {
             $incomeQuery->whereHas('vehicle', fn($q) => $q->where('location_id', $locationId));
@@ -386,12 +403,16 @@ class DashboardController extends Controller
         ];
     }
     
-    private function getRentalExpiryMonitoring($locationId)
+    private function getRentalExpiryMonitoring($locationId, ?array $scopedVehicleIds = null)
     {
         $rentalExpiryMonitoring = [];
         try {
             $rentalExpiryQuery = Order::with(['vehicle', 'customer'])
                 ->whereIn('status', ['active', 'Active', 'ACTIVE']);
+
+            if ($scopedVehicleIds !== null) {
+                $rentalExpiryQuery->whereIn('vehicle_id', $scopedVehicleIds);
+            }
             
             if ($locationId) {
                 $rentalExpiryQuery->whereHas('vehicle', fn($q) => $q->where('location_id', $locationId));
@@ -433,7 +454,7 @@ class DashboardController extends Controller
         return $rentalExpiryMonitoring;
     }
 
-    private function getFuelExpensesChartData($locationId = null)
+    private function getFuelExpensesChartData($locationId = null, ?array $scopedVehicleIds = null)
     {
         $months  = [];
         $income  = [];
@@ -447,6 +468,11 @@ class DashboardController extends Controller
                 ->whereMonth('income_date', $date->month);
             $expenseQuery = Expense::whereYear('expense_date', $date->year)
                 ->whereMonth('expense_date', $date->month);
+
+            if ($scopedVehicleIds !== null) {
+                $incomeQuery->whereIn('vehicle_id', $scopedVehicleIds);
+                $expenseQuery->whereIn('vehicle_id', $scopedVehicleIds);
+            }
 
             if ($locationId) {
                 $incomeQuery->whereHas('vehicle', fn($q) => $q->where('location_id', $locationId));

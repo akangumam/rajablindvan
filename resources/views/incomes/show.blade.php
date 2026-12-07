@@ -180,9 +180,11 @@
             <p class="page-subtitle">Informasi lengkap catatan pendapatan kendaraan</p>
         </div>
         <div class="btn-group-actions">
+            @if(auth()->user()->canManageIncomes())
             <a href="{{ route('incomes.edit', $income) }}" class="btn btn-warning px-3">
                 <i class="fas fa-edit me-2"></i>Edit
             </a>
+            @endif
             <a href="{{ $income->vehicle_id ? route('vehicles.show', $income->vehicle_id) : route('incomes.index') }}" class="btn btn-secondary px-3">
                 <i class="fas fa-arrow-left me-2"></i>Kembali
             </a>
@@ -325,6 +327,7 @@
             </div>
 
             <!-- Actions Section -->
+            @if(auth()->user() && auth()->user()->canManageIncomes())
             <div class="info-section">
                 <h3 class="section-title">
                     <i class="fas fa-cog"></i>
@@ -351,6 +354,7 @@
                     @endif
                 </div>
             </div>
+            @endif
         </div>
     </div>
 </div>

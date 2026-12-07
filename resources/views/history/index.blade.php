@@ -1171,6 +1171,7 @@
                                     </span>
                                 </div>
                                 <div class="timeline-actions d-flex align-items-center gap-1">
+                                    @if(auth()->user() && auth()->user()->canEditHistory())
                                     <button type="button" 
                                             class="btn-timeline-edit" 
                                             data-id="{{ $record->id }}"
@@ -1188,6 +1189,7 @@
                                         <i class="fas fa-pencil-alt"></i>
                                         <span>Edit</span>
                                     </button>
+                                    @endif
                                     @if(auth()->user() && auth()->user()->canDeleteRecords())
                                     <button type="button" 
                                             class="btn-timeline-delete" 

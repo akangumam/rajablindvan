@@ -22,7 +22,10 @@ class VehicleController extends Controller
         $user = auth()->user();
 
         // Build query based on user type
-        if ($user && $user->isPengelola()) {
+        if ($user && $user->isInvestor()) {
+            $query = Vehicle::with(['fuelFills', 'maintenances', 'expenses', 'location', 'documents'])
+                ->whereIn('id', $user->getOwnedVehicleIds() ?: [0]);
+        } elseif ($user && $user->isPengelola()) {
             // Pengelola sees all vehicles
             $query = Vehicle::with(['fuelFills', 'maintenances', 'expenses', 'location', 'documents']);
         } elseif ($user && $user->isSopir()) {
@@ -277,6 +280,10 @@ class VehicleController extends Controller
      */
     public function show(Request $request, Vehicle $vehicle)
     {
+        if (auth()->user()?->isInvestor() && !auth()->user()->ownsVehicle($vehicle)) {
+            abort(403, 'Anda hanya dapat melihat detail kendaraan milik Anda.');
+        }
+
         // Remember as last accessed vehicle (session & 30-day cookie)
         session(['last_active_vehicle_id' => $vehicle->id]);
         cookie()->queue(cookie('last_active_vehicle_id', $vehicle->id, 60 * 24 * 30));
@@ -389,6 +396,7 @@ class VehicleController extends Controller
         $canManageServices = $user?->canManageServices() ?? false;
         $canManageExpenses = $user?->canManageExpenses() ?? false;
         $canManageIncomes  = $user?->canManageIncomes() ?? false;
+        $canManageFuel     = $user?->canManageFuelFills() ?? false;
         $activities = collect();
 
         if ($includeIncome) {
@@ -431,7 +439,7 @@ class VehicleController extends Controller
                 'amount'     => (float) $fuel->total_cost,
                 'is_income'  => false,
                 'show_url'   => route('fuel-fills.show', $fuel),
-                'edit_url'   => route('fuel-fills.edit', $fuel),
+                'edit_url'   => $canManageFuel ? route('fuel-fills.edit', $fuel) : null,
             ]);
         }
 
@@ -706,6 +714,10 @@ class VehicleController extends Controller
      */
     public function exportPdf(Vehicle $vehicle)
     {
+        if (auth()->user()?->isInvestor() && !auth()->user()->ownsVehicle($vehicle)) {
+            abort(403, 'Anda hanya dapat mengunduh PDF kendaraan milik Anda.');
+        }
+
         // Load relationships
         $vehicle->load(['fuelFills', 'maintenances', 'expenses']);
 

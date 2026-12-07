@@ -22,7 +22,14 @@ class OrderController extends Controller
     public function index(Request $request)
     {
         OrderPhoto::ensureTableExists();
+        $user = auth()->user();
         $query = Order::with(['vehicle.documents', 'customer', 'photos']);
+
+        $ownedVehicleIds = null;
+        if ($user && $user->isInvestor()) {
+            $ownedVehicleIds = $user->getOwnedVehicleIds() ?: [0];
+            $query->whereIn('orders.vehicle_id', $ownedVehicleIds);
+        }
         
         $status = strtolower((string) $request->input('status', 'active'));
         if ($status !== 'all') {
@@ -114,7 +121,15 @@ class OrderController extends Controller
 
         $orders = $query->get();
 
-        return view('orders.index', compact('orders', 'status'));
+        $countBase = Order::query();
+        if ($ownedVehicleIds !== null) {
+            $countBase->whereIn('vehicle_id', $ownedVehicleIds);
+        }
+        $activeOrderCount    = (clone $countBase)->whereIn('status', ['active', 'Active', 'ACTIVE'])->count();
+        $completedOrderCount = (clone $countBase)->whereIn('status', ['completed', 'Completed', 'COMPLETED'])->count();
+        $allOrderCount       = (clone $countBase)->count();
+
+        return view('orders.index', compact('orders', 'status', 'activeOrderCount', 'completedOrderCount', 'allOrderCount'));
     }
 
     /**
@@ -182,6 +197,10 @@ class OrderController extends Controller
      */
     public function show(Order $order)
     {
+        if (auth()->user()?->isInvestor() && !auth()->user()->ownsVehicle((int) $order->vehicle_id)) {
+            abort(403, 'Anda hanya dapat melihat pesanan untuk kendaraan milik Anda.');
+        }
+
         OrderPhoto::ensureTableExists();
         $order->load(['vehicle', 'customer', 'photos.uploader']);
         return view('orders.show', compact('order'));

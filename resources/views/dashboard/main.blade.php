@@ -500,9 +500,11 @@
                     </div>
                     <span>Pendapatan vs Pengeluaran (6 Bulan Terakhir)</span>
                 </div>
+                @if(auth()->user()->canViewReports())
                 <a href="{{ route('reports.index') }}" class="action-link">
                     Lihat Laporan <i class="fas fa-arrow-right"></i>
                 </a>
+                @endif
             </div>
             <div class="chart-container">
                 <canvas id="incomeExpenseChart"></canvas>

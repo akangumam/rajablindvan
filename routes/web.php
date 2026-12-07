@@ -64,9 +64,12 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
         ->name('vehicles.destroy')
         ->middleware('role:super_admin');
 
-    // 4. Special Vehicle Actions - Super Admin, Admin & Sales
+    // 4. Special Vehicle Actions - Super Admin, Admin & Sales (Export PDF also allowed for owning Investor)
+    Route::get('vehicles/{vehicle}/export-pdf', [VehicleController::class, 'exportPdf'])
+        ->name('vehicles.export-pdf')
+        ->middleware('role:super_admin,admin,manager,investor');
+
     Route::group(['middleware' => ['role:super_admin,admin,manager']], function () {
-        Route::get('vehicles/{vehicle}/export-pdf', [VehicleController::class, 'exportPdf'])->name('vehicles.export-pdf');
         Route::get('vehicles/{vehicle}/assign-drivers', [VehicleController::class, 'assignDrivers'])->name('vehicles.assign-drivers');
         Route::post('vehicles/{vehicle}/assign-drivers', [VehicleController::class, 'storeDriverAssignment'])->name('vehicles.store-driver-assignment');
         Route::delete('vehicles/{vehicle}/drivers/{user}', [VehicleController::class, 'removeDriverAssignment'])->name('vehicles.remove-driver-assignment');
@@ -95,14 +98,32 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
 
     // ... (rest of the routes)
 
-    // History - All can view (specific routes BEFORE resource wildcard!)
+    // History - All can view (scoped to own vehicles for Investor; mutations blocked for Investor)
+    Route::get('history', [HistoryController::class, 'index'])->name('history.index');
     Route::get('history/download', [HistoryController::class, 'downloadDetail'])->name('history.download');
-    Route::resource('history', HistoryController::class);
+    Route::middleware(['role:super_admin,admin,manager,operator'])->group(function () {
+        Route::get('history/create', [HistoryController::class, 'create'])->name('history.create');
+        Route::post('history', [HistoryController::class, 'store'])->name('history.store');
+        Route::get('history/{history}/edit', [HistoryController::class, 'edit'])->name('history.edit');
+        Route::put('history/{history}', [HistoryController::class, 'update'])->name('history.update');
+        Route::patch('history/{history}', [HistoryController::class, 'update']);
+        Route::delete('history/{history}', [HistoryController::class, 'destroy'])->name('history.destroy');
+    });
+    Route::get('history/{history}', [HistoryController::class, 'show'])->name('history.show');
 
-    // Fuel Fills - All can view, Operation can create
-    Route::resource('fuel-fills', FuelFillController::class);
-    Route::get('vehicles/{vehicle}/fuel-fills/create', [FuelFillController::class, 'createForVehicle'])
-        ->name('fuel-fills.create-for-vehicle');
+    // Fuel Fills - Write actions blocked for Investor
+    Route::middleware(['role:super_admin,admin,manager,operator'])->group(function () {
+        Route::get('fuel-fills', [FuelFillController::class, 'index'])->name('fuel-fills.index');
+        Route::get('fuel-fills/create', [FuelFillController::class, 'create'])->name('fuel-fills.create');
+        Route::post('fuel-fills', [FuelFillController::class, 'store'])->name('fuel-fills.store');
+        Route::get('fuel-fills/{fuel_fill}/edit', [FuelFillController::class, 'edit'])->name('fuel-fills.edit');
+        Route::put('fuel-fills/{fuel_fill}', [FuelFillController::class, 'update'])->name('fuel-fills.update');
+        Route::patch('fuel-fills/{fuel_fill}', [FuelFillController::class, 'update']);
+        Route::delete('fuel-fills/{fuel_fill}', [FuelFillController::class, 'destroy'])->name('fuel-fills.destroy');
+        Route::get('vehicles/{vehicle}/fuel-fills/create', [FuelFillController::class, 'createForVehicle'])
+            ->name('fuel-fills.create-for-vehicle');
+    });
+    Route::get('fuel-fills/{fuel_fill}', [FuelFillController::class, 'show'])->name('fuel-fills.show');
 
     // Maintenances - All can view; Create/Edit/Delete for Super Admin, Admin & Operation (blocked for Sales)
     Route::middleware(['role:super_admin,admin,operator'])->group(function () {
@@ -121,7 +142,8 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
             ->name('maintenances.create-for-vehicle');
     });
     Route::get('maintenances', [MaintenanceController::class, 'index'])
-        ->name('maintenances.index');
+        ->name('maintenances.index')
+        ->middleware('role:super_admin,admin,manager,operator');
     Route::get('maintenances/{maintenance}', [MaintenanceController::class, 'show'])
         ->name('maintenances.show');
 
@@ -142,25 +164,38 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
             ->name('expenses.create-for-vehicle');
     });
     Route::get('expenses', [ExpenseController::class, 'index'])
-        ->name('expenses.index');
+        ->name('expenses.index')
+        ->middleware('role:super_admin,admin,manager,operator');
     Route::get('expenses/{expense}', [ExpenseController::class, 'show'])
         ->name('expenses.show');
 
-    // Incomes - Super Admin, Admin & Sales
+    // Incomes - Super Admin, Admin & Sales (Show also view-only for owning Investor)
     Route::middleware(['role:super_admin,admin,manager'])->group(function () {
-        Route::resource('incomes', \App\Http\Controllers\IncomeController::class);
+        Route::get('incomes', [\App\Http\Controllers\IncomeController::class, 'index'])->name('incomes.index');
+        Route::get('incomes/create', [\App\Http\Controllers\IncomeController::class, 'create'])->name('incomes.create');
+        Route::post('incomes', [\App\Http\Controllers\IncomeController::class, 'store'])->name('incomes.store');
+        Route::get('incomes/{income}/edit', [\App\Http\Controllers\IncomeController::class, 'edit'])->name('incomes.edit');
+        Route::put('incomes/{income}', [\App\Http\Controllers\IncomeController::class, 'update'])->name('incomes.update');
+        Route::patch('incomes/{income}', [\App\Http\Controllers\IncomeController::class, 'update']);
+        Route::delete('incomes/{income}', [\App\Http\Controllers\IncomeController::class, 'destroy'])->name('incomes.destroy');
         Route::get('vehicles/{vehicle}/incomes/create', [\App\Http\Controllers\IncomeController::class, 'createForVehicle'])
             ->name('incomes.create-for-vehicle');
     });
+    Route::get('incomes/{income}', [\App\Http\Controllers\IncomeController::class, 'show'])
+        ->name('incomes.show')
+        ->middleware('role:super_admin,admin,manager,investor');
 
     // Trips (Rute)
-    Route::resource('trips', \App\Http\Controllers\TripController::class);
-    Route::get('vehicles/{vehicle}/trips/create', [\App\Http\Controllers\TripController::class, 'createForVehicle'])
-        ->name('trips.create-for-vehicle');
+    Route::middleware(['role:super_admin,admin,manager,operator'])->group(function () {
+        Route::resource('trips', \App\Http\Controllers\TripController::class);
+        Route::get('vehicles/{vehicle}/trips/create', [\App\Http\Controllers\TripController::class, 'createForVehicle'])
+            ->name('trips.create-for-vehicle');
+    });
 
     // Customers - Operation can view only; Admin & Sales can create/edit; Super Admin can delete
     Route::get('customers', [\App\Http\Controllers\CustomerController::class, 'index'])
-        ->name('customers.index');
+        ->name('customers.index')
+        ->middleware('role:super_admin,admin,manager,operator');
     Route::middleware(['role:super_admin,admin,manager'])->group(function () {
         Route::get('customers/create', [\App\Http\Controllers\CustomerController::class, 'create'])
             ->name('customers.create');
@@ -176,13 +211,14 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
         ->name('customers.destroy')
         ->middleware('role:super_admin');
     Route::get('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'show'])
-        ->name('customers.show');
+        ->name('customers.show')
+        ->middleware('role:super_admin,admin,manager,operator');
 
-// Checklists - All roles
-Route::resource('checklists', \App\Http\Controllers\ChecklistController::class);
-
-// Reminders - All roles
-Route::resource('reminders', \App\Http\Controllers\ReminderController::class);
+// Checklists & Reminders - Non-investor roles
+Route::middleware(['role:super_admin,admin,manager,operator'])->group(function () {
+    Route::resource('checklists', \App\Http\Controllers\ChecklistController::class);
+    Route::resource('reminders', \App\Http\Controllers\ReminderController::class);
+});
 
 // Orders - Operation: view/edit; Sales: view/create/edit; Admin: view/create/edit/complete; Super Admin: full
 Route::middleware(['role:super_admin,admin,manager'])->group(function () {
@@ -205,13 +241,15 @@ Route::get('orders', [\App\Http\Controllers\OrderController::class, 'index'])
     ->name('orders.index');
 Route::get('orders/{order}', [\App\Http\Controllers\OrderController::class, 'show'])
     ->name('orders.show');
-Route::get('orders/{order}/edit', [\App\Http\Controllers\OrderController::class, 'edit'])
-    ->name('orders.edit');
-Route::put('orders/{order}', [\App\Http\Controllers\OrderController::class, 'update'])
-    ->name('orders.update');
-Route::patch('orders/{order}', [\App\Http\Controllers\OrderController::class, 'update']);
-Route::delete('orders/{order}/photos/{photo}', [\App\Http\Controllers\OrderController::class, 'destroyPhoto'])
-    ->name('orders.photos.destroy');
+Route::middleware(['role:super_admin,admin,manager,operator'])->group(function () {
+    Route::get('orders/{order}/edit', [\App\Http\Controllers\OrderController::class, 'edit'])
+        ->name('orders.edit');
+    Route::put('orders/{order}', [\App\Http\Controllers\OrderController::class, 'update'])
+        ->name('orders.update');
+    Route::patch('orders/{order}', [\App\Http\Controllers\OrderController::class, 'update']);
+    Route::delete('orders/{order}/photos/{photo}', [\App\Http\Controllers\OrderController::class, 'destroyPhoto'])
+        ->name('orders.photos.destroy');
+});
 
 // Rentals - Super Admin, Admin & Sales
 Route::middleware(['role:super_admin,admin,manager'])->group(function () {

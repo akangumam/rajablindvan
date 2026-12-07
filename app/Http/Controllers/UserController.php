@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Investor;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
@@ -23,7 +25,8 @@ class UserController extends Controller
      */
     public function create()
     {
-        return view('users.create');
+        $investors = Investor::orderBy('name')->get(['id', 'name', 'email', 'status']);
+        return view('users.create', compact('investors'));
     }
 
     /**
@@ -31,28 +34,32 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
-        try {
-            $validated = $request->validate([
-                'first_name' => ['required', 'string', 'max:255'],
-                'last_name' => ['required', 'string', 'max:255'],
-                'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
-                'title' => ['nullable', 'string', 'max:255'],
-                'role' => ['required', 'in:super_admin,admin,manager,operator'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
-                'status' => ['required', 'in:active,inactive'],
-            ]);
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'title' => ['nullable', 'string', 'max:255'],
+            'role' => ['required', 'in:super_admin,admin,manager,operator,investor'],
+            'investor_id' => ['nullable', 'required_if:role,investor', 'exists:investors,id'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'status' => ['required', 'in:active,inactive'],
+        ], [
+            'investor_id.required_if' => 'Silakan pilih Profil Investor untuk akun dengan role Investor.',
+        ]);
 
+        try {
             // Combine first and last name for the name field
             $validated['name'] = trim($validated['first_name'] . ' ' . $validated['last_name']);
 
-            // Create user dengan field yang ada di $fillable saja
-            $user = User::create([
-                'name'       => $validated['name'],
-                'first_name' => $validated['first_name'],
-                'last_name'  => $validated['last_name'],
-                'email'      => $validated['email'],
-                'title'      => $validated['title'] ?? null,
-                'user_type'  => 'admin',
+            // Instantiate user dengan field yang ada di $fillable saja
+            $user = new User([
+                'name'        => $validated['name'],
+                'first_name'  => $validated['first_name'],
+                'last_name'   => $validated['last_name'],
+                'email'       => $validated['email'],
+                'title'       => $validated['title'] ?? null,
+                'investor_id' => $validated['role'] === 'investor' ? $validated['investor_id'] : null,
+                'user_type'   => $validated['role'] === 'investor' ? 'investor' : 'admin',
             ]);
 
             // Set field privileged secara eksplisit (tidak ada di $fillable)
@@ -60,7 +67,7 @@ class UserController extends Controller
             $user->is_active = ($validated['status'] === 'active');
             $user->status    = $validated['status'];
             $user->is_verified = true;
-            $user->email_verified_at = now();
+            $user->email_verified_at = Carbon::now();
             $user->save();
 
             // Set role via dedicated method (validasi internal)
@@ -94,8 +101,10 @@ class UserController extends Controller
             $user->first_name = $nameParts[0] ?? '';
             $user->last_name = $nameParts[1] ?? '';
         }
-        
-        return view('users.edit', compact('user'));
+
+        $investors = Investor::orderBy('name')->get(['id', 'name', 'email', 'status']);
+
+        return view('users.edit', compact('user', 'investors'));
     }
 
     /**
@@ -103,26 +112,30 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        try {
-            $validated = $request->validate([
-                'first_name' => ['required', 'string', 'max:255'],
-                'last_name' => ['required', 'string', 'max:255'],
-                'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
-                'title' => ['nullable', 'string', 'max:255'],
-                'role' => ['required', 'in:super_admin,admin,manager,operator'],
-                'status' => ['required', 'in:active,inactive'],
-            ]);
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'title' => ['nullable', 'string', 'max:255'],
+            'role' => ['required', 'in:super_admin,admin,manager,operator,investor'],
+            'investor_id' => ['nullable', 'required_if:role,investor', 'exists:investors,id'],
+            'status' => ['required', 'in:active,inactive'],
+        ], [
+            'investor_id.required_if' => 'Silakan pilih Profil Investor untuk akun dengan role Investor.',
+        ]);
 
+        try {
             // Combine first and last name for the name field
             $validated['name'] = trim($validated['first_name'] . ' ' . $validated['last_name']);
 
             // Update field yang ada di $fillable
             $user->update([
-                'name'       => $validated['name'],
-                'first_name' => $validated['first_name'],
-                'last_name'  => $validated['last_name'],
-                'email'      => $validated['email'],
-                'title'      => $validated['title'] ?? null,
+                'name'        => $validated['name'],
+                'first_name'  => $validated['first_name'],
+                'last_name'   => $validated['last_name'],
+                'email'       => $validated['email'],
+                'title'       => $validated['title'] ?? null,
+                'investor_id' => $validated['role'] === 'investor' ? $validated['investor_id'] : null,
             ]);
 
             // Update field privileged secara eksplisit

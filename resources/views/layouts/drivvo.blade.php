@@ -771,6 +771,8 @@
                     </a>
                 </div>
 
+                @auth
+                @if(Auth::user()->canUseAddNew())
                 <!-- Tambah Baru -->
                 <div class="drivvo-nav-item">
                     <button type="button" class="drivvo-nav-link btn-highlight-blue" onclick="showAddNewModal()" style="width: 100%; text-align: left; border: none; cursor: pointer;">
@@ -778,7 +780,9 @@
                         <span class="nav-text">Add New</span>
                     </button>
                 </div>
+                @endif
 
+                @if(Auth::user()->canViewReminders())
                 <!-- Other Menu Items -->
                 <div class="drivvo-nav-item">
                     <a href="{{ route('reminders.index') }}" class="drivvo-nav-link {{ request()->routeIs('reminders.*') ? 'active' : '' }}">
@@ -786,6 +790,8 @@
                         <span class="nav-text">{{ __('common.reminders') }}</span>
                     </a>
                 </div>
+                @endif
+                @endauth
 
                 @auth
                 @if(Auth::user()->canViewReports())
@@ -808,12 +814,16 @@
                     </a>
                 </div>
 
+                @auth
+                @if(Auth::user()->canViewCustomers())
                 <div class="drivvo-nav-item">
                     <a href="{{ route('customers.index') }}" class="drivvo-nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}">
                         <i class="fas fa-users"></i>
                         <span class="nav-text">Pelanggan</span>
                     </a>
                 </div>
+                @endif
+                @endauth
 
                 <!-- Order List -->
                 <div class="drivvo-nav-item">
@@ -935,12 +945,14 @@
                             'admin' => 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
                             'manager' => 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
                             'operator' => 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+                            'investor' => 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
                         ];
                         $roleNames = [
                             'super_admin' => 'Super Admin',
                             'admin' => 'Admin',
                             'manager' => 'Sales',
                             'operator' => 'Operasional',
+                            'investor' => 'Investor',
                         ];
                         $userRole = Auth::user()->role ?? 'operator';
                     @endphp
@@ -1048,6 +1060,8 @@
         </div>
     </div>
 
+    @auth
+    @if(Auth::user()->canUseAddNew())
     <!-- Tambah Baru Modal -->
     <div class="modal fade" id="addNewModal" tabindex="-1" aria-labelledby="addNewModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -1139,6 +1153,8 @@
             </div>
         </div>
     </div>
+    @endif
+    @endauth
 
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>

@@ -238,6 +238,11 @@ class ExpenseController extends Controller
     public function show(string $id)
     {
         $expense = Expense::with(['vehicle', 'user', 'location'])->findOrFail($id);
+
+        if (auth()->user()?->isInvestor() && (!$expense->vehicle_id || !auth()->user()->ownsVehicle((int) $expense->vehicle_id))) {
+            abort(403, 'Anda hanya dapat melihat data pengeluaran untuk kendaraan milik Anda.');
+        }
+
         return view('expenses.show', compact('expense'));
     }
 

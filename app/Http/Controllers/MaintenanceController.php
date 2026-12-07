@@ -245,6 +245,10 @@ class MaintenanceController extends Controller
      */
     public function show(Maintenance $maintenance)
     {
+        if (auth()->user()?->isInvestor() && (!$maintenance->vehicle_id || !auth()->user()->ownsVehicle((int) $maintenance->vehicle_id))) {
+            abort(403, 'Anda hanya dapat melihat data servis untuk kendaraan milik Anda.');
+        }
+
         $maintenance->load('vehicle');
         return view('maintenances.show', compact('maintenance'));
     }

@@ -194,6 +194,10 @@
                     <span class="badge-role badge-driver">
                         <i class="fas fa-user-cog me-2"></i>Operation
                     </span>
+                @elseif($user->role === 'investor')
+                    <span class="badge-role" style="background: #fef3c7; color: #b45309;">
+                        <i class="fas fa-user-tie me-2"></i>Investor{{ $user->investor ? ' — ' . $user->investor->name : '' }}
+                    </span>
                 @else
                     <span class="badge-role" style="background: #f5f5f5; color: #666;">{{ ucfirst($user->role ?? $user->user_type ?? 'User') }}</span>
                 @endif
