@@ -366,6 +366,35 @@
                     <div class="info-value">{{ $maintenance->description }}</div>
                 </div>
                 @endif
+
+                @if($maintenance->attachment)
+                @php
+                    $mAttRaw = ltrim((string) $maintenance->attachment, '/');
+                    $mAttUrl = str_starts_with($mAttRaw, 'http') ? $mAttRaw : asset('storage/' . $mAttRaw);
+                    $mAttExt = strtolower(pathinfo($mAttRaw, PATHINFO_EXTENSION));
+                    $mIsImg  = in_array($mAttExt, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true);
+                @endphp
+                <div class="divider"></div>
+                <div class="info-row">
+                    <div class="info-label">Lampiran:</div>
+                    <div class="info-value">
+                        @if($mIsImg)
+                        <div class="d-flex flex-column gap-2 align-items-start">
+                            <a href="{{ $mAttUrl }}" target="_blank" rel="noopener">
+                                <img src="{{ $mAttUrl }}" alt="Lampiran Service" class="img-thumbnail" style="max-height: 180px; border-radius: 10px;">
+                            </a>
+                            <a href="{{ $mAttUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-external-link-alt me-1"></i>Lihat Ukuran Penuh
+                            </a>
+                        </div>
+                        @else
+                        <a href="{{ $mAttUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-paperclip me-1"></i>Lihat Lampiran
+                        </a>
+                        @endif
+                    </div>
+                </div>
+                @endif
             </div>
 
             <!-- Cost Information -->

@@ -16,9 +16,12 @@ use App\Models\Maintenance;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\FuelFill;
+use App\Models\UploadedFile;
 use App\Support\PeriodFilter;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class HistoryController extends Controller
 {
@@ -186,6 +189,7 @@ class HistoryController extends Controller
                 $extra['user_id']        = $extra['user_id'] ?? $m->user_id;
                 $extra['driver_name']    = $extra['driver_name'] ?? ($m->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
                 $extra['payment_method'] = $extra['payment_method'] ?? $m->payment_method;
+                $extra['attachment']     = $m->attachment ?: ($extra['attachment'] ?? null);
                 if (empty($record->description) && !empty($m->notes)) {
                     $record->description = $m->notes;
                 }
@@ -199,12 +203,14 @@ class HistoryController extends Controller
                 $extra['user_id']        = $extra['user_id'] ?? $e->user_id;
                 $extra['driver_name']    = $extra['driver_name'] ?? ($e->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
                 $extra['payment_method'] = $extra['payment_method'] ?? $e->payment_method;
+                $extra['attachment']     = $e->attachment ?: ($extra['attachment'] ?? null);
             } elseif (str_ends_with((string)$record->related_type, 'Income') && isset($incomes[$record->related_id])) {
                 $inc = $incomes[$record->related_id];
                 $extra['income_type'] = $extra['income_type'] ?? $inc->type;
                 $extra['time']        = $extra['time'] ?? ($inc->income_time ? substr((string)$inc->income_time, 0, 5) : null);
                 $extra['user_id']     = $extra['user_id'] ?? $inc->user_id;
                 $extra['driver_name'] = $extra['driver_name'] ?? ($inc->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
+                $extra['attachment']  = $inc->attachment ?: ($extra['attachment'] ?? null);
             } elseif (str_ends_with((string)$record->related_type, 'FuelFill') && isset($fuelFills[$record->related_id])) {
                 $f = $fuelFills[$record->related_id];
                 $extra['fuel_type']       = $extra['fuel_type'] ?? $f->fuel_type;
@@ -213,6 +219,7 @@ class HistoryController extends Controller
                 $extra['time']            = $extra['time'] ?? ($f->time ? substr((string)$f->time, 0, 5) : null);
                 $extra['driver_name']     = $extra['driver_name'] ?? $f->driver;
                 $extra['payment_method']  = $extra['payment_method'] ?? $f->payment_method;
+                $extra['attachment']      = $f->attachment ?: ($extra['attachment'] ?? null);
             } else {
                 // Standalone history record fallback for driver_name & service_items
                 if (in_array($record->type, ['service', 'oil_change']) && empty($extra['service_items']) && !empty($extra['service_type'])) {
@@ -353,6 +360,9 @@ class HistoryController extends Controller
             // Expense & Income specific fields
             'expense_type'       => 'nullable|string|max:255',
             'income_type'        => 'nullable|string|max:255',
+            // Attachment
+            'attachment'         => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx|max:5120',
+            'remove_attachment'  => 'nullable|boolean',
         ]);
 
         // Merge extra_data safely
@@ -457,6 +467,9 @@ class HistoryController extends Controller
             }
         }
 
+        $attachmentSync = $this->syncUpdatedAttachment($request, $record, $extraData);
+        $descriptionVal = $validated['description'] ?? $record->description;
+
         // Update HistoryRecord
         $record->update([
             'date'        => $validated['date'],
@@ -464,7 +477,7 @@ class HistoryController extends Controller
             'cost'        => $validated['cost'],
             'odometer'    => $request->has('odometer') ? $validated['odometer'] : $record->odometer,
             'location'    => $location,
-            'description' => $validated['description'],
+            'description' => $descriptionVal,
             'extra_data'  => $extraData,
         ]);
 
@@ -472,13 +485,13 @@ class HistoryController extends Controller
         if ($record->related_type && $record->related_id) {
             try {
                 if (str_ends_with((string)$record->related_type, 'FuelFill')) {
-                    FuelFill::withoutEvents(function () use ($record, $validated, $extraData, $location) {
+                    FuelFill::withoutEvents(function () use ($record, $validated, $extraData, $location, $descriptionVal, $attachmentSync) {
                         $fuel = FuelFill::find($record->related_id);
                         if ($fuel) {
                             $fuelUpdate = [
                                 'fill_date'      => $validated['date'],
                                 'time'           => $extraData['time'] ?? $fuel->time,
-                                'notes'          => $validated['description'],
+                                'notes'          => $descriptionVal,
                                 'gas_station'    => $location,
                                 'spbu'           => $location,
                                 'payment_method' => $extraData['payment_method'] ?? $fuel->payment_method,
@@ -501,18 +514,21 @@ class HistoryController extends Controller
                             } else {
                                 $fuelUpdate['total_cost'] = $validated['cost'];
                             }
+                            if ($attachmentSync['changed']) {
+                                $fuelUpdate['attachment'] = $attachmentSync['path'];
+                            }
                             $fuel->update($fuelUpdate);
                         }
                     });
                 } elseif (str_ends_with((string)$record->related_type, 'Maintenance')) {
-                    Maintenance::withoutEvents(function () use ($record, $validated, $extraData, $location, $serviceBreakdownText) {
+                    Maintenance::withoutEvents(function () use ($record, $validated, $extraData, $location, $serviceBreakdownText, $descriptionVal, $attachmentSync) {
                         $maintenance = Maintenance::find($record->related_id);
                         if ($maintenance) {
                             $maintenanceUpdate = [
                                 'maintenance_date' => $validated['date'],
                                 'service_date'     => $validated['date'],
                                 'service_time'     => $extraData['time'] ?? $maintenance->service_time,
-                                'notes'            => $validated['description'],
+                                'notes'            => $descriptionVal,
                                 'cost'             => $validated['cost'],
                                 'total_cost'       => $validated['cost'],
                                 'workshop'         => $location,
@@ -529,11 +545,14 @@ class HistoryController extends Controller
                             if (!empty($extraData['service_type'])) {
                                 $maintenanceUpdate['service_type'] = $extraData['service_type'];
                             }
+                            if ($attachmentSync['changed']) {
+                                $maintenanceUpdate['attachment'] = $attachmentSync['path'];
+                            }
                             $maintenance->update($maintenanceUpdate);
                         }
                     });
                 } elseif (str_ends_with((string)$record->related_type, 'Expense')) {
-                    Expense::withoutEvents(function () use ($record, $validated, $extraData, $location, $finalTitle) {
+                    Expense::withoutEvents(function () use ($record, $validated, $extraData, $location, $finalTitle, $descriptionVal, $attachmentSync) {
                         $exp = Expense::find($record->related_id);
                         if ($exp) {
                             $expUpdate = [
@@ -543,7 +562,7 @@ class HistoryController extends Controller
                                 'total_cost'     => $validated['cost'],
                                 'place'          => $location,
                                 'description'    => $finalTitle,
-                                'notes'          => $validated['description'],
+                                'notes'          => $descriptionVal,
                                 'payment_method' => $extraData['payment_method'] ?? $exp->payment_method,
                                 'user_id'        => $extraData['user_id'] ?? $exp->user_id,
                             ];
@@ -554,11 +573,14 @@ class HistoryController extends Controller
                             if (isset($validated['odometer'])) {
                                 $expUpdate['odometer'] = $validated['odometer'];
                             }
+                            if ($attachmentSync['changed']) {
+                                $expUpdate['attachment'] = $attachmentSync['path'];
+                            }
                             $exp->update($expUpdate);
                         }
                     });
                 } elseif (str_ends_with((string)$record->related_type, 'Income')) {
-                    Income::withoutEvents(function () use ($record, $validated, $extraData, $finalTitle) {
+                    Income::withoutEvents(function () use ($record, $validated, $extraData, $finalTitle, $descriptionVal, $attachmentSync) {
                         $income = Income::find($record->related_id);
                         if ($income) {
                             $incomeUpdate = [
@@ -566,12 +588,15 @@ class HistoryController extends Controller
                                 'income_time' => $extraData['time'] ?? $income->income_time,
                                 'amount'      => $validated['cost'],
                                 'type'        => $extraData['income_type'] ?? $finalTitle,
-                                'notes'       => $validated['description'],
-                                'description' => $validated['description'] ?? ($extraData['income_type'] ?? $finalTitle),
+                                'notes'       => $descriptionVal,
+                                'description' => $descriptionVal ?? ($extraData['income_type'] ?? $finalTitle),
                                 'user_id'     => $extraData['user_id'] ?? $income->user_id,
                             ];
                             if (isset($validated['odometer'])) {
                                 $incomeUpdate['odometer'] = $validated['odometer'];
+                            }
+                            if ($attachmentSync['changed']) {
+                                $incomeUpdate['attachment'] = $attachmentSync['path'];
                             }
                             $income->update($incomeUpdate);
                         }
@@ -631,5 +656,89 @@ class HistoryController extends Controller
 
         return redirect()->route('history.index', ['vehicle_id' => $vehicleId])
             ->with('success', 'Catatan riwayat berhasil dihapus!');
+    }
+
+    /**
+     * Resolve storage folder & category metadata by related model type.
+     */
+    private function resolveAttachmentMeta(?string $relatedType): array
+    {
+        $typeStr = (string) $relatedType;
+        if (str_ends_with($typeStr, 'Maintenance')) {
+            return ['folder' => 'maintenances', 'category' => 'service'];
+        }
+        if (str_ends_with($typeStr, 'Expense')) {
+            return ['folder' => 'expenses', 'category' => 'expense'];
+        }
+        if (str_ends_with($typeStr, 'Income')) {
+            return ['folder' => 'incomes', 'category' => 'income'];
+        }
+        if (str_ends_with($typeStr, 'FuelFill')) {
+            return ['folder' => 'fuel_fills', 'category' => 'fuel_fill'];
+        }
+        return ['folder' => 'history', 'category' => 'other'];
+    }
+
+    /**
+     * Handle uploading/replacing/removing attachment during history update.
+     *
+     * @return array{changed: bool, path: ?string}
+     */
+    private function syncUpdatedAttachment(Request $request, HistoryRecord $record, array &$extraData): array
+    {
+        $existingPath = $extraData['attachment'] ?? null;
+        if (empty($existingPath) && $record->related_type && $record->related_id) {
+            $modelMap = [
+                'Maintenance' => Maintenance::class,
+                'Expense'     => Expense::class,
+                'Income'      => Income::class,
+                'FuelFill'    => FuelFill::class,
+            ];
+            foreach ($modelMap as $suffix => $cls) {
+                if (str_ends_with((string) $record->related_type, $suffix)) {
+                    $existingPath = $cls::where('id', $record->related_id)->value('attachment');
+                    break;
+                }
+            }
+        }
+
+        if ($request->boolean('remove_attachment')) {
+            if ($existingPath && !str_starts_with((string) $existingPath, 'http')) {
+                Storage::disk('public')->delete($existingPath);
+                UploadedFile::where('file_path', $existingPath)->delete();
+            }
+            unset($extraData['attachment']);
+            return ['changed' => true, 'path' => null];
+        }
+
+        if ($request->hasFile('attachment')) {
+            if ($existingPath && !str_starts_with((string) $existingPath, 'http')) {
+                Storage::disk('public')->delete($existingPath);
+                UploadedFile::where('file_path', $existingPath)->delete();
+            }
+
+            $meta         = $this->resolveAttachmentMeta($record->related_type);
+            $file         = $request->file('attachment');
+            $extension    = strtolower((string) $file->getClientOriginalExtension());
+            $storedName   = Str::uuid() . ($extension ? '.' . $extension : '');
+            $path         = $file->storeAs($meta['folder'], $storedName, 'public');
+            $mimeType     = (string) $file->getMimeType();
+            $fileType     = $extension === 'pdf' ? 'pdf' : (str_contains($mimeType, 'image') ? 'image' : 'file');
+
+            UploadedFile::create([
+                'original_name' => $file->getClientOriginalName(),
+                'stored_name'   => $storedName,
+                'file_path'     => $path,
+                'mime_type'     => $mimeType,
+                'file_size'     => $file->getSize(),
+                'file_type'     => $fileType,
+                'category'      => $meta['category'],
+            ]);
+
+            $extraData['attachment'] = $path;
+            return ['changed' => true, 'path' => $path];
+        }
+
+        return ['changed' => false, 'path' => $existingPath];
     }
 }

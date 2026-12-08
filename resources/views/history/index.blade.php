@@ -486,6 +486,36 @@
     }
 
     /* History Timeline Search Box */
+    .history-attachment-box {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+        margin-bottom: 10px;
+        padding: 10px 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+    }
+
+    .history-attachment-thumb {
+        width: 56px;
+        height: 56px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        flex-shrink: 0;
+        background: #ffffff;
+    }
+
+    .history-attachment-thumb:hover {
+        transform: scale(1.04);
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    }
+
     .history-search-wrapper {
         position: relative;
         flex: 1 1 260px;
@@ -1075,6 +1105,62 @@
                             </div>
                             @endif
 
+                            @if(!empty($details['attachment']))
+                            @php
+                                $attRaw     = ltrim((string) $details['attachment'], '/');
+                                $attUrl     = str_starts_with($attRaw, 'http') ? $attRaw : asset('storage/' . $attRaw);
+                                $attExt     = strtolower(pathinfo($attRaw, PATHINFO_EXTENSION));
+                                $isImageAtt = in_array($attExt, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true);
+                                $attTitle   = $record->title ?: ucwords(str_replace('_', ' ', $record->type));
+                                $attDateStr = \Carbon\Carbon::parse($record->date)->format('d M Y');
+                            @endphp
+                            <div class="history-attachment-box">
+                                @if($isImageAtt)
+                                <img src="{{ $attUrl }}"
+                                     alt="Lampiran {{ $attTitle }}"
+                                     class="history-attachment-thumb"
+                                     data-att-url="{{ $attUrl }}"
+                                     data-att-title="{{ $attTitle }} ({{ $attDateStr }})"
+                                     onclick="openHistoryAttachmentModal(this)"
+                                     title="Klik untuk memperbesar foto">
+                                <div class="d-flex flex-column gap-1 flex-grow-1">
+                                    <span class="fw-semibold text-dark" style="font-size: 12.5px;">
+                                        <i class="fas fa-image text-primary me-1"></i>Lampiran Foto
+                                    </span>
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
+                                                style="font-size: 12px;"
+                                                data-att-url="{{ $attUrl }}"
+                                                data-att-title="{{ $attTitle }} ({{ $attDateStr }})"
+                                                onclick="openHistoryAttachmentModal(this)">
+                                            <i class="fas fa-search-plus me-1"></i>Lihat Foto
+                                        </button>
+                                        <a href="{{ $attUrl }}"
+                                           target="_blank"
+                                           rel="noopener"
+                                           class="btn btn-sm btn-light border rounded-pill px-3 py-1"
+                                           style="font-size: 12px;">
+                                            <i class="fas fa-external-link-alt me-1"></i>Buka Tab Baru
+                                        </a>
+                                    </div>
+                                </div>
+                                @else
+                                <i class="fas fa-file-alt text-primary" style="font-size: 20px;"></i>
+                                <div class="d-flex align-items-center justify-content-between gap-2 flex-grow-1 flex-wrap">
+                                    <span class="fw-semibold text-dark" style="font-size: 12.5px;">Lampiran Dokumen ({{ strtoupper($attExt ?: 'FILE') }})</span>
+                                    <a href="{{ $attUrl }}"
+                                       target="_blank"
+                                       rel="noopener"
+                                       class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
+                                       style="font-size: 12px;">
+                                        <i class="fas fa-paperclip me-1"></i>Lihat Lampiran
+                                    </a>
+                                </div>
+                                @endif
+                            </div>
+                            @endif
+
                             <div class="timeline-cost {{ $record->type === 'income' ? 'text-success' : '' }}">
                                 {{ $record->type === 'income' ? '+' : '' }}Rp {{ number_format($record->cost, 0, ',', '.') }}
                             </div>
@@ -1168,6 +1254,29 @@
     </div>
 </div>
 
+<!-- Modal Lightbox Lampiran Riwayat -->
+<div class="modal fade" id="historyAttachmentModal" tabindex="-1" aria-labelledby="historyAttachmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content" style="border: none; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 48px rgba(15, 23, 42, 0.25);">
+            <div class="modal-header" style="padding: 14px 20px; border-bottom: 1px solid #e2e8f0; background: #ffffff;">
+                <h6 class="modal-title fw-bold mb-0 text-dark" id="historyAttachmentModalLabel">
+                    <i class="fas fa-image text-primary me-2"></i><span id="historyAttachmentModalTitle">Lampiran Foto</span>
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center p-3" style="background: #0f172a;">
+                <img id="historyAttachmentModalImg" src="" alt="Lampiran Foto" class="img-fluid rounded" style="max-height: 70vh; object-fit: contain;">
+            </div>
+            <div class="modal-footer justify-content-between" style="padding: 12px 20px; background: #ffffff; border-top: 1px solid #e2e8f0;">
+                <a id="historyAttachmentOpenTab" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                    <i class="fas fa-external-link-alt me-1"></i>Buka di Tab Baru
+                </a>
+                <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @if($selectedVehicle)
 <!-- Modal Edit History -->
 <div class="modal fade" id="editHistoryModal" tabindex="-1" aria-labelledby="editHistoryModalLabel" aria-hidden="true">
@@ -1185,7 +1294,7 @@
                 </div>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="editHistoryForm" method="POST" action="">
+            <form id="editHistoryForm" method="POST" action="" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 <input type="hidden" name="id" id="edit_record_id">
@@ -1357,6 +1466,31 @@
                                 <i class="fas fa-sticky-note me-1 text-primary"></i>Catatan / Deskripsi
                             </label>
                             <textarea name="description" id="edit_description" class="form-control" rows="2" placeholder="Catatan tambahan (opsional)..." style="border-radius: 10px;"></textarea>
+                        </div>
+
+                        <!-- Lampiran Foto / Dokumen -->
+                        <div class="col-12">
+                            <label class="form-label fw-semibold" style="font-size: 13px; color: #2c3e50;">
+                                <i class="fas fa-paperclip me-1 text-primary"></i>Lampiran (Foto / Bukti)
+                            </label>
+                            <div id="edit_attachment_preview_wrap" class="d-none mb-2 p-2 bg-white border rounded-3">
+                                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img id="edit_attachment_img" src="" alt="Preview lampiran" style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: none;">
+                                        <a id="edit_attachment_link" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                            <i class="fas fa-external-link-alt me-1"></i>Lihat Lampiran Saat Ini
+                                        </a>
+                                    </div>
+                                    <div class="form-check m-0">
+                                        <input class="form-check-input" type="checkbox" value="1" id="edit_remove_attachment" name="remove_attachment">
+                                        <label class="form-check-label text-danger small" for="edit_remove_attachment">
+                                            Hapus lampiran
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="file" name="attachment" id="edit_attachment" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx" style="border-radius: 10px;">
+                            <small class="text-muted" style="font-size: 11.5px;">Opsional: unggah file baru (JPG, PNG, PDF, DOC maks. 5MB) untuk menambah/mengganti lampiran.</small>
                         </div>
                     </div>
                 </div>
@@ -1722,6 +1856,31 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('edit_cost').value = cost || '';
             document.getElementById('edit_description').value = description || '';
 
+            // Preview / Reset Attachment Field
+            const attWrap = document.getElementById('edit_attachment_preview_wrap');
+            const attImg  = document.getElementById('edit_attachment_img');
+            const attLink = document.getElementById('edit_attachment_link');
+            const attFile = document.getElementById('edit_attachment');
+            const attRem  = document.getElementById('edit_remove_attachment');
+            if (attFile) attFile.value = '';
+            if (attRem)  attRem.checked = false;
+            if (attWrap) {
+                const rawAtt = (extra.attachment || '').toString().replace(/^\/+/, '');
+                if (rawAtt) {
+                    const attUrl = rawAtt.startsWith('http') ? rawAtt : '{{ asset("storage") }}/' + rawAtt;
+                    const ext = rawAtt.split('.').pop().toLowerCase();
+                    const isImg = ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(ext);
+                    if (attLink) attLink.href = attUrl;
+                    if (attImg) {
+                        attImg.src = isImg ? attUrl : '';
+                        attImg.style.display = isImg ? 'block' : 'none';
+                    }
+                    attWrap.classList.remove('d-none');
+                } else {
+                    attWrap.classList.add('d-none');
+                }
+            }
+
             // Set Location (Place)
             setModalLocationValue(location || extra.workshop || '');
 
@@ -1982,5 +2141,23 @@ if (historyItemSearch) {
         });
     }
 }
+
+window.openHistoryAttachmentModal = function(el) {
+    const url = el?.getAttribute('data-att-url');
+    const title = el?.getAttribute('data-att-title') || 'Lampiran Foto';
+    if (!url) return;
+
+    const imgEl = document.getElementById('historyAttachmentModalImg');
+    const titleEl = document.getElementById('historyAttachmentModalTitle');
+    const tabEl = document.getElementById('historyAttachmentOpenTab');
+    if (imgEl) imgEl.src = url;
+    if (titleEl) titleEl.textContent = title;
+    if (tabEl) tabEl.href = url;
+
+    const modalEl = document.getElementById('historyAttachmentModal');
+    if (modalEl && window.bootstrap) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+};
 </script>
 @endsection
