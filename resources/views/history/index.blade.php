@@ -32,6 +32,22 @@
 </div>
 @endif
 
+{{-- Validasi dari form Edit Riwayat (mis. odometer di luar rentang) — sebelumnya tidak tampil sama sekali --}}
+@if($errors->any())
+<div class="alert alert-danger alert-dismissible fade show d-flex align-items-start mb-3" role="alert" style="border-radius: 12px; border: none; box-shadow: 0 2px 8px rgba(231, 76, 60, 0.15); background: #fdeeee; color: #e74c3c;">
+    <i class="fas fa-exclamation-circle me-2 mt-1" style="font-size: 18px;"></i>
+    <div style="flex: 1; font-weight: 500;">
+        Perubahan belum disimpan:
+        <ul class="mb-0 mt-1 ps-3">
+            @foreach($errors->all() as $errorMessage)
+                <li>{{ $errorMessage }}</li>
+            @endforeach
+        </ul>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+</div>
+@endif
+
 <style>
     /* Timeline Action Buttons */
     .btn-timeline-edit {

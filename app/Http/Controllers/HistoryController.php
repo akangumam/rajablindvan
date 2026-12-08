@@ -23,6 +23,8 @@ use App\Support\OdometerValidator;
 use App\Support\PeriodFilter;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -569,6 +571,10 @@ class HistoryController extends Controller
         $attachmentSync = $this->syncUpdatedAttachment($request, $record, $extraData);
         $descriptionVal = $validated['description'] ?? $record->description;
 
+        // Semua perubahan (riwayat, data sumber, tanggal kadaluarsa & odometer kendaraan)
+        // disimpan dalam satu transaksi: jika satu langkah gagal, tidak ada yang tersimpan sebagian.
+        DB::beginTransaction();
+        try {
         // Update HistoryRecord
         $record->update([
             'date'        => $validated['date'],
@@ -715,12 +721,26 @@ class HistoryController extends Controller
                 }
             } catch (\Exception $e) {
                 \Log::warning('Error syncing history to related record: ' . $e->getMessage());
+                throw $e;
             }
         }
 
         // Keep vehicle latest odometer updated if higher
         if (!empty($validated['odometer']) && $validated['odometer'] > ($vehicle->odometer ?? 0)) {
             $vehicle->update(['odometer' => $validated['odometer']]);
+        }
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Gagal memperbarui riwayat #' . $record->id . ': ' . $e->getMessage(), ['exception' => $e]);
+
+            $message = 'Perubahan gagal disimpan, tidak ada data yang diubah. Silakan coba lagi atau hubungi admin.';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => $message], 500);
+            }
+            return redirect()->route('history.index', ['vehicle_id' => $record->vehicle_id])
+                ->with('error', $message);
         }
 
         if ($request->ajax() || $request->wantsJson()) {

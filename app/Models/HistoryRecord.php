@@ -30,6 +30,19 @@ class HistoryRecord extends Model
     ];
 
     /**
+     * Kolom history_records.odometer bertipe integer, sedangkan sumbernya (expense, dll.)
+     * berupa decimal. Bulatkan ke KM utuh; kosong/0 disimpan sebagai null.
+     */
+    public static function normalizeOdometer($value): ?int
+    {
+        if ($value === null || $value === '' || !is_numeric($value)) {
+            return null;
+        }
+        $km = (int) round((float) $value);
+        return $km > 0 ? $km : null;
+    }
+
+    /**
      * Relationship to vehicle
      */
     public function vehicle()
@@ -256,7 +269,7 @@ class HistoryRecord extends Model
             'description' => $expense->notes,
             'location' => $locationName,
             'cost' => $expense->amount ?? $expense->cost,
-            'odometer' => null,
+            'odometer' => static::normalizeOdometer($expense->odometer),
             'date' => $expense->expense_date,
             'extra_data' => array_filter([
                 'category'              => $matchedExpenseType ?: $expense->category,

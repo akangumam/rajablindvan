@@ -55,7 +55,7 @@ class ExpenseObserver
                 'description' => $expense->notes,
                 'location' => $locationName,
                 'cost' => $expense->amount ?? $expense->total_cost,
-                'odometer' => $expense->odometer,
+                'odometer' => HistoryRecord::normalizeOdometer($expense->odometer),
                 'date' => $expense->expense_date,
                 'extra_data' => array_filter([
                     'category'              => $expense->category,
