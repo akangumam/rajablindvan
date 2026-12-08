@@ -555,34 +555,78 @@ class DashboardController extends Controller
         ?array $ownerVehicleIds = null,
         string $ownershipLabel = 'Semua Kepemilikan'
     ) {
-        $incomeQuery = Income::query();
-        $expenseQuery = Expense::query();
-
         $range = $this->resolvePeriodRange($period, $customStart, $customEnd);
-        if ($range['start'] && $range['end']) {
-            $startDate = $range['start']->toDateString();
-            $endDate   = $range['end']->toDateString();
-            $incomeQuery->whereDate('income_date', '>=', $startDate)
-                ->whereDate('income_date', '<=', $endDate);
-            $expenseQuery->whereDate('expense_date', '>=', $startDate)
-                ->whereDate('expense_date', '<=', $endDate);
-        }
+        $startDate = ($range['start'] && $range['end']) ? $range['start']->toDateString() : null;
+        $endDate   = ($range['start'] && $range['end']) ? $range['end']->toDateString() : null;
 
-        $this->applyFinancialScope($incomeQuery, $expenseQuery, $locationId, $scopedVehicleIds, $ownerVehicleIds);
+        $totals = $this->sumFinancials($startDate, $endDate, $locationId, $scopedVehicleIds, $ownerVehicleIds);
 
-        $monthlyIncome  = (float) $incomeQuery->sum('amount');
-        $monthlyExpense = (float) $expenseQuery->sum('amount');
-        
         return [
-            'monthlyIncome'           => $monthlyIncome,
-            'monthlyExpense'          => $monthlyExpense,
-            'monthlyProfit'           => $monthlyIncome - $monthlyExpense,
+            'monthlyIncome'           => $totals['income'],
+            'monthlyExpense'          => $totals['expense'],
+            'monthlyProfit'           => $totals['income'] - $totals['expense'],
             'financialPeriodLabel'    => $range['label'],
             'financialPeriodBtnLabel' => $range['btnLabel'],
             'financialOwnershipLabel' => $ownershipLabel,
         ];
     }
-    
+
+    /**
+     * Total pendapatan & total biaya untuk rentang tanggal (null = tanpa batas).
+     *
+     * Biaya = Pengeluaran (expenses.amount) + Servis (maintenances.cost), sama dengan
+     * "Total Biaya" di halaman detail kendaraan. BBM tidak termasuk.
+     *
+     * @return array{income: float, expense: float, other_expense: float, service: float}
+     */
+    private function sumFinancials(
+        ?string $startDate,
+        ?string $endDate,
+        $locationId,
+        ?array $scopedVehicleIds,
+        ?array $ownerVehicleIds
+    ): array {
+        $incomeQuery      = Income::query();
+        $expenseQuery     = Expense::query();
+        $maintenanceQuery = Maintenance::query();
+
+        if ($startDate !== null && $endDate !== null) {
+            $incomeQuery->whereDate('income_date', '>=', $startDate)->whereDate('income_date', '<=', $endDate);
+            $expenseQuery->whereDate('expense_date', '>=', $startDate)->whereDate('expense_date', '<=', $endDate);
+            $maintenanceQuery->whereDate('maintenance_date', '>=', $startDate)->whereDate('maintenance_date', '<=', $endDate);
+        }
+
+        $this->applyFinancialScope($incomeQuery, $expenseQuery, $locationId, $scopedVehicleIds, $ownerVehicleIds);
+        $this->applyVehicleScope($maintenanceQuery, $locationId, $scopedVehicleIds, $ownerVehicleIds);
+
+        $otherExpense = (float) $expenseQuery->sum('amount');
+        $service      = (float) $maintenanceQuery->sum('cost');
+
+        return [
+            'income'        => (float) $incomeQuery->sum('amount'),
+            'expense'       => $otherExpense + $service,
+            'other_expense' => $otherExpense,
+            'service'       => $service,
+        ];
+    }
+
+    /**
+     * Scope by vehicle (lokasi, kendaraan yang boleh dilihat, kepemilikan) untuk tabel
+     * tanpa kolom location_id, mis. maintenances.
+     */
+    private function applyVehicleScope($query, $locationId, ?array $scopedVehicleIds, ?array $ownerVehicleIds): void
+    {
+        if ($scopedVehicleIds !== null) {
+            $query->whereIn('vehicle_id', $scopedVehicleIds);
+        }
+        if ($ownerVehicleIds !== null) {
+            $query->whereIn('vehicle_id', $ownerVehicleIds);
+        }
+        if ($locationId) {
+            $query->whereHas('vehicle', fn($q) => $q->where('location_id', $locationId));
+        }
+    }
+
     private function getRentalExpiryMonitoring($locationId, ?array $scopedVehicleIds = null)
     {
         $rentalExpiryMonitoring = [];
@@ -647,6 +691,22 @@ class DashboardController extends Controller
         $expense  = [];
         $subtitle = '6 Bulan Terakhir';
 
+        // Satu titik grafik = total untuk satu rentang tanggal (hari atau bulan)
+        $addPoint = function (string $label, string $from, string $to) use (&$labels, &$income, &$expense, $locationId, $scopedVehicleIds, $ownerVehicleIds) {
+            $totals    = $this->sumFinancials($from, $to, $locationId, $scopedVehicleIds, $ownerVehicleIds);
+            $labels[]  = $label;
+            $income[]  = $totals['income'];
+            $expense[] = $totals['expense'];
+        };
+        $result = function () use (&$labels, &$income, &$expense, &$subtitle) {
+            return [
+                'labels'   => $labels,
+                'income'   => $income,
+                'expense'  => $expense,
+                'subtitle' => $subtitle,
+            ];
+        };
+
         $range = $this->resolvePeriodRange($period, $customStart, $customEnd);
 
         if ($period === 'custom' && $range['start'] && $range['end']) {
@@ -657,24 +717,12 @@ class DashboardController extends Controller
             if ($startDt->diffInDays($endDt) <= 31) {
                 $cursor = $startDt->copy();
                 while ($cursor->lte($endDt)) {
-                    $dateStr  = $cursor->toDateString();
-                    $labels[] = $cursor->format('d M');
-
-                    $incQ = Income::whereDate('income_date', $dateStr);
-                    $expQ = Expense::whereDate('expense_date', $dateStr);
-                    $this->applyFinancialScope($incQ, $expQ, $locationId, $scopedVehicleIds, $ownerVehicleIds);
-
-                    $income[]  = (float) $incQ->sum('amount');
-                    $expense[] = (float) $expQ->sum('amount');
+                    $dateStr = $cursor->toDateString();
+                    $addPoint($cursor->format('d M'), $dateStr, $dateStr);
                     $cursor->addDay();
                 }
 
-                return [
-                    'labels'   => $labels,
-                    'income'   => $income,
-                    'expense'  => $expense,
-                    'subtitle' => $subtitle,
-                ];
+                return $result();
             }
 
             $cursor   = $startDt->copy()->startOfMonth();
@@ -683,36 +731,27 @@ class DashboardController extends Controller
             $maxBound = $endDt->toDateString();
 
             while ($cursor->lte($endCap)) {
-                $labels[]  = $cursor->format('M Y');
                 $bucketMin = max($minBound, $cursor->copy()->startOfMonth()->toDateString());
                 $bucketMax = min($maxBound, $cursor->copy()->endOfMonth()->toDateString());
-
-                $incQ = Income::whereDate('income_date', '>=', $bucketMin)->whereDate('income_date', '<=', $bucketMax);
-                $expQ = Expense::whereDate('expense_date', '>=', $bucketMin)->whereDate('expense_date', '<=', $bucketMax);
-                $this->applyFinancialScope($incQ, $expQ, $locationId, $scopedVehicleIds, $ownerVehicleIds);
-
-                $income[]  = (float) $incQ->sum('amount');
-                $expense[] = (float) $expQ->sum('amount');
+                $addPoint($cursor->format('M Y'), $bucketMin, $bucketMax);
                 $cursor->addMonthNoOverflow();
             }
 
-            return [
-                'labels'   => $labels,
-                'income'   => $income,
-                'expense'  => $expense,
-                'subtitle' => $subtitle,
-            ];
+            return $result();
         }
 
         if ($period === 'all') {
             $subtitle = 'Semua Waktu';
-            $incMinQ = Income::query();
-            $expMinQ = Expense::query();
+            $incMinQ  = Income::query();
+            $expMinQ  = Expense::query();
+            $mntMinQ  = Maintenance::query();
             $this->applyFinancialScope($incMinQ, $expMinQ, $locationId, $scopedVehicleIds, $ownerVehicleIds);
+            $this->applyVehicleScope($mntMinQ, $locationId, $scopedVehicleIds, $ownerVehicleIds);
 
             $minDates = collect([
                 $incMinQ->min('income_date'),
                 $expMinQ->min('expense_date'),
+                $mntMinQ->min('maintenance_date'),
             ])->filter()->map(fn($d) => Carbon::parse($d)->startOfMonth());
 
             $currentMonth = Carbon::now()->startOfMonth();
@@ -728,22 +767,11 @@ class DashboardController extends Controller
 
             $cursor = $startMonth->copy();
             while ($cursor->lte($currentMonth)) {
-                $labels[] = $cursor->format('M Y');
-                $incQ = Income::whereYear('income_date', $cursor->year)->whereMonth('income_date', $cursor->month);
-                $expQ = Expense::whereYear('expense_date', $cursor->year)->whereMonth('expense_date', $cursor->month);
-                $this->applyFinancialScope($incQ, $expQ, $locationId, $scopedVehicleIds, $ownerVehicleIds);
-
-                $income[]  = (float) $incQ->sum('amount');
-                $expense[] = (float) $expQ->sum('amount');
+                $addPoint($cursor->format('M Y'), $cursor->copy()->startOfMonth()->toDateString(), $cursor->copy()->endOfMonth()->toDateString());
                 $cursor->addMonthNoOverflow();
             }
 
-            return [
-                'labels'   => $labels,
-                'income'   => $income,
-                'expense'  => $expense,
-                'subtitle' => $subtitle,
-            ];
+            return $result();
         }
 
         // 'this_month' or 'last_month': 6-month trend anchored at selected month
@@ -756,22 +784,10 @@ class DashboardController extends Controller
         }
 
         for ($i = 5; $i >= 0; $i--) {
-            $date     = $anchorMonth->copy()->subMonthsNoOverflow($i);
-            $labels[] = $date->format('M Y');
-
-            $incomeQuery  = Income::whereYear('income_date', $date->year)->whereMonth('income_date', $date->month);
-            $expenseQuery = Expense::whereYear('expense_date', $date->year)->whereMonth('expense_date', $date->month);
-            $this->applyFinancialScope($incomeQuery, $expenseQuery, $locationId, $scopedVehicleIds, $ownerVehicleIds);
-
-            $income[]  = (float) $incomeQuery->sum('amount');
-            $expense[] = (float) $expenseQuery->sum('amount');
+            $date = $anchorMonth->copy()->subMonthsNoOverflow($i);
+            $addPoint($date->format('M Y'), $date->copy()->startOfMonth()->toDateString(), $date->copy()->endOfMonth()->toDateString());
         }
 
-        return [
-            'labels'   => $labels,
-            'income'   => $income,
-            'expense'  => $expense,
-            'subtitle' => $subtitle,
-        ];
+        return $result();
     }
 }
