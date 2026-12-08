@@ -217,21 +217,8 @@ class ExpenseController extends Controller
              }
         }
 
-        // Update vehicle expiry dates if provided
-        $vehicleUpdates = [];
-        if (!empty($validated['stnk_expiry_date'])) {
-            $vehicleUpdates['stnk_expiry_date'] = $validated['stnk_expiry_date'];
-        }
-        if (!empty($validated['kir_expiry_date'])) {
-            $vehicleUpdates['kir_expiry_date'] = $validated['kir_expiry_date'];
-        }
-        if (!empty($validated['gps_expiry_date'])) {
-            $vehicleUpdates['gps_expiry_date'] = $validated['gps_expiry_date'];
-        }
-
-        if (!empty($vehicleUpdates)) {
-            $vehicle->update($vehicleUpdates);
-        }
+        // Capture previous expiry dates & apply new ones on vehicle
+        \App\Support\ExpiryTracker::captureAndApplyOnCreate($vehicle, $validated);
 
         Expense::create($validated);
 
@@ -377,9 +364,13 @@ class ExpenseController extends Controller
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus data pengeluaran.');
         }
 
-        $expense = Expense::findOrFail($id);
+        $expense = Expense::with('vehicle')->findOrFail($id);
         $vehicleId = $expense->vehicle_id;
+        $vehicle   = $expense->vehicle;
+        $expenseSnapshot = clone $expense;
         $expense->delete();
+
+        \App\Support\ExpiryTracker::revertOnExpenseDelete($vehicle, $expenseSnapshot);
 
         return $vehicleId
             ? redirect()->route('vehicles.show', $vehicleId)->with('success', 'Data pengeluaran berhasil dihapus!')

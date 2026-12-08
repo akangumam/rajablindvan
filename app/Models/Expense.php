@@ -34,13 +34,21 @@ class Expense extends Model
         'attachment',
         'notes',
         'stnk_expiry_date',
-        'kir_expiry_date'
+        'kir_expiry_date',
+        'gps_expiry_date',
+        'prev_stnk_expiry_date',
+        'prev_kir_expiry_date',
+        'prev_gps_expiry_date',
     ];
 
     protected $casts = [
         'expense_date' => 'date',
         'stnk_expiry_date' => 'date',
         'kir_expiry_date' => 'date',
+        'gps_expiry_date' => 'date',
+        'prev_stnk_expiry_date' => 'date',
+        'prev_kir_expiry_date' => 'date',
+        'prev_gps_expiry_date' => 'date',
         'odometer' => 'decimal:2',
         'amount' => 'decimal:2',
         'total_cost' => 'decimal:2',

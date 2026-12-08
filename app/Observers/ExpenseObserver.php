@@ -57,12 +57,18 @@ class ExpenseObserver
                 'cost' => $expense->amount ?? $expense->total_cost,
                 'odometer' => $expense->odometer,
                 'date' => $expense->expense_date,
-                'extra_data' => [
-                    'category' => $expense->category,
-                    'payment_method' => $expense->payment_method,
-                    'time' => $expense->expense_time,
-                    'user_id' => $expense->user_id,
-                ],
+                'extra_data' => array_filter([
+                    'category'              => $expense->category,
+                    'payment_method'        => $expense->payment_method,
+                    'time'                  => $expense->expense_time,
+                    'user_id'               => $expense->user_id,
+                    'stnk_expiry_date'      => $expense->stnk_expiry_date ? $expense->stnk_expiry_date->toDateString() : null,
+                    'kir_expiry_date'       => $expense->kir_expiry_date ? $expense->kir_expiry_date->toDateString() : null,
+                    'gps_expiry_date'       => $expense->gps_expiry_date ? $expense->gps_expiry_date->toDateString() : null,
+                    'prev_stnk_expiry_date' => $expense->prev_stnk_expiry_date ? $expense->prev_stnk_expiry_date->toDateString() : null,
+                    'prev_kir_expiry_date'  => $expense->prev_kir_expiry_date ? $expense->prev_kir_expiry_date->toDateString() : null,
+                    'prev_gps_expiry_date'  => $expense->prev_gps_expiry_date ? $expense->prev_gps_expiry_date->toDateString() : null,
+                ], fn ($v) => $v !== null),
             ]);
         }
     }

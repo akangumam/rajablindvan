@@ -1077,6 +1077,15 @@
                                     <span>{{ $record->description }}</span>
                                 </div>
                                 @endif
+
+                                @foreach(['stnk_expiry_date' => 'STNK', 'kir_expiry_date' => 'Uji KIR', 'gps_expiry_date' => 'GPS'] as $expKey => $expDocLabel)
+                                    @if(!empty($details[$expKey]))
+                                    <div class="detail-item text-primary">
+                                        <i class="fas fa-calendar-check"></i>
+                                        <span>Berlaku {{ $expDocLabel }} s/d: <strong>{{ \Carbon\Carbon::parse($details[$expKey])->format('d M Y') }}</strong></span>
+                                    </div>
+                                    @endif
+                                @endforeach
                             </div>
 
                             @if(count($serviceItems) > 0)
@@ -1408,6 +1417,29 @@
                                         <option value="{{ $et->name }}">{{ $et->name }}</option>
                                     @endforeach
                                 </select>
+
+                                <!-- Expiry date fields for STNK / KIR / GPS renewal -->
+                                <div id="edit_stnk_expiry_group" class="mt-3" style="display: none;">
+                                    <label class="form-label fw-semibold mb-1" style="font-size: 12.5px; color: #b91c1c;">
+                                        <i class="fas fa-calendar-check me-1"></i> Masa Berlaku STNK Selanjutnya
+                                    </label>
+                                    <input type="date" name="stnk_expiry_date" id="edit_stnk_expiry_date" class="form-control form-control-sm" style="border-radius: 8px;">
+                                    <small class="text-muted" style="font-size: 11px;">Mengubah tanggal ini juga akan memperbarui masa berlaku STNK kendaraan.</small>
+                                </div>
+                                <div id="edit_kir_expiry_group" class="mt-3" style="display: none;">
+                                    <label class="form-label fw-semibold mb-1" style="font-size: 12.5px; color: #b91c1c;">
+                                        <i class="fas fa-calendar-check me-1"></i> Masa Berlaku KIR Selanjutnya
+                                    </label>
+                                    <input type="date" name="kir_expiry_date" id="edit_kir_expiry_date" class="form-control form-control-sm" style="border-radius: 8px;">
+                                    <small class="text-muted" style="font-size: 11px;">Mengubah tanggal ini juga akan memperbarui masa berlaku Uji KIR kendaraan.</small>
+                                </div>
+                                <div id="edit_gps_expiry_group" class="mt-3" style="display: none;">
+                                    <label class="form-label fw-semibold mb-1" style="font-size: 12.5px; color: #b91c1c;">
+                                        <i class="fas fa-calendar-check me-1"></i> Masa Berlaku GPS Selanjutnya
+                                    </label>
+                                    <input type="date" name="gps_expiry_date" id="edit_gps_expiry_date" class="form-control form-control-sm" style="border-radius: 8px;">
+                                    <small class="text-muted" style="font-size: 11px;">Mengubah tanggal ini juga akan memperbarui masa berlaku GPS kendaraan.</small>
+                                </div>
                             </div>
                         </div>
 
@@ -1994,11 +2026,42 @@ document.addEventListener('DOMContentLoaded', function() {
                     const matched = Array.from(expSelect.options).find(o => o.value.toLowerCase() === expVal.toLowerCase());
                     expSelect.value = matched ? matched.value : '';
                 }
+
+                const setExpiryInput = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.value = val || '';
+                    if (el._flatpickr) {
+                        if (val) {
+                            el._flatpickr.setDate(val, false);
+                        } else {
+                            el._flatpickr.clear();
+                        }
+                    }
+                };
+                setExpiryInput('edit_stnk_expiry_date', extra.stnk_expiry_date || '');
+                setExpiryInput('edit_kir_expiry_date', extra.kir_expiry_date || '');
+                setExpiryInput('edit_gps_expiry_date', extra.gps_expiry_date || '');
+                syncEditExpenseExpiryVisibility(expVal, extra);
             }
 
             const editModal = new bootstrap.Modal(document.getElementById('editHistoryModal'));
             editModal.show();
         });
+    });
+
+    function syncEditExpenseExpiryVisibility(categoryName, extraObj) {
+        const lower = (categoryName || '').toLowerCase();
+        const stnkGrp = document.getElementById('edit_stnk_expiry_group');
+        const kirGrp  = document.getElementById('edit_kir_expiry_group');
+        const gpsGrp  = document.getElementById('edit_gps_expiry_group');
+        if (stnkGrp) stnkGrp.style.display = (lower.includes('stnk') || !!(extraObj && extraObj.stnk_expiry_date)) ? 'block' : 'none';
+        if (kirGrp)  kirGrp.style.display  = (lower.includes('kir')  || !!(extraObj && extraObj.kir_expiry_date))  ? 'block' : 'none';
+        if (gpsGrp)  gpsGrp.style.display  = (lower.includes('gps')  || !!(extraObj && extraObj.gps_expiry_date))  ? 'block' : 'none';
+    }
+
+    document.getElementById('edit_expense_type')?.addEventListener('change', function () {
+        syncEditExpenseExpiryVisibility(this.value, null);
     });
 
     // Bind Delete Button Clicks

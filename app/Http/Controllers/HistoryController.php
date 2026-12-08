@@ -17,6 +17,8 @@ use App\Models\Expense;
 use App\Models\Income;
 use App\Models\FuelFill;
 use App\Models\UploadedFile;
+use App\Support\ExpiryTracker;
+use App\Support\OdometerValidator;
 use App\Support\PeriodFilter;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -169,76 +171,14 @@ class HistoryController extends Controller
 
         foreach ($records as $record) {
             /** @var HistoryRecord $record */
-            $extra = is_array($record->extra_data) ? $record->extra_data : (json_decode((string)$record->extra_data, true) ?: []);
-
-            if (str_ends_with((string)$record->related_type, 'Maintenance') && isset($maintenances[$record->related_id])) {
-                $m = $maintenances[$record->related_id];
-                if (empty($extra['service_items'])) {
-                    $extra['service_items'] = HistoryRecord::parseServiceItemsFromMaintenance($m);
-                }
-                if (empty($extra['service_type'])) {
-                    $extra['service_type'] = $m->service_type ?? $m->type;
-                }
-                if (empty($record->location)) {
-                    $record->location = $m->place ?? $m->workshop;
-                }
-                if (empty($extra['workshop'])) {
-                    $extra['workshop'] = $record->location ?? $m->place ?? $m->workshop;
-                }
-                $extra['time']           = $extra['time'] ?? ($m->service_time ? substr((string)$m->service_time, 0, 5) : null);
-                $extra['user_id']        = $extra['user_id'] ?? $m->user_id;
-                $extra['driver_name']    = $extra['driver_name'] ?? ($m->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
-                $extra['payment_method'] = $extra['payment_method'] ?? $m->payment_method;
-                $extra['attachment']     = $m->attachment ?: ($extra['attachment'] ?? null);
-                if (empty($record->description) && !empty($m->notes)) {
-                    $record->description = $m->notes;
-                }
-            } elseif (str_ends_with((string)$record->related_type, 'Expense') && isset($expenses[$record->related_id])) {
-                $e = $expenses[$record->related_id];
-                if (empty($record->location)) {
-                    $record->location = $e->place;
-                }
-                $extra['category']       = $extra['category'] ?? ($e->category ?? $e->expense_type);
-                $extra['time']           = $extra['time'] ?? ($e->expense_time ? substr((string)$e->expense_time, 0, 5) : null);
-                $extra['user_id']        = $extra['user_id'] ?? $e->user_id;
-                $extra['driver_name']    = $extra['driver_name'] ?? ($e->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
-                $extra['payment_method'] = $extra['payment_method'] ?? $e->payment_method;
-                $extra['attachment']     = $e->attachment ?: ($extra['attachment'] ?? null);
-            } elseif (str_ends_with((string)$record->related_type, 'Income') && isset($incomes[$record->related_id])) {
-                $inc = $incomes[$record->related_id];
-                $extra['income_type'] = $extra['income_type'] ?? $inc->type;
-                $extra['time']        = $extra['time'] ?? ($inc->income_time ? substr((string)$inc->income_time, 0, 5) : null);
-                $extra['user_id']     = $extra['user_id'] ?? $inc->user_id;
-                $extra['driver_name'] = $extra['driver_name'] ?? ($inc->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
-                $extra['attachment']  = $inc->attachment ?: ($extra['attachment'] ?? null);
-            } elseif (str_ends_with((string)$record->related_type, 'FuelFill') && isset($fuelFills[$record->related_id])) {
-                $f = $fuelFills[$record->related_id];
-                $extra['fuel_type']       = $extra['fuel_type'] ?? $f->fuel_type;
-                $extra['liters']          = $extra['liters'] ?? $f->liters;
-                $extra['price_per_liter'] = $extra['price_per_liter'] ?? $f->price_per_liter;
-                $extra['time']            = $extra['time'] ?? ($f->time ? substr((string)$f->time, 0, 5) : null);
-                $extra['driver_name']     = $extra['driver_name'] ?? $f->driver;
-                $extra['payment_method']  = $extra['payment_method'] ?? $f->payment_method;
-                $extra['attachment']      = $f->attachment ?: ($extra['attachment'] ?? null);
-            } else {
-                // Standalone history record fallback for driver_name & service_items
-                if (in_array($record->type, ['service', 'oil_change']) && empty($extra['service_items']) && !empty($extra['service_type'])) {
-                    $parts = array_filter(array_map('trim', explode(',', (string)$extra['service_type'])));
-                    $items = [];
-                    foreach ($parts as $p) {
-                        $items[] = [
-                            'name'  => $p,
-                            'price' => count($parts) === 1 ? (float)$record->cost : null,
-                        ];
-                    }
-                    $extra['service_items'] = $items;
-                }
-                if (!empty($extra['user_id']) && empty($extra['driver_name'])) {
-                    $extra['driver_name'] = $userNames[$extra['user_id']] ?? null;
-                }
-            }
-
-            $record->enriched_extra = $extra;
+            $record->enriched_extra = $this->buildEnrichedExtra(
+                $record,
+                $maintenances,
+                $expenses,
+                $incomes,
+                $fuelFills,
+                $userNames
+            );
         }
 
         // Group by month
@@ -247,6 +187,104 @@ class HistoryController extends Controller
         });
 
         return $grouped;
+    }
+
+    /**
+     * Build enriched metadata array for a single history record from batch-loaded source models.
+     */
+    private function buildEnrichedExtra(
+        HistoryRecord $record,
+        $maintenances,
+        $expenses,
+        $incomes,
+        $fuelFills,
+        $userNames
+    ): array {
+        $extra = is_array($record->extra_data) ? $record->extra_data : (json_decode((string) $record->extra_data, true) ?: []);
+        $relatedType = (string) $record->related_type;
+
+        if (str_ends_with($relatedType, 'Maintenance') && isset($maintenances[$record->related_id])) {
+            $m = $maintenances[$record->related_id];
+            if (empty($extra['service_items'])) {
+                $extra['service_items'] = HistoryRecord::parseServiceItemsFromMaintenance($m);
+            }
+            if (empty($extra['service_type'])) {
+                $extra['service_type'] = $m->service_type ?? $m->type;
+            }
+            if (empty($record->location)) {
+                $record->location = $m->place ?? $m->workshop;
+            }
+            if (empty($extra['workshop'])) {
+                $extra['workshop'] = $record->location ?? $m->place ?? $m->workshop;
+            }
+            $extra['time']           = $extra['time'] ?? ($m->service_time ? substr((string) $m->service_time, 0, 5) : null);
+            $extra['user_id']        = $extra['user_id'] ?? $m->user_id;
+            $extra['driver_name']    = $extra['driver_name'] ?? ($m->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
+            $extra['payment_method'] = $extra['payment_method'] ?? $m->payment_method;
+            $extra['attachment']     = $m->attachment ?: ($extra['attachment'] ?? null);
+            if (empty($record->description) && !empty($m->notes)) {
+                $record->description = $m->notes;
+            }
+            return $extra;
+        }
+
+        if (str_ends_with($relatedType, 'Expense') && isset($expenses[$record->related_id])) {
+            $e = $expenses[$record->related_id];
+            if (empty($record->location)) {
+                $record->location = $e->place;
+            }
+            $extra['category']       = $extra['category'] ?? ($e->category ?? $e->expense_type);
+            $extra['time']           = $extra['time'] ?? ($e->expense_time ? substr((string) $e->expense_time, 0, 5) : null);
+            $extra['user_id']        = $extra['user_id'] ?? $e->user_id;
+            $extra['driver_name']    = $extra['driver_name'] ?? ($e->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
+            $extra['payment_method'] = $extra['payment_method'] ?? $e->payment_method;
+            $extra['attachment']     = $e->attachment ?: ($extra['attachment'] ?? null);
+            foreach (ExpiryTracker::FIELDS as $expField) {
+                if (!empty($e->{$expField})) {
+                    $extra[$expField] = Carbon::parse($e->{$expField})->toDateString();
+                }
+            }
+            return $extra;
+        }
+
+        if (str_ends_with($relatedType, 'Income') && isset($incomes[$record->related_id])) {
+            $inc = $incomes[$record->related_id];
+            $extra['income_type'] = $extra['income_type'] ?? $inc->type;
+            $extra['time']        = $extra['time'] ?? ($inc->income_time ? substr((string) $inc->income_time, 0, 5) : null);
+            $extra['user_id']     = $extra['user_id'] ?? $inc->user_id;
+            $extra['driver_name'] = $extra['driver_name'] ?? ($inc->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
+            $extra['attachment']  = $inc->attachment ?: ($extra['attachment'] ?? null);
+            return $extra;
+        }
+
+        if (str_ends_with($relatedType, 'FuelFill') && isset($fuelFills[$record->related_id])) {
+            $f = $fuelFills[$record->related_id];
+            $extra['fuel_type']       = $extra['fuel_type'] ?? $f->fuel_type;
+            $extra['liters']          = $extra['liters'] ?? $f->liters;
+            $extra['price_per_liter'] = $extra['price_per_liter'] ?? $f->price_per_liter;
+            $extra['time']            = $extra['time'] ?? ($f->time ? substr((string) $f->time, 0, 5) : null);
+            $extra['driver_name']     = $extra['driver_name'] ?? $f->driver;
+            $extra['payment_method']  = $extra['payment_method'] ?? $f->payment_method;
+            $extra['attachment']      = $f->attachment ?: ($extra['attachment'] ?? null);
+            return $extra;
+        }
+
+        if (in_array($record->type, ['service', 'oil_change']) && empty($extra['service_items']) && !empty($extra['service_type'])) {
+            $parts = array_filter(array_map('trim', explode(',', (string) $extra['service_type'])));
+            $items = [];
+            foreach ($parts as $p) {
+                $items[] = [
+                    'name'  => $p,
+                    'price' => count($parts) === 1 ? (float) $record->cost : null,
+                ];
+            }
+            $extra['service_items'] = $items;
+        }
+        if (!empty($extra['user_id']) && empty($extra['driver_name'])) {
+            $extra['driver_name'] = $userNames[$extra['user_id']] ?? null;
+        }
+
+        return $extra;
     }
 
     private function getPerformance($vehicleId, $period = 'last_month', $customStart = null, $customEnd = null)
@@ -360,6 +398,9 @@ class HistoryController extends Controller
             // Expense & Income specific fields
             'expense_type'       => 'nullable|string|max:255',
             'income_type'        => 'nullable|string|max:255',
+            'stnk_expiry_date'   => 'nullable|date',
+            'kir_expiry_date'    => 'nullable|date',
+            'gps_expiry_date'    => 'nullable|date',
             // Attachment
             'attachment'         => 'nullable|file|mimes:jpg,jpeg,png,gif,webp,pdf,doc,docx|max:5120',
             'remove_attachment'  => 'nullable|boolean',
@@ -373,7 +414,7 @@ class HistoryController extends Controller
                     'id'   => (int) $record->related_id,
                 ];
             }
-            $odoError = \App\Support\OdometerValidator::validate(
+            $odoError = OdometerValidator::validate(
                 $vehicle->id,
                 (float) $validated['odometer'],
                 (string) $validated['date'],
@@ -445,7 +486,7 @@ class HistoryController extends Controller
 
                 if (!empty($names)) {
                     $extraData['service_items'] = $serviceItems;
-                    $extraData['service_type'] = \Illuminate\Support\Str::limit(implode(', ', $names), 250);
+                    $extraData['service_type'] = Str::limit(implode(', ', $names), 250);
                     $serviceBreakdownText = "Service Breakdown:\n" . implode("\n", $lines);
                 } else {
                     unset($extraData['service_items']);
@@ -469,6 +510,15 @@ class HistoryController extends Controller
         }
         if ($request->filled('expense_type')) {
             $extraData['category'] = $validated['expense_type'];
+        }
+        foreach (ExpiryTracker::FIELDS as $expField) {
+            if ($request->has($expField)) {
+                if (!empty($validated[$expField])) {
+                    $extraData[$expField] = $validated[$expField];
+                } else {
+                    unset($extraData[$expField]);
+                }
+            }
         }
         if ($request->filled('income_type')) {
             $extraData['income_type'] = $validated['income_type'];
@@ -575,9 +625,14 @@ class HistoryController extends Controller
                         }
                     });
                 } elseif (str_ends_with((string)$record->related_type, 'Expense')) {
-                    Expense::withoutEvents(function () use ($record, $validated, $extraData, $location, $finalTitle, $descriptionVal, $attachmentSync) {
+                    Expense::withoutEvents(function () use ($request, $record, $vehicle, $validated, $extraData, $location, $finalTitle, $descriptionVal, $attachmentSync) {
                         $exp = Expense::find($record->related_id);
                         if ($exp) {
+                            $oldDates = [
+                                'stnk_expiry_date' => $exp->stnk_expiry_date?->toDateString(),
+                                'kir_expiry_date'  => $exp->kir_expiry_date?->toDateString(),
+                                'gps_expiry_date'  => $exp->gps_expiry_date?->toDateString(),
+                            ];
                             $expUpdate = [
                                 'expense_date'   => $validated['date'],
                                 'expense_time'   => $extraData['time'] ?? $exp->expense_time,
@@ -596,10 +651,16 @@ class HistoryController extends Controller
                             if (isset($validated['odometer'])) {
                                 $expUpdate['odometer'] = $validated['odometer'];
                             }
+                            foreach (ExpiryTracker::FIELDS as $expField) {
+                                if ($request->has($expField)) {
+                                    $expUpdate[$expField] = $validated[$expField] ?? null;
+                                }
+                            }
                             if ($attachmentSync['changed']) {
                                 $expUpdate['attachment'] = $attachmentSync['path'];
                             }
                             $exp->update($expUpdate);
+                            ExpiryTracker::syncAfterExpenseUpdate($vehicle, $exp, $oldDates);
                         }
                     });
                 } elseif (str_ends_with((string)$record->related_type, 'Income')) {
@@ -655,8 +716,10 @@ class HistoryController extends Controller
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus data riwayat.');
         }
 
-        $record = HistoryRecord::findOrFail($id);
+        $record = HistoryRecord::with('vehicle')->findOrFail($id);
         $vehicleId = $record->vehicle_id;
+        $vehicle   = $record->vehicle;
+        $rawExtra  = is_array($record->extra_data) ? $record->extra_data : (json_decode((string) $record->extra_data, true) ?: []);
 
         // Delete related model if present
         if ($record->related_type && $record->related_id) {
@@ -666,7 +729,10 @@ class HistoryController extends Controller
                 } elseif (str_ends_with((string)$record->related_type, 'Maintenance')) {
                     Maintenance::withoutEvents(fn() => Maintenance::where('id', $record->related_id)->delete());
                 } elseif (str_ends_with((string)$record->related_type, 'Expense')) {
+                    $expToDelete = Expense::find($record->related_id);
+                    $expSnapshot = $expToDelete ? clone $expToDelete : null;
                     Expense::withoutEvents(fn() => Expense::where('id', $record->related_id)->delete());
+                    ExpiryTracker::revertOnExpenseDelete($vehicle, $expSnapshot, $rawExtra);
                 } elseif (str_ends_with((string)$record->related_type, 'Income')) {
                     Income::withoutEvents(fn() => Income::where('id', $record->related_id)->delete());
                 }
