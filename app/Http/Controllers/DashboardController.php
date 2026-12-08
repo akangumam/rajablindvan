@@ -9,10 +9,12 @@ use App\Models\FuelFill;
 use App\Models\Maintenance;
 use App\Models\Expense;
 use App\Models\Income;
+use App\Models\Investor;
 use App\Models\Location;
 use App\Models\HistoryRecord;
 use App\Http\Middleware\LocationFilter;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 class DashboardController extends Controller
 {
@@ -40,14 +42,64 @@ class DashboardController extends Controller
         $fleetStats = $this->getFleetStats($locationId, $scopedVehicleIds);
         
         $canViewFinancials = auth()->user()?->canViewFinancials() ?? false;
+        $isInvestorUser    = ($user && $user->isInvestor());
+
+        $finPeriod = (string) $request->input('fin_period', 'this_month');
+        if (!in_array($finPeriod, ['this_month', 'last_month', 'all', 'custom'], true)) {
+            $finPeriod = 'this_month';
+        }
+        $finStart = $request->input('fin_start');
+        $finEnd   = $request->input('fin_end');
+
+        $investors = (!$isInvestorUser && $canViewFinancials && Schema::hasTable('investors'))
+            ? Investor::withCount('vehicles')->orderBy('name')->get(['id', 'name', 'status'])
+            : collect();
+
+        $rawOwnership = $request->input('fin_ownership', ['all']);
+        if (is_string($rawOwnership)) {
+            $rawOwnership = [$rawOwnership];
+        }
+        if (!is_array($rawOwnership) || empty($rawOwnership)) {
+            $rawOwnership = ['all'];
+        }
+        $validOwnershipTokens = ['all', 'company'];
+        foreach ($investors as $inv) {
+            $validOwnershipTokens[] = 'investor_' . $inv->id;
+        }
+        $finOwnership = array_values(array_unique(array_intersect(
+            array_map('strval', $rawOwnership),
+            $validOwnershipTokens
+        )));
+        if (empty($finOwnership) || in_array('all', $finOwnership, true) || $isInvestorUser) {
+            $finOwnership = ['all'];
+        }
 
         $financialSummary = $canViewFinancials
-            ? $this->getFinancialSummary($locationId, $scopedVehicleIds)
+            ? $this->getFinancialSummary($locationId, $scopedVehicleIds, $finPeriod, $finStart, $finEnd, $finOwnership, $investors)
             : [
-                'monthlyIncome' => 0.0,
-                'monthlyExpense' => 0.0,
-                'monthlyProfit' => 0.0,
+                'monthlyIncome'           => 0.0,
+                'monthlyExpense'          => 0.0,
+                'monthlyProfit'           => 0.0,
+                'financialPeriodLabel'    => Carbon::now()->format('F Y'),
+                'financialOwnershipLabel' => 'Semua Kepemilikan',
             ];
+
+        if ($request->boolean('fin_partial') && $canViewFinancials) {
+            $profit = (float) $financialSummary['monthlyProfit'];
+            return response()->json([
+                'success'        => true,
+                'income'         => (float) $financialSummary['monthlyIncome'],
+                'expense'        => (float) $financialSummary['monthlyExpense'],
+                'profit'         => $profit,
+                'incomeFormatted'=> 'Rp ' . number_format((float) $financialSummary['monthlyIncome'], 0, ',', '.'),
+                'expenseFormatted'=> 'Rp ' . number_format((float) $financialSummary['monthlyExpense'], 0, ',', '.'),
+                'profitFormatted'=> 'Rp ' . number_format(abs($profit), 0, ',', '.'),
+                'profitLabel'    => $profit >= 0 ? 'Laba Bersih' : 'Rugi Bersih',
+                'isLoss'         => $profit < 0,
+                'periodLabel'    => $financialSummary['financialPeriodLabel'],
+                'ownershipLabel' => $financialSummary['financialOwnershipLabel'],
+            ]);
+        }
 
         $fuelChartData = $canViewFinancials
             ? $this->getFuelExpensesChartData($locationId, $scopedVehicleIds)
@@ -67,7 +119,12 @@ class DashboardController extends Controller
             'locations' => $locations,
             'selectedLocation' => $selectedLocation,
             'fuelChartData' => $fuelChartData,
-            'rentalExpiryMonitoring' => $rentalExpiryMonitoring
+            'rentalExpiryMonitoring' => $rentalExpiryMonitoring,
+            'investors' => $investors,
+            'finPeriod' => $finPeriod,
+            'finStart' => $finStart,
+            'finEnd' => $finEnd,
+            'finOwnership' => $finOwnership,
         ], $fleetStats, $financialSummary));
     }
 
@@ -98,7 +155,7 @@ class DashboardController extends Controller
             // Place names (workshops) to avoid showing them in fleet operational stats
             $placeNames = [];
             try {
-                if (\Illuminate\Support\Facades\Schema::hasTable('places')) {
+                if (Schema::hasTable('places')) {
                     $placeNames = \App\Models\Place::pluck('name')->toArray();
                 }
             } catch (\Throwable $e) {}
@@ -376,30 +433,126 @@ class DashboardController extends Controller
         ];
     }
     
-    private function getFinancialSummary($locationId, ?array $scopedVehicleIds = null)
-    {
-        $incomeQuery = Income::whereYear('income_date', Carbon::now()->year)
-            ->whereMonth('income_date', Carbon::now()->month);
-        $expenseQuery = Expense::whereYear('expense_date', Carbon::now()->year)
-            ->whereMonth('expense_date', Carbon::now()->month);
+    private function getFinancialSummary(
+        $locationId,
+        ?array $scopedVehicleIds = null,
+        string $period = 'this_month',
+        ?string $customStart = null,
+        ?string $customEnd = null,
+        array $ownershipTokens = ['all'],
+        $investors = null
+    ) {
+        $incomeQuery = Income::query();
+        $expenseQuery = Expense::query();
 
+        // 1. Period filter
+        $now = Carbon::now();
+        $periodLabel = $now->format('F Y');
+
+        if ($period === 'all') {
+            $periodLabel = 'Semua Waktu';
+        } elseif ($period === 'custom' && $customStart && $customEnd) {
+            try {
+                $startDt = Carbon::parse($customStart)->startOfDay();
+                $endDt   = Carbon::parse($customEnd)->endOfDay();
+                if ($startDt->gt($endDt)) {
+                    [$startDt, $endDt] = [$endDt->copy()->startOfDay(), $startDt->copy()->endOfDay()];
+                }
+                $periodLabel = $startDt->format('d M Y') . ' – ' . $endDt->format('d M Y');
+                $incomeQuery->whereDate('income_date', '>=', $startDt->toDateString())
+                    ->whereDate('income_date', '<=', $endDt->toDateString());
+                $expenseQuery->whereDate('expense_date', '>=', $startDt->toDateString())
+                    ->whereDate('expense_date', '<=', $endDt->toDateString());
+            } catch (\Throwable $e) {
+                $incomeQuery->whereYear('income_date', $now->year)->whereMonth('income_date', $now->month);
+                $expenseQuery->whereYear('expense_date', $now->year)->whereMonth('expense_date', $now->month);
+            }
+        } elseif ($period === 'last_month') {
+            $lastMonth = $now->copy()->subMonthNoOverflow();
+            $periodLabel = $lastMonth->format('F Y');
+            $incomeQuery->whereYear('income_date', $lastMonth->year)
+                ->whereMonth('income_date', $lastMonth->month);
+            $expenseQuery->whereYear('expense_date', $lastMonth->year)
+                ->whereMonth('expense_date', $lastMonth->month);
+        } else {
+            // Default: this_month
+            $incomeQuery->whereYear('income_date', $now->year)
+                ->whereMonth('income_date', $now->month);
+            $expenseQuery->whereYear('expense_date', $now->year)
+                ->whereMonth('expense_date', $now->month);
+        }
+
+        // 2. Investor role isolation
         if ($scopedVehicleIds !== null) {
             $incomeQuery->whereIn('vehicle_id', $scopedVehicleIds);
             $expenseQuery->whereIn('vehicle_id', $scopedVehicleIds);
         }
 
+        // 3. Ownership multi-select filter (company & individual investors)
+        $ownershipLabel = 'Semua Kepemilikan';
+        if (!in_array('all', $ownershipTokens, true) && !empty($ownershipTokens)) {
+            $includeCompany = in_array('company', $ownershipTokens, true);
+            $investorIds = [];
+            $selectedLabels = [];
+
+            if ($includeCompany) {
+                $selectedLabels[] = 'Milik Perusahaan';
+            }
+
+            $investorMap = collect($investors)->keyBy('id');
+            foreach ($ownershipTokens as $token) {
+                if (str_starts_with($token, 'investor_')) {
+                    $invId = (int) substr($token, 9);
+                    if ($invId > 0) {
+                        $investorIds[] = $invId;
+                        if ($investorMap->has($invId)) {
+                            $selectedLabels[] = $investorMap->get($invId)->name;
+                        }
+                    }
+                }
+            }
+
+            $ownerVehicleIds = Vehicle::where(function ($q) use ($includeCompany, $investorIds) {
+                if ($includeCompany) {
+                    $q->orWhere('ownership_type', 'company')
+                      ->orWhereNull('ownership_type');
+                }
+                if (!empty($investorIds)) {
+                    $q->orWhere(function ($iq) use ($investorIds) {
+                        $iq->where('ownership_type', 'investor')
+                           ->whereIn('investor_id', $investorIds);
+                    });
+                }
+            })->pluck('id')->all();
+
+            $incomeQuery->whereIn('vehicle_id', $ownerVehicleIds ?: [0]);
+            $expenseQuery->whereIn('vehicle_id', $ownerVehicleIds ?: [0]);
+
+            if (count($selectedLabels) === 1) {
+                $ownershipLabel = $selectedLabels[0];
+            } elseif (count($selectedLabels) > 1) {
+                $ownershipLabel = count($selectedLabels) . ' Pemilik Dipilih';
+            }
+        }
+
+        // 4. Location filter
         if ($locationId) {
             $incomeQuery->whereHas('vehicle', fn($q) => $q->where('location_id', $locationId));
-            $expenseQuery->where('location_id', $locationId);
+            $expenseQuery->where(function ($q) use ($locationId) {
+                $q->where('location_id', $locationId)
+                  ->orWhereHas('vehicle', fn($vq) => $vq->where('location_id', $locationId));
+            });
         }
 
         $monthlyIncome  = (float) $incomeQuery->sum('amount');
         $monthlyExpense = (float) $expenseQuery->sum('amount');
         
         return [
-            'monthlyIncome' => $monthlyIncome,
-            'monthlyExpense' => $monthlyExpense,
-            'monthlyProfit' => $monthlyIncome - $monthlyExpense,
+            'monthlyIncome'           => $monthlyIncome,
+            'monthlyExpense'          => $monthlyExpense,
+            'monthlyProfit'           => $monthlyIncome - $monthlyExpense,
+            'financialPeriodLabel'    => $periodLabel,
+            'financialOwnershipLabel' => $ownershipLabel,
         ];
     }
     
