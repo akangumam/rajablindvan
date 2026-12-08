@@ -3,6 +3,81 @@
 @section('title', 'Detail Order & Serah Terima')
 
 @section('content')
+<style>
+    .v2-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 13px;
+        border-radius: 8px;
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.16s ease;
+        border: 1px solid #e4e4e7;
+        background: #ffffff;
+        color: #18181b;
+        white-space: nowrap;
+    }
+
+    .v2-btn:hover {
+        background: #f4f4f5;
+        border-color: #d4d4d8;
+        color: #09090b;
+    }
+
+    .v2-btn-primary {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+    }
+
+    .v2-btn-primary:hover {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #ffffff;
+    }
+
+    .v2-btn-soft-blue {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #1d4ed8;
+    }
+
+    .v2-btn-soft-blue:hover {
+        background: #dbeafe;
+        border-color: #93c5fd;
+        color: #1e40af;
+    }
+
+    .v2-btn-soft-green {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #047857;
+    }
+
+    .v2-btn-soft-green:hover {
+        background: #d1fae5;
+        border-color: #6ee7b7;
+        color: #065f46;
+    }
+
+    .v2-btn-soft-amber {
+        background: #fffbeb;
+        border-color: #fde68a;
+        color: #b45309;
+    }
+
+    .v2-btn-soft-amber:hover {
+        background: #fef3c7;
+        border-color: #fcd34d;
+        color: #92400e;
+    }
+</style>
 <div class="container-fluid py-3">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 bg-white p-4 rounded-3 shadow-sm">
         <div>
@@ -11,31 +86,31 @@
             </h1>
             <p class="text-muted mb-0 small">Informasi kontrak sewa &amp; dokumentasi foto serah terima kendaraan</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             @if(auth()->user()->canCompleteOrders())
                 @if(strtolower((string) $order->status) === \App\Models\Order::STATUS_ACTIVE)
                     <form action="{{ route('orders.complete', $order) }}" method="POST" class="d-inline" data-confirm="Tandai pesanan ini sebagai selesai?" data-confirm-title="Selesaikan Pesanan" data-confirm-btn="Ya, Selesaikan" data-confirm-variant="default">
                         @csrf
-                        <button type="submit" class="btn btn-success px-3">
-                            <i class="fas fa-check me-1"></i> Complete Order
+                        <button type="submit" class="v2-btn v2-btn-soft-green">
+                            <i class="fas fa-check"></i> Complete Order
                         </button>
                     </form>
                 @else
                     <form action="{{ route('orders.activate', $order) }}" method="POST" class="d-inline" data-confirm="Kembalikan pesanan ini ke status Active?" data-confirm-title="Aktifkan Kembali Order" data-confirm-btn="Ya, Aktifkan" data-confirm-variant="default">
                         @csrf
-                        <button type="submit" class="btn btn-warning text-dark px-3">
-                            <i class="fas fa-undo me-1"></i> Kembalikan ke Active
+                        <button type="submit" class="v2-btn v2-btn-soft-amber">
+                            <i class="fas fa-undo"></i> Kembalikan ke Active
                         </button>
                     </form>
                 @endif
             @endif
             @if(auth()->user()->canEditOrders())
-                <a href="{{ route('orders.edit', $order) }}" class="btn btn-warning px-3">
-                    <i class="fas fa-edit me-1"></i> Edit Order
+                <a href="{{ route('orders.edit', $order) }}" class="v2-btn v2-btn-soft-blue">
+                    <i class="fas fa-edit"></i> Edit Order
                 </a>
             @endif
-            <a href="{{ route('orders.index') }}" class="btn btn-secondary px-3">
-                <i class="fas fa-arrow-left me-1"></i> Kembali
+            <a href="{{ route('orders.index') }}" class="v2-btn">
+                <i class="fas fa-arrow-left" style="font-size: 11px;"></i> Kembali
             </a>
         </div>
     </div>
@@ -99,8 +174,8 @@
                 <span class="badge bg-primary bg-opacity-10 text-primary ms-2">{{ $order->photos->count() }} Foto</span>
             </h5>
             @if(auth()->user()->canEditOrders())
-                <a href="{{ route('orders.edit', ['order' => $order->id, 'from' => 'show']) }}" class="btn btn-sm btn-outline-primary">
-                    <i class="fas fa-plus-circle me-1"></i> Kelola / Tambah Foto
+                <a href="{{ route('orders.edit', ['order' => $order->id, 'from' => 'show']) }}" class="v2-btn v2-btn-soft-blue" style="height: 31px; font-size: 12px;">
+                    <i class="fas fa-plus-circle"></i> Kelola / Tambah Foto
                 </a>
             @endif
         </div>
@@ -149,8 +224,8 @@
                         <p class="mb-2">Belum ada foto serah terima kendaraan yang diunggah.</p>
                     @endif
                     @if(auth()->user()->canEditOrders())
-                        <a href="{{ route('orders.edit', ['order' => $order->id, 'from' => 'show']) }}" class="btn btn-sm btn-primary">
-                            <i class="fas fa-camera me-1"></i> Upload Foto Sekarang
+                        <a href="{{ route('orders.edit', ['order' => $order->id, 'from' => 'show']) }}" class="v2-btn v2-btn-primary">
+                            <i class="fas fa-camera"></i> Upload Foto Sekarang
                         </a>
                     @endif
                 </div>
