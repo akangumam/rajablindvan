@@ -43,6 +43,14 @@
     background: #f0fdfa;
     color: #0f766e;
 }
+#finOwnershipBtnLabel {
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    vertical-align: middle;
+}
 .fin-custom-date-row {
     display: none;
     align-items: center;
@@ -641,6 +649,7 @@
         <button type="button"
                 id="finOwnershipTriggerBtn"
                 class="fin-filter-btn {{ $isCustomOwnershipActive ? 'is-active' : '' }}"
+                title="{{ $financialOwnershipLabel ?? 'Semua Kepemilikan' }}"
                 data-bs-toggle="modal"
                 data-bs-target="#ownershipFilterModal">
             <i class="fas fa-users-cog text-primary"></i>
@@ -819,7 +828,12 @@
                     <div class="card-icon icon-profit">
                         <i class="fas fa-chart-bar"></i>
                     </div>
-                    <span>Pendapatan vs Pengeluaran (6 Bulan Terakhir)</span>
+                    <span>
+                        Pendapatan vs Pengeluaran (<span id="finChartSubtitle">{{ $fuelChartData['subtitle'] ?? '6 Bulan Terakhir' }}</span>)
+                        @if(!(auth()->user() && auth()->user()->isInvestor()))
+                        <small class="text-muted fw-normal ms-1" id="finChartOwnershipBadge" style="font-size: 12px;">• {{ $financialOwnershipLabel ?? 'Semua Kepemilikan' }}</small>
+                        @endif
+                    </span>
                 </div>
                 @if(auth()->user()->canViewReports())
                 <a href="{{ route('reports.index') }}" class="action-link">
@@ -848,7 +862,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const income  = @json($fuelChartData['income']);
     const expense = @json($fuelChartData['expense']);
 
-    new Chart(ctx, {
+    const incomeExpenseChart = new Chart(ctx, {
         type: 'bar',
         data: {
             labels: labels,
@@ -1013,6 +1027,23 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             if (ownBtnEl) {
                 ownBtnEl.classList.toggle('is-active', !finState.ownership.includes('all'));
+                if (data.ownershipLabel) {
+                    ownBtnEl.setAttribute('title', data.ownershipLabel);
+                }
+            }
+            const chartSubEl = document.getElementById('finChartSubtitle');
+            const chartOwnBadgeEl = document.getElementById('finChartOwnershipBadge');
+            if (chartSubEl && data.chartSubtitle) {
+                chartSubEl.textContent = data.chartSubtitle;
+            }
+            if (chartOwnBadgeEl && data.ownershipLabel) {
+                chartOwnBadgeEl.textContent = '• ' + data.ownershipLabel;
+            }
+            if (Array.isArray(data.chartLabels) && Array.isArray(data.chartIncome) && Array.isArray(data.chartExpense)) {
+                incomeExpenseChart.data.labels = data.chartLabels;
+                incomeExpenseChart.data.datasets[0].data = data.chartIncome;
+                incomeExpenseChart.data.datasets[1].data = data.chartExpense;
+                incomeExpenseChart.update();
             }
 
             const cleanParams = buildFilterQuery(false).toString();
