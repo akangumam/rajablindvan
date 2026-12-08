@@ -45,7 +45,8 @@ class DashboardController extends Controller
         $isInvestorUser    = ($user && $user->isInvestor());
 
         $finPeriod = (string) $request->input('fin_period', 'this_month');
-        if (!in_array($finPeriod, ['this_month', 'last_month', 'all', 'custom'], true)) {
+        $allowedPeriods = ['this_month', 'last_month', 'last_30_days', 'last_3_months', 'last_6_months', 'last_year', 'all', 'custom'];
+        if (!in_array($finPeriod, $allowedPeriods, true)) {
             $finPeriod = 'this_month';
         }
         $finStart = $request->input('fin_start');
@@ -78,6 +79,8 @@ class DashboardController extends Controller
             ? $this->resolveOwnershipFilter($finOwnership, $investors)
             : ['vehicleIds' => null, 'label' => 'Semua Kepemilikan'];
 
+        $periodMeta = $this->resolvePeriodRange($finPeriod, $finStart, $finEnd);
+
         $financialSummary = $canViewFinancials
             ? $this->getFinancialSummary(
                 $locationId,
@@ -93,6 +96,7 @@ class DashboardController extends Controller
                 'monthlyExpense'          => 0.0,
                 'monthlyProfit'           => 0.0,
                 'financialPeriodLabel'    => Carbon::now()->format('F Y'),
+                'financialPeriodBtnLabel' => 'Bulan Ini',
                 'financialOwnershipLabel' => 'Semua Kepemilikan',
             ];
 
@@ -120,6 +124,7 @@ class DashboardController extends Controller
                 'profitLabel'      => $profit >= 0 ? 'Laba Bersih' : 'Rugi Bersih',
                 'isLoss'           => $profit < 0,
                 'periodLabel'      => $financialSummary['financialPeriodLabel'],
+                'periodBtnLabel'   => $periodMeta['btnLabel'],
                 'ownershipLabel'   => $financialSummary['financialOwnershipLabel'],
                 'chartLabels'      => $fuelChartData['labels'],
                 'chartIncome'      => $fuelChartData['income'],
@@ -536,6 +541,102 @@ class DashboardController extends Controller
         }
     }
 
+    /**
+     * Resolve period preset or custom date range into start/end Carbon bounds and UI labels.
+     */
+    private function resolvePeriodRange(string $period, ?string $customStart = null, ?string $customEnd = null): array
+    {
+        $now = Carbon::now();
+
+        if ($period === 'all') {
+            return [
+                'start'    => null,
+                'end'      => null,
+                'label'    => 'Semua Waktu',
+                'btnLabel' => 'Semua Waktu',
+            ];
+        }
+
+        if ($period === 'custom' && $customStart && $customEnd) {
+            try {
+                $startDt = Carbon::parse($customStart)->startOfDay();
+                $endDt   = Carbon::parse($customEnd)->endOfDay();
+                if ($startDt->gt($endDt)) {
+                    [$startDt, $endDt] = [$endDt->copy()->startOfDay(), $startDt->copy()->endOfDay()];
+                }
+                return [
+                    'start'    => $startDt,
+                    'end'      => $endDt,
+                    'label'    => $startDt->format('d M Y') . ' – ' . $endDt->format('d M Y'),
+                    'btnLabel' => $startDt->format('d/m/y') . ' - ' . $endDt->format('d/m/y'),
+                ];
+            } catch (\Throwable $e) {
+                // Fallback to current month when custom dates cannot be parsed
+            }
+        }
+
+        if ($period === 'last_month') {
+            $lastMonth = $now->copy()->subMonthNoOverflow();
+            return [
+                'start'    => $lastMonth->copy()->startOfMonth(),
+                'end'      => $lastMonth->copy()->endOfMonth(),
+                'label'    => $lastMonth->format('F Y'),
+                'btnLabel' => 'Bulan Lalu',
+            ];
+        }
+
+        if ($period === 'last_30_days') {
+            $startDt = $now->copy()->subDays(29)->startOfDay();
+            $endDt   = $now->copy()->endOfDay();
+            return [
+                'start'    => $startDt,
+                'end'      => $endDt,
+                'label'    => $startDt->format('d M Y') . ' – ' . $endDt->format('d M Y'),
+                'btnLabel' => '30 Hari Terakhir',
+            ];
+        }
+
+        if ($period === 'last_3_months') {
+            $startDt = $now->copy()->subMonthsNoOverflow(2)->startOfMonth();
+            $endDt   = $now->copy()->endOfDay();
+            return [
+                'start'    => $startDt,
+                'end'      => $endDt,
+                'label'    => $startDt->format('M Y') . ' – ' . $now->format('M Y'),
+                'btnLabel' => '3 Bulan Terakhir',
+            ];
+        }
+
+        if ($period === 'last_6_months') {
+            $startDt = $now->copy()->subMonthsNoOverflow(5)->startOfMonth();
+            $endDt   = $now->copy()->endOfDay();
+            return [
+                'start'    => $startDt,
+                'end'      => $endDt,
+                'label'    => $startDt->format('M Y') . ' – ' . $now->format('M Y'),
+                'btnLabel' => '6 Bulan Terakhir',
+            ];
+        }
+
+        if ($period === 'last_year') {
+            $startDt = $now->copy()->subMonthsNoOverflow(11)->startOfMonth();
+            $endDt   = $now->copy()->endOfDay();
+            return [
+                'start'    => $startDt,
+                'end'      => $endDt,
+                'label'    => $startDt->format('M Y') . ' – ' . $now->format('M Y'),
+                'btnLabel' => '1 Tahun Terakhir',
+            ];
+        }
+
+        return [
+            'start'    => $now->copy()->startOfMonth(),
+            'end'      => $now->copy()->endOfMonth(),
+            'label'    => $now->format('F Y'),
+            'btnLabel' => 'Bulan Ini',
+        ];
+    }
+
     private function getFinancialSummary(
         $locationId,
         ?array $scopedVehicleIds = null,
@@ -548,41 +649,14 @@ class DashboardController extends Controller
         $incomeQuery = Income::query();
         $expenseQuery = Expense::query();
 
-        // Period filter
-        $now = Carbon::now();
-        $periodLabel = $now->format('F Y');
-
-        if ($period === 'all') {
-            $periodLabel = 'Semua Waktu';
-        } elseif ($period === 'custom' && $customStart && $customEnd) {
-            try {
-                $startDt = Carbon::parse($customStart)->startOfDay();
-                $endDt   = Carbon::parse($customEnd)->endOfDay();
-                if ($startDt->gt($endDt)) {
-                    [$startDt, $endDt] = [$endDt->copy()->startOfDay(), $startDt->copy()->endOfDay()];
-                }
-                $periodLabel = $startDt->format('d M Y') . ' – ' . $endDt->format('d M Y');
-                $incomeQuery->whereDate('income_date', '>=', $startDt->toDateString())
-                    ->whereDate('income_date', '<=', $endDt->toDateString());
-                $expenseQuery->whereDate('expense_date', '>=', $startDt->toDateString())
-                    ->whereDate('expense_date', '<=', $endDt->toDateString());
-            } catch (\Throwable $e) {
-                $incomeQuery->whereYear('income_date', $now->year)->whereMonth('income_date', $now->month);
-                $expenseQuery->whereYear('expense_date', $now->year)->whereMonth('expense_date', $now->month);
-            }
-        } elseif ($period === 'last_month') {
-            $lastMonth = $now->copy()->subMonthNoOverflow();
-            $periodLabel = $lastMonth->format('F Y');
-            $incomeQuery->whereYear('income_date', $lastMonth->year)
-                ->whereMonth('income_date', $lastMonth->month);
-            $expenseQuery->whereYear('expense_date', $lastMonth->year)
-                ->whereMonth('expense_date', $lastMonth->month);
-        } else {
-            // Default: this_month
-            $incomeQuery->whereYear('income_date', $now->year)
-                ->whereMonth('income_date', $now->month);
-            $expenseQuery->whereYear('expense_date', $now->year)
-                ->whereMonth('expense_date', $now->month);
+        $range = $this->resolvePeriodRange($period, $customStart, $customEnd);
+        if ($range['start'] && $range['end']) {
+            $startDate = $range['start']->toDateString();
+            $endDate   = $range['end']->toDateString();
+            $incomeQuery->whereDate('income_date', '>=', $startDate)
+                ->whereDate('income_date', '<=', $endDate);
+            $expenseQuery->whereDate('expense_date', '>=', $startDate)
+                ->whereDate('expense_date', '<=', $endDate);
         }
 
         $this->applyFinancialScope($incomeQuery, $expenseQuery, $locationId, $scopedVehicleIds, $ownerVehicleIds);
@@ -594,7 +668,8 @@ class DashboardController extends Controller
             'monthlyIncome'           => $monthlyIncome,
             'monthlyExpense'          => $monthlyExpense,
             'monthlyProfit'           => $monthlyIncome - $monthlyExpense,
-            'financialPeriodLabel'    => $periodLabel,
+            'financialPeriodLabel'    => $range['label'],
+            'financialPeriodBtnLabel' => $range['btnLabel'],
             'financialOwnershipLabel' => $ownershipLabel,
         ];
     }
@@ -663,50 +738,26 @@ class DashboardController extends Controller
         $expense  = [];
         $subtitle = '6 Bulan Terakhir';
 
-        if ($period === 'custom' && $customStart && $customEnd) {
-            try {
-                $startDt = Carbon::parse($customStart)->startOfDay();
-                $endDt   = Carbon::parse($customEnd)->endOfDay();
-                if ($startDt->gt($endDt)) {
-                    [$startDt, $endDt] = [$endDt->copy()->startOfDay(), $startDt->copy()->endOfDay()];
-                }
-                $subtitle = $startDt->format('d M Y') . ' – ' . $endDt->format('d M Y');
+        $range = $this->resolvePeriodRange($period, $customStart, $customEnd);
 
-                if ($startDt->diffInDays($endDt) <= 31) {
-                    $cursor = $startDt->copy();
-                    while ($cursor->lte($endDt)) {
-                        $dateStr  = $cursor->toDateString();
-                        $labels[] = $cursor->format('d M');
+        if (in_array($period, ['custom', 'last_30_days', 'last_3_months', 'last_6_months', 'last_year'], true) && $range['start'] && $range['end']) {
+            $startDt  = $range['start'];
+            $endDt    = $range['end'];
+            $subtitle = ($period === 'custom') ? $range['label'] : $range['btnLabel'];
 
-                        $incQ = Income::whereDate('income_date', $dateStr);
-                        $expQ = Expense::whereDate('expense_date', $dateStr);
-                        $this->applyFinancialScope($incQ, $expQ, $locationId, $scopedVehicleIds, $ownerVehicleIds);
+            if ($startDt->diffInDays($endDt) <= 31) {
+                $cursor = $startDt->copy();
+                while ($cursor->lte($endDt)) {
+                    $dateStr  = $cursor->toDateString();
+                    $labels[] = $cursor->format('d M');
 
-                        $income[]  = (float) $incQ->sum('amount');
-                        $expense[] = (float) $expQ->sum('amount');
-                        $cursor->addDay();
-                    }
-
-                    return [
-                        'labels'   => $labels,
-                        'income'   => $income,
-                        'expense'  => $expense,
-                        'subtitle' => $subtitle,
-                    ];
-                }
-
-                $cursor = $startDt->copy()->startOfMonth();
-                $endCap = $endDt->copy()->startOfMonth();
-                while ($cursor->lte($endCap)) {
-                    $labels[] = $cursor->format('M Y');
-
-                    $incQ = Income::whereYear('income_date', $cursor->year)->whereMonth('income_date', $cursor->month);
-                    $expQ = Expense::whereYear('expense_date', $cursor->year)->whereMonth('expense_date', $cursor->month);
+                    $incQ = Income::whereDate('income_date', $dateStr);
+                    $expQ = Expense::whereDate('expense_date', $dateStr);
                     $this->applyFinancialScope($incQ, $expQ, $locationId, $scopedVehicleIds, $ownerVehicleIds);
 
                     $income[]  = (float) $incQ->sum('amount');
                     $expense[] = (float) $expQ->sum('amount');
-                    $cursor->addMonthNoOverflow();
+                    $cursor->addDay();
                 }
 
                 return [
@@ -715,9 +766,33 @@ class DashboardController extends Controller
                     'expense'  => $expense,
                     'subtitle' => $subtitle,
                 ];
-            } catch (\Throwable $e) {
-                $subtitle = '6 Bulan Terakhir';
             }
+
+            $cursor   = $startDt->copy()->startOfMonth();
+            $endCap   = $endDt->copy()->startOfMonth();
+            $minBound = $startDt->toDateString();
+            $maxBound = $endDt->toDateString();
+
+            while ($cursor->lte($endCap)) {
+                $labels[]  = $cursor->format('M Y');
+                $bucketMin = max($minBound, $cursor->copy()->startOfMonth()->toDateString());
+                $bucketMax = min($maxBound, $cursor->copy()->endOfMonth()->toDateString());
+
+                $incQ = Income::whereDate('income_date', '>=', $bucketMin)->whereDate('income_date', '<=', $bucketMax);
+                $expQ = Expense::whereDate('expense_date', '>=', $bucketMin)->whereDate('expense_date', '<=', $bucketMax);
+                $this->applyFinancialScope($incQ, $expQ, $locationId, $scopedVehicleIds, $ownerVehicleIds);
+
+                $income[]  = (float) $incQ->sum('amount');
+                $expense[] = (float) $expQ->sum('amount');
+                $cursor->addMonthNoOverflow();
+            }
+
+            return [
+                'labels'   => $labels,
+                'income'   => $income,
+                'expense'  => $expense,
+                'subtitle' => $subtitle,
+            ];
         }
 
         if ($period === 'all') {
