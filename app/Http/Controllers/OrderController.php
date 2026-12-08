@@ -135,12 +135,17 @@ class OrderController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request)
     {
         $vehicles = Vehicle::where('is_active', true)->orderBy('name')->get();
         $customers = Customer::orderBy('name')->get();
         $activeSchedules = Order::activeSchedulesByVehicle();
-        return view('orders.create', compact('vehicles', 'customers', 'activeSchedules'));
+
+        // Default to the vehicle last opened on History / Vehicle Info (still changeable)
+        $lastActiveVehicleId = \App\Support\LastActiveVehicle::resolveId($request, $vehicles);
+        $selectedVehicle = $lastActiveVehicleId ? $vehicles->firstWhere('id', $lastActiveVehicleId) : null;
+
+        return view('orders.create', compact('vehicles', 'customers', 'activeSchedules', 'selectedVehicle'));
     }
 
     /**

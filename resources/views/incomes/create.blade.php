@@ -543,7 +543,7 @@ document.addEventListener('DOMContentLoaded', function() {
         timeInput.value = `${hours}:${minutes}`;
     }
 
-    const vehicleId = "{{ old('vehicle_id') }}";
+    const vehicleId = "{{ old('vehicle_id', $lastActiveVehicleId ?? '') }}";
     if (vehicleId) {
         const option = document.querySelector(`.vehicle-option[data-value="${vehicleId}"]`);
         if (option) {

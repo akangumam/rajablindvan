@@ -75,7 +75,10 @@ class MaintenanceController extends Controller
             return view('maintenances.create', compact('vehicles', 'vehicle', 'users', 'serviceTypes', 'paymentMethods'));
         }
 
-        return view('maintenances.create', compact('vehicles', 'users', 'serviceTypes', 'paymentMethods'));
+        // Default to the vehicle last opened on History / Vehicle Info (still changeable)
+        $lastActiveVehicleId = \App\Support\LastActiveVehicle::resolveId($request, $vehicles);
+
+        return view('maintenances.create', compact('vehicles', 'users', 'serviceTypes', 'paymentMethods', 'lastActiveVehicleId'));
     }
 
     /**

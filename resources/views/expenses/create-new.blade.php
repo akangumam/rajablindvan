@@ -639,7 +639,7 @@ function selectVehicle(element, event) {
 
 // Pre-select vehicle if exists
 document.addEventListener('DOMContentLoaded', function() {
-    const vehicleId = "{{ old('vehicle_id', $vehicle->id ?? '') }}";
+    const vehicleId = "{{ old('vehicle_id', $vehicle->id ?? ($lastActiveVehicleId ?? '')) }}";
     if (vehicleId) {
         const option = document.querySelector(`.vehicle-option[data-value="${vehicleId}"]`);
         if (option) {

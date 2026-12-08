@@ -1421,7 +1421,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Pre-select vehicle if exists
 document.addEventListener('DOMContentLoaded', function() {
-    const oldVehicleId = "{{ old('vehicle_id', request('vehicle_id')) }}";
+    const oldVehicleId = "{{ old('vehicle_id', request('vehicle_id', $lastActiveVehicleId ?? '')) }}";
     if (oldVehicleId) {
         const option = document.querySelector(`.vehicle-option[data-value="${oldVehicleId}"]`);
         if (option) {

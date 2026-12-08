@@ -94,7 +94,10 @@ class ExpenseController extends Controller
             return view('expenses.create-new', compact('vehicles', 'vehicle', 'expenseTypes', 'paymentMethods'));
         }
 
-        return view('expenses.create-new', compact('vehicles', 'expenseTypes', 'paymentMethods'));
+        // Default to the vehicle last opened on History / Vehicle Info (still changeable)
+        $lastActiveVehicleId = \App\Support\LastActiveVehicle::resolveId($request, $vehicles);
+
+        return view('expenses.create-new', compact('vehicles', 'expenseTypes', 'paymentMethods', 'lastActiveVehicleId'));
     }
 
     /**

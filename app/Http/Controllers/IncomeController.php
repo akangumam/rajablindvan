@@ -69,7 +69,10 @@ class IncomeController extends Controller
             return view('incomes.create', compact('vehicles', 'vehicle', 'incomeTypes', 'paymentMethods'));
         }
 
-        return view('incomes.create', compact('vehicles', 'incomeTypes', 'paymentMethods'));
+        // Default to the vehicle last opened on History / Vehicle Info (still changeable)
+        $lastActiveVehicleId = \App\Support\LastActiveVehicle::resolveId($request, $vehicles);
+
+        return view('incomes.create', compact('vehicles', 'incomeTypes', 'paymentMethods', 'lastActiveVehicleId'));
     }
 
     /**
