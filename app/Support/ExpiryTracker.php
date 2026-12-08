@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Expense;
 use App\Models\Vehicle;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Schema;
 
 class ExpiryTracker
 {
@@ -13,6 +14,38 @@ class ExpiryTracker
         'kir_expiry_date',
         'gps_expiry_date',
     ];
+
+    /** @var array<string, bool> */
+    private static array $expenseColumnCache = [];
+
+    /**
+     * Check whether the expenses table currently has the given column (handles unmigrated DBs gracefully).
+     */
+    public static function expenseHasColumn(string $column): bool
+    {
+        if (!array_key_exists($column, self::$expenseColumnCache)) {
+            self::$expenseColumnCache[$column] = Schema::hasColumn('expenses', $column);
+        }
+
+        return self::$expenseColumnCache[$column];
+    }
+
+    /**
+     * Remove optional expiry/tracking keys from Expense persistence arrays when columns are not yet migrated.
+     */
+    public static function stripUnsupportedExpenseColumns(array &$attributes): void
+    {
+        foreach (self::FIELDS as $field) {
+            if (array_key_exists($field, $attributes) && !self::expenseHasColumn($field)) {
+                unset($attributes[$field]);
+            }
+
+            $prevField = 'prev_' . $field;
+            if (array_key_exists($prevField, $attributes) && !self::expenseHasColumn($prevField)) {
+                unset($attributes[$prevField]);
+            }
+        }
+    }
 
     /**
      * Capture previous vehicle expiry dates before applying new renewal dates on Expense creation.
@@ -24,10 +57,15 @@ class ExpiryTracker
         foreach (self::FIELDS as $field) {
             if (!empty($validated[$field])) {
                 $prev = $vehicle->{$field} ? Carbon::parse($vehicle->{$field})->toDateString() : null;
-                $validated['prev_' . $field] = $prev;
+                $prevField = 'prev_' . $field;
+                if (self::expenseHasColumn($prevField)) {
+                    $validated[$prevField] = $prev;
+                }
                 $vehicleUpdates[$field] = Carbon::parse($validated[$field])->toDateString();
             }
         }
+
+        self::stripUnsupportedExpenseColumns($validated);
 
         if (!empty($vehicleUpdates)) {
             $vehicle->update($vehicleUpdates);
@@ -42,6 +80,10 @@ class ExpiryTracker
         $vehicleUpdates = [];
 
         foreach (self::FIELDS as $field) {
+            if (!self::expenseHasColumn($field)) {
+                continue;
+            }
+
             $newVal = $expense->{$field} ? Carbon::parse($expense->{$field})->toDateString() : null;
             $oldVal = !empty($oldDates[$field]) ? Carbon::parse($oldDates[$field])->toDateString() : null;
 
@@ -97,14 +139,17 @@ class ExpiryTracker
                 continue;
             }
 
-            $latestRemainingQuery = Expense::where('vehicle_id', $vehicle->id)
-                ->whereNotNull($field)
-                ->orderBy('expense_date', 'desc')
-                ->orderBy('id', 'desc');
-            if ($expense) {
-                $latestRemainingQuery->where('id', '!=', $expense->id);
+            $latestRemaining = null;
+            if (self::expenseHasColumn($field)) {
+                $latestRemainingQuery = Expense::where('vehicle_id', $vehicle->id)
+                    ->whereNotNull($field)
+                    ->orderBy('expense_date', 'desc')
+                    ->orderBy('id', 'desc');
+                if ($expense) {
+                    $latestRemainingQuery->where('id', '!=', $expense->id);
+                }
+                $latestRemaining = $latestRemainingQuery->first();
             }
-            $latestRemaining = $latestRemainingQuery->first();
 
             if ($latestRemaining) {
                 $vehicleUpdates[$field] = Carbon::parse($latestRemaining->{$field})->toDateString();

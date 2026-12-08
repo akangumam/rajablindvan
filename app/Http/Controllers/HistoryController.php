@@ -678,7 +678,7 @@ class HistoryController extends Controller
                                 $expUpdate['odometer'] = $validated['odometer'];
                             }
                             foreach (ExpiryTracker::FIELDS as $expField) {
-                                if ($request->has($expField)) {
+                                if ($request->has($expField) && ExpiryTracker::expenseHasColumn($expField)) {
                                     $expUpdate[$expField] = $validated[$expField] ?? null;
                                 }
                             }

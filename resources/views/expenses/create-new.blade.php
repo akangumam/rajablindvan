@@ -615,7 +615,12 @@ function selectVehicle(element, event) {
 
     const odometerInput = document.getElementById('odometer');
     if (odometerInput && !odometerInput.value && odometer > 0) {
-        odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(odometer) : odometer;
+        if (typeof setCurrencyInputValue === 'function') {
+            setCurrencyInputValue(odometerInput, odometer);
+        } else {
+            odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(odometer, false) : odometer;
+            odometerInput.dataset.currencyFormatted = 'true';
+        }
     }
 
     if (window._expenseOdoWatcher) {
@@ -653,7 +658,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const lockedOdo = parseFloat(lockedVehicleInput.getAttribute('data-odometer')) || 0;
         const odometerInput = document.getElementById('odometer');
         if (odometerInput && !odometerInput.value && lockedOdo > 0) {
-            odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(lockedOdo) : lockedOdo;
+            if (typeof setCurrencyInputValue === 'function') {
+                setCurrencyInputValue(odometerInput, lockedOdo);
+            } else {
+                odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(lockedOdo, false) : lockedOdo;
+                odometerInput.dataset.currencyFormatted = 'true';
+            }
         }
         window._expenseOdoWatcher?.refresh();
     }

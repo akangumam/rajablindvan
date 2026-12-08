@@ -7,6 +7,8 @@ use App\Models\Expense;
 use App\Models\Vehicle;
 use App\Models\Location;
 use App\Models\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use App\Http\Middleware\LocationFilter;
 
@@ -160,14 +162,10 @@ class ExpenseController extends Controller
             if ($odoError !== null) {
                 return back()->withErrors(['odometer' => $odoError])->withInput();
             }
-
-            // Update Vehicle Odometer if higher
-            if ($validated['odometer'] > $vehicle->odometer) {
-                $vehicle->update(['odometer' => $validated['odometer']]);
-            }
         }
 
         // Handle file upload
+        $uploadedFileMeta = null;
         if ($request->hasFile('attachment')) {
             $file = $request->file('attachment');
             $originalName = $file->getClientOriginalName();
@@ -176,9 +174,7 @@ class ExpenseController extends Controller
 
             $path = $file->storeAs('expenses', $storedName, 'public');
             $validated['attachment'] = $path;
-
-            // Track file in storage management
-            UploadedFile::create([
+            $uploadedFileMeta = [
                 'original_name' => $originalName,
                 'stored_name' => $storedName,
                 'file_path' => $path,
@@ -186,7 +182,7 @@ class ExpenseController extends Controller
                 'file_size' => $file->getSize(),
                 'file_type' => $this->determineFileType($file->getMimeType(), $extension),
                 'category' => 'expense',
-            ]);
+            ];
         }
 
         // Set user_id if not provided
@@ -203,7 +199,7 @@ class ExpenseController extends Controller
             $validated['category'] = $expenseType->name;
             $validated['expense_type'] = $expenseType->name; // Legacy support if column exists
         } else {
-             $validated['category'] = 'General';
+            $validated['category'] = 'General';
         }
 
         // Use notes as description if description is missing
@@ -211,16 +207,33 @@ class ExpenseController extends Controller
 
         // Map Payment Method Name if needed by legacy columns
         if (!empty($validated['payment_method_id'])) {
-             $pm = \App\Models\PaymentMethod::find($validated['payment_method_id']);
-             if ($pm) {
-                 $validated['payment_method'] = $pm->name;
-             }
+            $pm = \App\Models\PaymentMethod::find($validated['payment_method_id']);
+            if ($pm) {
+                $validated['payment_method'] = $pm->name;
+            }
         }
 
-        // Capture previous expiry dates & apply new ones on vehicle
-        \App\Support\ExpiryTracker::captureAndApplyOnCreate($vehicle, $validated);
+        try {
+            DB::transaction(function () use ($vehicle, &$validated, $uploadedFileMeta) {
+                if (!empty($validated['odometer']) && (float) $validated['odometer'] > (float) ($vehicle->odometer ?? 0)) {
+                    $vehicle->update(['odometer' => $validated['odometer']]);
+                }
 
-        Expense::create($validated);
+                if ($uploadedFileMeta) {
+                    UploadedFile::create($uploadedFileMeta);
+                }
+
+                // Capture previous expiry dates & apply new ones on vehicle
+                \App\Support\ExpiryTracker::captureAndApplyOnCreate($vehicle, $validated);
+
+                Expense::create($validated);
+            });
+        } catch (\Throwable $e) {
+            if (!empty($uploadedFileMeta['file_path'])) {
+                Storage::disk('public')->delete($uploadedFileMeta['file_path']);
+            }
+            throw $e;
+        }
 
         return redirect()->route('history.index', ['vehicle_id' => $vehicle->id])
             ->with('success', 'Pengeluaran berhasil ditambahkan!');
@@ -345,11 +358,14 @@ class ExpenseController extends Controller
             ]);
         }
 
-        $expense->update($validated);
+        DB::transaction(function () use ($expense, $vehicle, $validated) {
+            \App\Support\ExpiryTracker::stripUnsupportedExpenseColumns($validated);
+            $expense->update($validated);
 
-        if (!empty($validated['odometer']) && $validated['odometer'] > ($vehicle->odometer ?? 0)) {
-            $vehicle->update(['odometer' => $validated['odometer']]);
-        }
+            if (!empty($validated['odometer']) && (float) $validated['odometer'] > (float) ($vehicle->odometer ?? 0)) {
+                $vehicle->update(['odometer' => $validated['odometer']]);
+            }
+        });
 
         return redirect()->route('expenses.show', $expense)
             ->with('success', 'Data pengeluaran berhasil diperbarui!');
@@ -368,9 +384,11 @@ class ExpenseController extends Controller
         $vehicleId = $expense->vehicle_id;
         $vehicle   = $expense->vehicle;
         $expenseSnapshot = clone $expense;
-        $expense->delete();
 
-        \App\Support\ExpiryTracker::revertOnExpenseDelete($vehicle, $expenseSnapshot);
+        DB::transaction(function () use ($expense, $vehicle, $expenseSnapshot) {
+            $expense->delete();
+            \App\Support\ExpiryTracker::revertOnExpenseDelete($vehicle, $expenseSnapshot);
+        });
 
         return $vehicleId
             ? redirect()->route('vehicles.show', $vehicleId)->with('success', 'Data pengeluaran berhasil dihapus!')

@@ -7,9 +7,12 @@
             let str = value.toString();
 
             if (!isInput) {
-                // Initial load: logic to convert SQL float to ID format
-                // If it looks like a standard float (dot decimal, no comma), convert dot to comma
-                if (str.indexOf('.') !== -1 && str.indexOf(',') === -1) {
+                // Initial load: logic to convert SQL float to ID format.
+                // Skip if string is already formatted with Indonesian thousands dots (e.g. "137.600" or "1.250.000").
+                if (typeof value === 'string' && /^\d{1,3}(\.\d{3})+$/.test(str.trim())) {
+                    str = str.trim().replace(/\./g, '');
+                } else if (str.indexOf('.') !== -1 && str.indexOf(',') === -1) {
+                    // Standard SQL float (dot decimal, no comma) -> convert dot to comma
                     str = str.replace('.', ',');
                 }
             } else {
@@ -38,14 +41,21 @@
             return parseFloat(clean) || 0;
         };
 
+        window.setCurrencyInputValue = function(input, value) {
+            if (!input) return;
+            input.value = typeof window.formatCurrency === 'function' ? window.formatCurrency(value, false) : value;
+            input.dataset.currencyFormatted = 'true';
+        };
+
         document.addEventListener('DOMContentLoaded', function() {
             // Initialize formatting for all currency inputs
             const currencyInputs = document.querySelectorAll('.currency-input');
 
             currencyInputs.forEach(input => {
-                // Initial format
-                if (input.value) {
+                // Initial format (skip if already formatted programmatically before this listener)
+                if (input.value && input.dataset.currencyFormatted !== 'true') {
                     input.value = formatCurrency(input.value, false);
+                    input.dataset.currencyFormatted = 'true';
                 }
 
                 // Input listener
@@ -56,6 +66,7 @@
                     let originalVal = this.value;
                     // Pass true to indicate this is user input
                     let formatted = formatCurrency(originalVal, true);
+                    this.dataset.currencyFormatted = 'true';
 
                     if (originalVal !== formatted) {
                         this.value = formatted;
@@ -71,13 +82,15 @@
 
             // Clean up on form submit
             document.querySelectorAll('form').forEach(form => {
-                form.addEventListener('submit', function() {
+                form.addEventListener('submit', function(e) {
+                    if (e.defaultPrevented) {
+                        return;
+                    }
                     const inputs = this.querySelectorAll('.currency-input');
                     inputs.forEach(input => {
-                        // We set the value to the cleaner parsed format (standard float)
-                        // This allows backend validation 'numeric' to pass (if it accepts standard float)
-                        // WARNING: standard 'numeric' rule in Laravel might reject '1000.5' if checking integer?
-                        // Actually 'numeric' accepts floats.
+                        if (input.value === undefined || input.value === null || input.value.toString().trim() === '') {
+                            return;
+                        }
                         input.value = parseCurrency(input.value);
                     });
                 });
