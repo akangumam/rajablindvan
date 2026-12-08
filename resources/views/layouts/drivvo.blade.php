@@ -1078,17 +1078,17 @@
 
                     <div class="row g-3">
                         @if(Auth::user()->canManageIncomes())
-                        <!-- Pendapatan -->
+                        <!-- Pendapatan (Hijau) -->
                         <div class="col-12">
-                            <a href="{{ route('incomes.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); border: 2px solid #667eea30; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
-                                <div class="add-new-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 16px; flex-shrink: 0;">
+                            <a href="{{ route('incomes.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #16a34a15 0%, #22c55e15 100%); border: 2px solid #16a34a35; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
+                                <div class="add-new-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 16px; flex-shrink: 0;">
                                     <i class="fas fa-money-bill-wave" style="font-size: 22px; color: white;"></i>
                                 </div>
                                 <div class="add-new-content" style="flex: 1;">
                                     <h6 class="mb-1" style="color: #2c3e50; font-weight: 600; font-size: 16px;">{{ __('common.income') }}</h6>
                                     <p class="mb-0" style="color: #7f8c8d; font-size: 13px;">Tambahkan pendapatan baru</p>
                                 </div>
-                                <div class="add-new-arrow" style="color: #667eea; font-size: 18px;">
+                                <div class="add-new-arrow" style="color: #16a34a; font-size: 18px;">
                                     <i class="fas fa-chevron-right"></i>
                                 </div>
                             </a>
@@ -1096,17 +1096,17 @@
                         @endif
 
                         @if(Auth::user()->canManageServices())
-                        <!-- Servis -->
+                        <!-- Servis (Merah) -->
                         <div class="col-12">
-                            <a href="{{ route('maintenances.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #4facfe15 0%, #00f2fe15 100%); border: 2px solid #4facfe30; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
-                                <div class="add-new-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 16px; flex-shrink: 0;">
+                            <a href="{{ route('maintenances.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #ef444415 0%, #dc262615 100%); border: 2px solid #ef444435; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
+                                <div class="add-new-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 16px; flex-shrink: 0;">
                                     <i class="fas fa-wrench" style="font-size: 22px; color: white;"></i>
                                 </div>
                                 <div class="add-new-content" style="flex: 1;">
                                     <h6 class="mb-1" style="color: #2c3e50; font-weight: 600; font-size: 16px;">{{ __('common.service_maintenance') }}</h6>
                                     <p class="mb-0" style="color: #7f8c8d; font-size: 13px;">Tambahkan layanan perawatan kendaraan</p>
                                 </div>
-                                <div class="add-new-arrow" style="color: #4facfe; font-size: 18px;">
+                                <div class="add-new-arrow" style="color: #ef4444; font-size: 18px;">
                                     <i class="fas fa-chevron-right"></i>
                                 </div>
                             </a>
@@ -1114,17 +1114,17 @@
                         @endif
 
                         @if(Auth::user()->canManageExpenses())
-                        <!-- Pengeluaran -->
+                        <!-- Pengeluaran (Orange) -->
                         <div class="col-12">
-                            <a href="{{ route('expenses.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #fa709a15 0%, #fee14015 100%); border: 2px solid #fa709a30; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
-                                <div class="add-new-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 16px; flex-shrink: 0;">
+                            <a href="{{ route('expenses.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #f9731615 0%, #fb923c15 100%); border: 2px solid #f9731635; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
+                                <div class="add-new-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 16px; flex-shrink: 0;">
                                     <i class="fas fa-receipt" style="font-size: 22px; color: white;"></i>
                                 </div>
                                 <div class="add-new-content" style="flex: 1;">
                                     <h6 class="mb-1" style="color: #2c3e50; font-weight: 600; font-size: 16px;">{{ __('common.expense') }}</h6>
                                     <p class="mb-0" style="color: #7f8c8d; font-size: 13px;">Tambahkan pengeluaran operasional</p>
                                 </div>
-                                <div class="add-new-arrow" style="color: #fa709a; font-size: 18px;">
+                                <div class="add-new-arrow" style="color: #f97316; font-size: 18px;">
                                     <i class="fas fa-chevron-right"></i>
                                 </div>
                             </a>
@@ -1132,17 +1132,17 @@
                         @endif
 
                         @if(Auth::user()->canCreateOrders())
-                        <!-- Pesanan -->
+                        <!-- Pesanan/Order (Biru) -->
                         <div class="col-12">
-                            <a href="{{ route('orders.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #f7971e15 0%, #ffd20015 100%); border: 2px solid #f7971e30; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
-                                <div class="add-new-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #f7971e 0%, #ffd200 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 16px; flex-shrink: 0;">
+                            <a href="{{ route('orders.create') }}" class="add-new-card" style="display: flex; align-items: center; padding: 16px 20px; background: linear-gradient(135deg, #3b82f615 0%, #2563eb15 100%); border: 2px solid #3b82f635; border-radius: 12px; text-decoration: none; transition: all 0.3s ease; position: relative; overflow: hidden;">
+                                <div class="add-new-icon" style="width: 50px; height: 50px; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 16px; flex-shrink: 0;">
                                     <i class="fas fa-clipboard-list" style="font-size: 22px; color: white;"></i>
                                 </div>
                                 <div class="add-new-content" style="flex: 1;">
-                                    <h6 class="mb-1" style="color: #2c3e50; font-weight: 600; font-size: 16px;">{{ __('common.order_list') }}</h6>
+                                    <h6 class="mb-1" style="color: #2c3e50; font-weight: 600; font-size: 16px;">Pesanan/Order</h6>
                                     <p class="mb-0" style="color: #7f8c8d; font-size: 13px;">Buat pesanan sewa baru</p>
                                 </div>
-                                <div class="add-new-arrow" style="color: #f7971e; font-size: 18px;">
+                                <div class="add-new-arrow" style="color: #2563eb; font-size: 18px;">
                                     <i class="fas fa-chevron-right"></i>
                                 </div>
                             </a>
