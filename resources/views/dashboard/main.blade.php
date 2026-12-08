@@ -686,14 +686,10 @@
 @php
     $activeFinPeriod = $finPeriod ?? 'this_month';
     $finPeriodOptions = [
-        'this_month'    => 'Bulan Ini',
-        'last_month'    => 'Bulan Lalu',
-        'last_30_days'  => '30 Hari Terakhir',
-        'last_3_months' => '3 Bulan Terakhir',
-        'last_6_months' => '6 Bulan Terakhir',
-        'last_year'     => '1 Tahun Terakhir',
-        'all'           => 'Semua Waktu',
-        'custom'        => 'Rentang Custom',
+        'this_month' => 'Bulan Ini',
+        'last_month' => 'Bulan Lalu',
+        'all'        => 'Semua Waktu',
+        'custom'     => 'Rentang Custom',
     ];
     $activeOwnership = $finOwnership ?? ['all'];
     $isCustomOwnershipActive = !in_array('all', $activeOwnership, true);

@@ -45,7 +45,7 @@ class DashboardController extends Controller
         $isInvestorUser    = ($user && $user->isInvestor());
 
         $finPeriod = (string) $request->input('fin_period', 'this_month');
-        $allowedPeriods = ['this_month', 'last_month', 'last_30_days', 'last_3_months', 'last_6_months', 'last_year', 'all', 'custom'];
+        $allowedPeriods = ['this_month', 'last_month', 'all', 'custom'];
         if (!in_array($finPeriod, $allowedPeriods, true)) {
             $finPeriod = 'this_month';
         }
@@ -585,50 +585,6 @@ class DashboardController extends Controller
             ];
         }
 
-        if ($period === 'last_30_days') {
-            $startDt = $now->copy()->subDays(29)->startOfDay();
-            $endDt   = $now->copy()->endOfDay();
-            return [
-                'start'    => $startDt,
-                'end'      => $endDt,
-                'label'    => $startDt->format('d M Y') . ' – ' . $endDt->format('d M Y'),
-                'btnLabel' => '30 Hari Terakhir',
-            ];
-        }
-
-        if ($period === 'last_3_months') {
-            $startDt = $now->copy()->subMonthsNoOverflow(2)->startOfMonth();
-            $endDt   = $now->copy()->endOfDay();
-            return [
-                'start'    => $startDt,
-                'end'      => $endDt,
-                'label'    => $startDt->format('M Y') . ' – ' . $now->format('M Y'),
-                'btnLabel' => '3 Bulan Terakhir',
-            ];
-        }
-
-        if ($period === 'last_6_months') {
-            $startDt = $now->copy()->subMonthsNoOverflow(5)->startOfMonth();
-            $endDt   = $now->copy()->endOfDay();
-            return [
-                'start'    => $startDt,
-                'end'      => $endDt,
-                'label'    => $startDt->format('M Y') . ' – ' . $now->format('M Y'),
-                'btnLabel' => '6 Bulan Terakhir',
-            ];
-        }
-
-        if ($period === 'last_year') {
-            $startDt = $now->copy()->subMonthsNoOverflow(11)->startOfMonth();
-            $endDt   = $now->copy()->endOfDay();
-            return [
-                'start'    => $startDt,
-                'end'      => $endDt,
-                'label'    => $startDt->format('M Y') . ' – ' . $now->format('M Y'),
-                'btnLabel' => '1 Tahun Terakhir',
-            ];
-        }
-
         return [
             'start'    => $now->copy()->startOfMonth(),
             'end'      => $now->copy()->endOfMonth(),
@@ -740,10 +696,10 @@ class DashboardController extends Controller
 
         $range = $this->resolvePeriodRange($period, $customStart, $customEnd);
 
-        if (in_array($period, ['custom', 'last_30_days', 'last_3_months', 'last_6_months', 'last_year'], true) && $range['start'] && $range['end']) {
+        if ($period === 'custom' && $range['start'] && $range['end']) {
             $startDt  = $range['start'];
             $endDt    = $range['end'];
-            $subtitle = ($period === 'custom') ? $range['label'] : $range['btnLabel'];
+            $subtitle = $range['label'];
 
             if ($startDt->diffInDays($endDt) <= 31) {
                 $cursor = $startDt->copy();
