@@ -1927,6 +1927,9 @@
         })();
     </script>
 
+    <!-- Dropdown dengan kolom pencarian: <select data-searchable> -->
+    <script src="{{ asset('js/searchable-select.js') }}?v=20261208"></script>
+
     @stack('scripts')
 
     <!-- Auto Logout Configuration -->

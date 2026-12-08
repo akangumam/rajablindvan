@@ -272,7 +272,7 @@
                                 <i class="fas fa-user-tag me-2 text-primary"></i>
                                 Pelanggan
                             </label>
-                            <select name="customer_id" id="incomeCustomerSelect" class="form-select @error('customer_id') is-invalid @enderror">
+                            <select name="customer_id" id="incomeCustomerSelect" data-searchable data-search-placeholder="Cari nama pelanggan..." class="form-select @error('customer_id') is-invalid @enderror">
                                 <option value="">Pilih Pelanggan (Opsional)</option>
                                 @php
                                     /** @var iterable<int, \App\Models\Customer> $customerOptions */

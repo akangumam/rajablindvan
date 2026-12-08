@@ -1416,7 +1416,7 @@
                                         <label class="form-label fw-semibold mb-1" style="font-size: 13px; color: #059669;">
                                             <i class="fas fa-user-tag me-1"></i> Pelanggan
                                         </label>
-                                        <select name="customer_id" id="edit_income_customer_id" class="form-select form-select-sm" style="border-radius: 8px;">
+                                        <select name="customer_id" id="edit_income_customer_id" data-searchable data-search-placeholder="Cari nama pelanggan..." class="form-select form-select-sm" style="border-radius: 8px;">
                                             <option value="">-- Pilih Pelanggan (Opsional) --</option>
                                             @foreach($customers ?? [] as $cust)
                                                 <option value="{{ $cust->id }}">{{ $cust->name }}</option>

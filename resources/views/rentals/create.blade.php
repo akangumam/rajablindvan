@@ -34,7 +34,7 @@
                                     <select class="form-select @error('customer_id') is-invalid @enderror" 
                                             id="customer_id" 
                                             name="customer_id" 
-                                            required>
+                                            required data-searchable data-search-placeholder="Cari nama pelanggan...">
                                         <option value="">Select Customer</option>
                                         @foreach($customers as $customer)
                                             <option value="{{ $customer->id }}" 
@@ -63,7 +63,7 @@
                                     <select class="form-select @error('vehicle_id') is-invalid @enderror" 
                                             id="vehicle_id" 
                                             name="vehicle_id" 
-                                            required>
+                                            required data-searchable data-search-placeholder="Cari nama kendaraan atau no. plat...">
                                         <option value="">Select Vehicle</option>
                                         @foreach($vehicles as $vehicle)
                                             <option value="{{ $vehicle->id }}" 

@@ -49,7 +49,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Kendaraan <span class="text-danger">*</span></label>
-                        <select name="vehicle_id" class="form-select" required>
+                        <select name="vehicle_id" class="form-select" required data-searchable data-search-placeholder="Cari nama kendaraan atau no. plat...">
                             @foreach($vehicles as $veh)
                                 <option value="{{ $veh->id }}" {{ old('vehicle_id', $expense->vehicle_id) == $veh->id ? 'selected' : '' }}>
                                     {{ $veh->name }} - {{ $veh->license_plate }}

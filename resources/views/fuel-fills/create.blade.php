@@ -626,7 +626,7 @@
             <!-- Vehicle Selector Field -->
             <div class="field-group">
                 <label class="form-label" for="vehicle_id">Select Vehicle *</label>
-                <select class="form-select @error('vehicle_id') is-invalid @enderror" id="vehicle_id" name="vehicle_id" required>
+                <select class="form-select @error('vehicle_id') is-invalid @enderror" id="vehicle_id" name="vehicle_id" required data-searchable data-search-placeholder="Cari nama kendaraan atau no. plat...">
                     <option value="">Select Vehicle</option>
                     @foreach($vehicles as $vehicleOption)
                         <option value="{{ $vehicleOption->id }}" {{ old('vehicle_id') == $vehicleOption->id ? 'selected' : '' }}>
