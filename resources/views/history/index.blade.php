@@ -485,183 +485,6 @@
         margin: 0;
     }
 
-    .btn-period-dropdown {
-        height: 36px;
-        padding: 0 14px;
-        border: 1.5px solid #e2e8f0;
-        border-radius: 10px;
-        font-size: 13px;
-        font-weight: 600;
-        color: #1e293b;
-        background: #f8fafc;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        transition: all 0.2s ease;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.03);
-        white-space: nowrap;
-    }
-
-    .btn-period-dropdown:hover,
-    .btn-period-dropdown[aria-expanded="true"] {
-        background: #ffffff;
-        border-color: #667eea;
-        color: #4338ca;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
-    }
-
-    .btn-period-dropdown::after {
-        margin-left: 4px;
-        vertical-align: middle;
-    }
-
-    .period-dropdown-menu {
-        min-width: 210px;
-        padding: 6px;
-        border-radius: 12px;
-        border: 1px solid #e2e8f0;
-    }
-
-    .period-dropdown-menu .dropdown-item {
-        border-radius: 8px;
-        font-size: 13px;
-        font-weight: 500;
-        padding: 8px 12px;
-        display: flex;
-        align-items: center;
-        color: #334155;
-    }
-
-    .period-dropdown-menu .dropdown-item:hover {
-        background-color: #f1f5f9;
-        color: #0f172a;
-    }
-
-    .period-dropdown-menu .dropdown-item.active {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: #ffffff;
-        font-weight: 600;
-    }
-
-    .custom-date-row {
-        display: none;
-        align-items: center;
-        gap: 6px;
-        min-height: 36px;
-        background: #f8fafc;
-        border: 1.5px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 3px 4px 3px 8px;
-        box-shadow: 0 1px 2px rgba(0,0,0,0.03);
-    }
-
-    .custom-date-row.show {
-        display: inline-flex;
-        flex-wrap: nowrap;
-    }
-
-    /* Target all inputs inside custom-date-row including Flatpickr-injected inputs */
-    .custom-date-row input,
-    .custom-date-row .form-control,
-    .custom-date-row .flatpickr-input {
-        width: 125px !important;
-        min-width: 110px !important;
-        max-width: 135px !important;
-        height: 30px !important;
-        padding: 4px 8px !important;
-        border: 1px solid #cbd5e1 !important;
-        border-radius: 6px !important;
-        font-size: 12px !important;
-        font-weight: 500 !important;
-        color: #1e293b !important;
-        background-color: #ffffff !important;
-        display: inline-block !important;
-        box-shadow: none !important;
-        line-height: normal !important;
-        text-align: center;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .custom-date-row input:focus,
-    .custom-date-row .form-control:focus,
-    .custom-date-row .flatpickr-input:focus {
-        border-color: #667eea !important;
-        box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2) !important;
-        outline: none !important;
-    }
-
-    .custom-date-sep {
-        color: #94a3b8;
-        font-size: 11px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0 3px;
-        user-select: none;
-        flex-shrink: 0;
-    }
-
-    .btn-apply-period {
-        height: 30px;
-        padding: 0 12px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: #ffffff;
-        border: none;
-        border-radius: 6px;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        white-space: nowrap;
-        flex-shrink: 0;
-        transition: all 0.2s ease;
-        box-shadow: 0 2px 4px rgba(102, 126, 234, 0.25);
-    }
-
-    .btn-apply-period:hover {
-        opacity: 0.95;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 8px rgba(102, 126, 234, 0.35);
-        color: #ffffff;
-    }
-
-    .btn-apply-period:active {
-        transform: translateY(0);
-    }
-
-    @media (max-width: 768px) {
-        .period-filter-wrap {
-            width: 100%;
-            justify-content: flex-start;
-        }
-
-        .custom-date-row.show {
-            display: flex;
-            flex-wrap: wrap;
-            width: 100%;
-            padding: 8px;
-            gap: 8px;
-        }
-
-        .custom-date-row input,
-        .custom-date-row .form-control,
-        .custom-date-row .flatpickr-input {
-            width: calc(50% - 15px) !important;
-            min-width: 100px !important;
-            max-width: none !important;
-            flex: 1;
-        }
-
-        .btn-apply-period {
-            width: 100%;
-            justify-content: center;
-            margin-top: 4px;
-        }
-    }
-
     /* History Timeline Search Box */
     .history-search-wrapper {
         position: relative;
@@ -900,55 +723,32 @@
                 </div>
                 <!-- Period Filter -->
                 @php
-                    $currentPeriod = request('period', 'last_month');
-                    $periodBtnLabels = [
-                        'this_month' => 'Bulan Ini',
-                        'last_month' => 'Bulan Lalu',
-                        'all'        => 'Semua Waktu',
-                        'custom'     => 'Rentang Custom',
-                    ];
+                    $currentPeriod = $performance['period'] ?? request('period', 'last_month');
                 @endphp
                 <form method="GET" action="{{ route('history.index') }}" id="periodForm" class="period-filter-wrap">
                     <input type="hidden" name="vehicle_id" value="{{ $selectedVehicle->id }}">
                     <input type="hidden" name="period" id="historyPeriodInput" value="{{ $currentPeriod }}">
-                    <div class="dropdown">
-                        <button type="button" class="btn-period-dropdown dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="far fa-calendar-alt text-primary"></i>
-                            <span id="historyPeriodBtnText">{{ $periodBtnLabels[$currentPeriod] ?? 'Bulan Lalu' }}</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end period-dropdown-menu shadow-sm">
-                            <li>
-                                <button type="button" class="dropdown-item {{ $currentPeriod == 'this_month' ? 'active' : '' }}" onclick="selectHistoryPeriod('this_month', 'Bulan Ini')">
-                                    <i class="far fa-calendar-check me-2"></i>Bulan Ini
-                                </button>
-                            </li>
-                            <li>
-                                <button type="button" class="dropdown-item {{ $currentPeriod == 'last_month' ? 'active' : '' }}" onclick="selectHistoryPeriod('last_month', 'Bulan Lalu')">
-                                    <i class="far fa-calendar-minus me-2"></i>Bulan Lalu
-                                </button>
-                            </li>
-                            <li>
-                                <button type="button" class="dropdown-item {{ $currentPeriod == 'all' ? 'active' : '' }}" onclick="selectHistoryPeriod('all', 'Semua Waktu')">
-                                    <i class="fas fa-infinity me-2"></i>Semua Waktu
-                                </button>
-                            </li>
-                            <li><hr class="dropdown-divider my-1"></li>
-                            <li>
-                                <button type="button" class="dropdown-item {{ $currentPeriod == 'custom' ? 'active' : '' }}" onclick="selectHistoryPeriod('custom', 'Rentang Custom')">
-                                    <i class="fas fa-sliders-h me-2"></i>Pilih Tanggal Custom
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-                    <div class="custom-date-row {{ $currentPeriod == 'custom' ? 'show' : '' }}" id="customDateRow">
-                        <input type="date" name="start_date" value="{{ request('start_date') }}" max="{{ date('Y-m-d') }}" placeholder="Tgl Mulai">
-                        <span class="custom-date-sep"><i class="fas fa-arrow-right"></i></span>
-                        <input type="date" name="end_date" value="{{ request('end_date') }}" max="{{ date('Y-m-d') }}" placeholder="Tgl Akhir">
-                        <button type="submit" class="btn-apply-period">
-                            <i class="fas fa-check"></i> Terapkan
-                        </button>
-                    </div>
+                    <input type="hidden" name="start_date" id="historyPeriodStartHidden" value="{{ request('start_date', '') }}">
+                    <input type="hidden" name="end_date" id="historyPeriodEndHidden" value="{{ request('end_date', '') }}">
+                    <button type="button"
+                            id="historyPeriodTriggerBtn"
+                            class="fin-filter-btn {{ $currentPeriod !== 'last_month' ? 'is-active' : '' }}"
+                            title="{{ $performance['label'] ?? '' }}"
+                            data-bs-toggle="modal"
+                            data-bs-target="#historyPeriodModal">
+                        <i class="far fa-calendar-alt text-primary"></i>
+                        <span id="historyPeriodBtnText">{{ $performance['btn_label'] ?? 'Bulan Lalu' }}</span>
+                        <i class="fas fa-chevron-down text-muted" style="font-size: 10px;"></i>
+                    </button>
                 </form>
+
+                @include('partials.period-filter-modal', [
+                    'modalId'      => 'historyPeriodModal',
+                    'idPrefix'     => 'historyPeriod',
+                    'activePeriod' => $currentPeriod,
+                    'startValue'   => request('start_date', ''),
+                    'endValue'     => request('end_date', ''),
+                ])
             </div>
 
             @if($performance)
@@ -2069,60 +1869,25 @@ function selectVehicle(vehicleId) {
     window.location.href = '{{ route("history.index") }}?vehicle_id=' + vehicleId;
 }
 
-// Period Filter
-function selectHistoryPeriod(value, label) {
-    const form       = document.getElementById('periodForm');
-    const input      = document.getElementById('historyPeriodInput');
-    const btnText    = document.getElementById('historyPeriodBtnText');
-    const customRow  = document.getElementById('customDateRow');
-
-    if (!form || !input) return;
-
-    input.value = value;
-    if (btnText) btnText.textContent = label;
-
-    document.querySelectorAll('#periodForm .period-dropdown-menu .dropdown-item').forEach(el => {
-        el.classList.remove('active');
-        if (el.getAttribute('onclick')?.includes("'" + value + "'")) {
-            el.classList.add('active');
+document.addEventListener('DOMContentLoaded', function () {
+    window.initPeriodFilterModal?.({
+        modalId: 'historyPeriodModal',
+        todayStr: @json(date('Y-m-d')),
+        monthStartStr: @json(date('Y-m-01')),
+        getState: () => ({
+            period: document.getElementById('historyPeriodInput')?.value || 'last_month',
+            start: document.getElementById('historyPeriodStartHidden')?.value || '',
+            end: document.getElementById('historyPeriodEndHidden')?.value || '',
+        }),
+        onApply: ({ period, start, end }) => {
+            const form = document.getElementById('periodForm');
+            if (!form) return;
+            document.getElementById('historyPeriodInput').value = period;
+            document.getElementById('historyPeriodStartHidden').value = period === 'custom' ? start : '';
+            document.getElementById('historyPeriodEndHidden').value = period === 'custom' ? end : '';
+            form.submit();
         }
     });
-
-    if (value === 'custom') {
-        customRow.classList.add('show');
-        const startInput = customRow.querySelector('input[name="start_date"]');
-        const endInput   = customRow.querySelector('input[name="end_date"]');
-        const now        = new Date();
-        const yyyy       = now.getFullYear();
-        const mm         = String(now.getMonth() + 1).padStart(2, '0');
-        const dd         = String(now.getDate()).padStart(2, '0');
-
-        if (startInput && !startInput.value) {
-            const defStart = `${yyyy}-${mm}-01`;
-            startInput.value = defStart;
-            if (startInput._flatpickr) startInput._flatpickr.setDate(defStart, true);
-        }
-        if (endInput && !endInput.value) {
-            const defEnd = `${yyyy}-${mm}-${dd}`;
-            endInput.value = defEnd;
-            if (endInput._flatpickr) endInput._flatpickr.setDate(defEnd, true);
-        }
-    } else {
-        customRow.classList.remove('show');
-        form.submit();
-    }
-}
-
-document.getElementById('periodForm')?.addEventListener('submit', function(e) {
-    const period = document.getElementById('historyPeriodInput')?.value || '';
-    if (period === 'custom') {
-        const start = this.querySelector('input[name="start_date"]').value;
-        const end   = this.querySelector('input[name="end_date"]').value;
-        if (!start || !end) {
-            e.preventDefault();
-            alert('Silakan tentukan tanggal mulai dan tanggal akhir terlebih dahulu.');
-        }
-    }
 });
 
 // History Item Live Search (Instant Filter without reload)

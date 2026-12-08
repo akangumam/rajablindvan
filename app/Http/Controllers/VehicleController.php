@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Models\UploadedFile;
 use App\Http\Middleware\LocationFilter;
 use App\Support\ImageOptimizer;
+use App\Support\PeriodFilter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
@@ -305,17 +306,22 @@ class VehicleController extends Controller
         $vehicle->load($relations);
 
         // Period filter for financial stats
-        $period    = $request->input('stat_period', 'all');
-        $statStart = $request->input('stat_start');
-        $statEnd   = $request->input('stat_end');
-
-        [$periodLabel, $dateFrom, $dateTo] = $this->resolveStatPeriod($period, $statStart, $statEnd);
+        $statStart  = $request->input('stat_start');
+        $statEnd    = $request->input('stat_end');
+        $periodMeta = PeriodFilter::resolve($request->input('stat_period', 'all'), $statStart, $statEnd, 'all');
+        $period         = $periodMeta['period'];
+        $periodLabel    = $periodMeta['label'];
+        $periodBtnLabel = $periodMeta['btnLabel'];
+        $dateFrom       = $periodMeta['start'];
+        $dateTo         = $periodMeta['end'];
 
         if ($canViewFinancials) {
             if ($dateFrom && $dateTo) {
-                $totalMaintenance = $vehicle->maintenances()->whereBetween('maintenance_date', [$dateFrom, $dateTo])->sum('cost');
-                $totalExpenses    = $vehicle->expenses()->whereBetween('expense_date', [$dateFrom, $dateTo])->sum('amount');
-                $totalIncome      = $vehicle->incomes()->whereBetween('income_date', [$dateFrom, $dateTo])->sum('amount');
+                $fromStr = $dateFrom->toDateString();
+                $toStr   = $dateTo->toDateString();
+                $totalMaintenance = $vehicle->maintenances()->whereDate('maintenance_date', '>=', $fromStr)->whereDate('maintenance_date', '<=', $toStr)->sum('cost');
+                $totalExpenses    = $vehicle->expenses()->whereDate('expense_date', '>=', $fromStr)->whereDate('expense_date', '<=', $toStr)->sum('amount');
+                $totalIncome      = $vehicle->incomes()->whereDate('income_date', '>=', $fromStr)->whereDate('income_date', '<=', $toStr)->sum('amount');
             } else {
                 $totalMaintenance = $vehicle->maintenances->sum('cost');
                 $totalExpenses    = $vehicle->expenses->sum('amount');
@@ -350,6 +356,7 @@ class VehicleController extends Controller
             'stats',
             'period',
             'periodLabel',
+            'periodBtnLabel',
             'statStart',
             'statEnd',
             'galleryPhotos',
@@ -486,38 +493,6 @@ class VehicleController extends Controller
         }
 
         return $activities->sortByDesc('date_ts')->values();
-    }
-
-    private function resolveStatPeriod($period, $statStart, $statEnd): array
-    {
-        $now = Carbon::now();
-
-        switch ($period) {
-            case 'this_month':
-                return [
-                    'Bulan Ini (' . $now->format('F Y') . ')',
-                    $now->copy()->startOfMonth(),
-                    $now->copy(),
-                ];
-            case 'last_month':
-                $lm = $now->copy()->subMonth();
-                return [
-                    'Bulan Lalu (' . $lm->format('F Y') . ')',
-                    $lm->copy()->startOfMonth(),
-                    $lm->copy()->endOfMonth(),
-                ];
-            case 'custom':
-                if ($statStart && $statEnd) {
-                    return [
-                        Carbon::parse($statStart)->format('d M Y') . ' – ' . Carbon::parse($statEnd)->format('d M Y'),
-                        Carbon::parse($statStart)->startOfDay(),
-                        Carbon::parse($statEnd)->endOfDay(),
-                    ];
-                }
-                return ['Custom', null, null];
-            default: // all
-                return ['Semua Waktu', null, null];
-        }
     }
 
     /**

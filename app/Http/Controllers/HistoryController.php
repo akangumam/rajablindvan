@@ -16,6 +16,7 @@ use App\Models\Maintenance;
 use App\Models\Expense;
 use App\Models\Income;
 use App\Models\FuelFill;
+use App\Support\PeriodFilter;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -243,33 +244,14 @@ class HistoryController extends Controller
 
     private function getPerformance($vehicleId, $period = 'last_month', $customStart = null, $customEnd = null)
     {
-        $now = Carbon::now();
+        $resolved = PeriodFilter::resolve($period, $customStart, $customEnd, 'last_month');
 
-        if ($period === 'all') {
-            $records = HistoryRecord::where('vehicle_id', $vehicleId)->get();
-            $label = 'Semua Waktu';
-        } elseif ($period === 'custom' && $customStart && $customEnd) {
-            $start = Carbon::parse($customStart)->startOfDay();
-            $end   = Carbon::parse($customEnd)->endOfDay();
-            $label = $start->format('d M Y') . ' – ' . $end->format('d M Y');
+        if ($resolved['start'] && $resolved['end']) {
             $records = HistoryRecord::where('vehicle_id', $vehicleId)
-                ->whereBetween('date', [$start, $end])
-                ->get();
-        } elseif ($period === 'this_month') {
-            $start = $now->copy()->startOfMonth();
-            $end   = $now->copy();
-            $label = 'Bulan Ini (' . $start->format('F Y') . ')';
-            $records = HistoryRecord::where('vehicle_id', $vehicleId)
-                ->whereBetween('date', [$start, $end])
+                ->whereBetween('date', [$resolved['start'], $resolved['end']])
                 ->get();
         } else {
-            // default: last_month
-            $start = $now->copy()->subMonth()->startOfMonth();
-            $end   = $now->copy()->subMonth()->endOfMonth();
-            $label = 'Bulan Lalu (' . $start->format('F Y') . ')';
-            $records = HistoryRecord::where('vehicle_id', $vehicleId)
-                ->whereBetween('date', [$start, $end])
-                ->get();
+            $records = HistoryRecord::where('vehicle_id', $vehicleId)->get();
         }
 
         $totalTransactions = $records->count();
@@ -278,7 +260,9 @@ class HistoryController extends Controller
         $balance           = $totalIncome - $totalCost;
 
         return [
-            'label'              => $label,
+            'period'             => $resolved['period'],
+            'label'              => $resolved['label'],
+            'btn_label'          => $resolved['btnLabel'],
             'total_transactions' => $totalTransactions,
             'total_income'       => $totalIncome,
             'total_cost'         => $totalCost,

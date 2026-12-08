@@ -18,31 +18,6 @@
     flex-wrap: wrap;
     gap: 8px;
 }
-.fin-filter-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 34px;
-    padding: 0 13px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #334155;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-    cursor: pointer;
-    transition: all 0.16s ease;
-}
-.fin-filter-btn:hover {
-    border-color: #cbd5e1;
-    background: #f8fafc;
-}
-.fin-filter-btn.is-active {
-    border-color: #2b8a9b;
-    background: #f0fdfa;
-    color: #0f766e;
-}
 #finOwnershipBtnLabel {
     max-width: 280px;
     overflow: hidden;
@@ -50,41 +25,6 @@
     white-space: nowrap;
     display: inline-block;
     vertical-align: middle;
-}
-.ownership-modal-card {
-    border: none;
-    border-radius: 16px;
-    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
-    overflow: hidden;
-}
-.ownership-modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 18px 20px 12px;
-    border-bottom: 1px solid #f1f5f9;
-}
-.ownership-modal-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #1e293b;
-    margin: 0;
-}
-.ownership-icon-btn {
-    width: 32px;
-    height: 32px;
-    border: none;
-    background: transparent;
-    border-radius: 8px;
-    color: #0f766e;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background 0.15s;
-}
-.ownership-icon-btn:hover {
-    background: #f1f5f9;
 }
 .ownership-search-box {
     display: none;
@@ -94,11 +34,6 @@
 }
 .ownership-search-box.show {
     display: block;
-}
-.ownership-list {
-    max-height: 320px;
-    overflow-y: auto;
-    padding: 4px 0;
 }
 .ownership-row {
     display: flex;
@@ -143,102 +78,6 @@
     border: solid #ffffff;
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
-}
-.ownership-modal-footer {
-    padding: 14px 20px 18px;
-    border-top: 1px solid #f1f5f9;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-.btn-ownership-select {
-    background: #388e9c;
-    color: #ffffff;
-    border: none;
-    border-radius: 999px;
-    padding: 9px 28px;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.6px;
-    cursor: pointer;
-    transition: background 0.15s ease, transform 0.12s ease;
-}
-.btn-ownership-select:hover {
-    background: #2b7784;
-}
-.period-opt-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 13px 20px;
-    border-bottom: 1px solid #f1f5f9;
-    cursor: pointer;
-    font-size: 14px;
-    font-weight: 500;
-    color: #334155;
-    transition: background 0.15s ease, color 0.15s ease;
-    user-select: none;
-}
-.period-opt-row:hover {
-    background: #f8fafc;
-}
-.period-opt-row.is-selected {
-    background: #f0fdfa;
-    color: #0f766e;
-    font-weight: 600;
-}
-.period-opt-row .period-check-icon {
-    opacity: 0;
-    color: #2b8a9b;
-    font-size: 13px;
-    transition: opacity 0.15s ease;
-}
-.period-opt-row.is-selected .period-check-icon {
-    opacity: 1;
-}
-.fin-custom-date-box {
-    display: none;
-    padding: 16px 20px 12px;
-    border-top: 1px solid #f1f5f9;
-    background: #ffffff;
-}
-.fin-custom-date-box.show {
-    display: block;
-}
-.drivvo-outlined-field {
-    position: relative;
-    border: 1.5px solid #94a3b8;
-    border-radius: 6px;
-    padding: 10px 12px 8px;
-    background: #ffffff;
-    transition: border-color 0.15s ease;
-}
-.drivvo-outlined-field:focus-within {
-    border-color: #2b8a9b;
-}
-.drivvo-outlined-field label {
-    position: absolute;
-    top: -9px;
-    left: 10px;
-    background: #ffffff;
-    padding: 0 5px;
-    font-size: 11.5px;
-    font-weight: 500;
-    color: #64748b;
-    line-height: 1.2;
-}
-.drivvo-outlined-field:focus-within label {
-    color: #0f766e;
-}
-.drivvo-outlined-field input[type="date"] {
-    width: 100%;
-    border: none;
-    outline: none;
-    font-size: 14px;
-    color: #1e293b;
-    background: transparent;
-    padding: 2px 0 0;
 }
 </style>
 @endpush
@@ -766,49 +605,13 @@
     </div>
 </div>
 
-<!-- Modal Filter Periode (Preset + Custom Date Range) -->
-<div class="modal fade" id="periodFilterModal" tabindex="-1" aria-labelledby="periodFilterModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
-        <div class="modal-content ownership-modal-card">
-            <div class="ownership-modal-header">
-                <h5 class="ownership-modal-title" id="periodFilterModalLabel">Periode</h5>
-                <button type="button" class="ownership-icon-btn" data-bs-dismiss="modal" aria-label="Close" title="Tutup">
-                    <i class="fas fa-times" style="font-size: 16px;"></i>
-                </button>
-            </div>
-            <div class="ownership-list" id="periodFilterList" style="max-height: 370px;">
-                @foreach($finPeriodOptions as $pKey => $pLabel)
-                <div class="period-opt-row {{ $activeFinPeriod === $pKey ? 'is-selected' : '' }}"
-                     data-period="{{ $pKey }}"
-                     data-label="{{ $pLabel }}"
-                     role="button"
-                     tabindex="0">
-                    <span>{{ $pLabel }}</span>
-                    <i class="fas fa-check period-check-icon"></i>
-                </div>
-                @endforeach
-
-                <div id="finCustomDateInputsWrap" class="fin-custom-date-box {{ $activeFinPeriod === 'custom' ? 'show' : '' }}">
-                    <div id="finCustomDateError" class="alert alert-danger py-2 px-3 small d-none mb-3" role="alert"></div>
-                    <div class="drivvo-outlined-field mb-3">
-                        <label for="finStartInput">Tanggal Mulai</label>
-                        <input type="date" id="finStartInput" value="{{ $finStart ?? '' }}" max="{{ date('Y-m-d') }}">
-                    </div>
-                    <div class="drivvo-outlined-field">
-                        <label for="finEndInput">Tanggal Akhir</label>
-                        <input type="date" id="finEndInput" value="{{ $finEnd ?? '' }}" max="{{ date('Y-m-d') }}">
-                    </div>
-                </div>
-            </div>
-            <div class="ownership-modal-footer">
-                <button type="button" class="btn-ownership-select" id="applyPeriodFilterBtn">
-                    TERAPKAN FILTER
-                </button>
-                <span class="text-muted small" id="periodSelectedHint">{{ $finPeriodOptions[$activeFinPeriod] ?? 'Bulan Ini' }}</span>
-            </div>
-        </div>
-    </div>
-</div>
+@include('partials.period-filter-modal', [
+    'modalId'      => 'periodFilterModal',
+    'idPrefix'     => 'finPeriod',
+    'activePeriod' => $activeFinPeriod,
+    'startValue'   => $finStart ?? '',
+    'endValue'     => $finEnd ?? '',
+])
 
 @if(!(auth()->user() && auth()->user()->isInvestor()))
 <!-- Modal Filter Kepemilikan (Tickmark Selection) -->
@@ -1135,83 +938,19 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    let draftPeriod = finState.period || 'this_month';
-    const periodModalEl = document.getElementById('periodFilterModal');
-    const periodRows = Array.from(document.querySelectorAll('.period-opt-row'));
-    const customWrapEl = document.getElementById('finCustomDateInputsWrap');
-    const customErrEl = document.getElementById('finCustomDateError');
-    const periodHintEl = document.getElementById('periodSelectedHint');
-
-    function syncPeriodDraftUI(selectedPeriod, scrollToCustom) {
-        draftPeriod = selectedPeriod;
-        let selectedLabel = 'Bulan Ini';
-        periodRows.forEach(row => {
-            const match = row.dataset.period === selectedPeriod;
-            row.classList.toggle('is-selected', match);
-            if (match) selectedLabel = row.dataset.label || selectedLabel;
-        });
-        if (periodHintEl) periodHintEl.textContent = selectedLabel;
-        customErrEl?.classList.add('d-none');
-
-        if (selectedPeriod === 'custom') {
-            customWrapEl?.classList.add('show');
-            if (scrollToCustom) {
-                setTimeout(() => customWrapEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+    window.initPeriodFilterModal?.({
+        modalId: 'periodFilterModal',
+        todayStr: @json(date('Y-m-d')),
+        monthStartStr: @json(date('Y-m-01')),
+        getState: () => ({ period: finState.period, start: finState.start, end: finState.end }),
+        onApply: ({ period, start, end }) => {
+            finState.period = period;
+            if (period === 'custom') {
+                finState.start = start;
+                finState.end = end;
             }
-        } else {
-            customWrapEl?.classList.remove('show');
+            refreshFinancialSummary();
         }
-    }
-
-    periodModalEl?.addEventListener('show.bs.modal', function () {
-        const startInput = document.getElementById('finStartInput');
-        const endInput = document.getElementById('finEndInput');
-        const todayStr = @json(date('Y-m-d'));
-        const monthStartStr = @json(date('Y-m-01'));
-
-        if (startInput) startInput.value = finState.start || startInput.value || monthStartStr;
-        if (endInput) endInput.value = finState.end || endInput.value || todayStr;
-        syncPeriodDraftUI(finState.period || 'this_month', (finState.period === 'custom'));
-    });
-
-    periodRows.forEach(row => {
-        const handleSelect = () => syncPeriodDraftUI(row.dataset.period, row.dataset.period === 'custom');
-        row.addEventListener('click', handleSelect);
-        row.addEventListener('keydown', e => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleSelect();
-            }
-        });
-    });
-
-    document.getElementById('applyPeriodFilterBtn')?.addEventListener('click', function () {
-        if (draftPeriod === 'custom') {
-            const s = document.getElementById('finStartInput')?.value || '';
-            const e = document.getElementById('finEndInput')?.value || '';
-            if (!s || !e) {
-                if (customErrEl) {
-                    customErrEl.textContent = 'Silakan pilih tanggal mulai dan tanggal akhir terlebih dahulu.';
-                    customErrEl.classList.remove('d-none');
-                }
-                return;
-            }
-            if (s > e) {
-                if (customErrEl) {
-                    customErrEl.textContent = 'Tanggal mulai tidak boleh melebihi tanggal akhir.';
-                    customErrEl.classList.remove('d-none');
-                }
-                return;
-            }
-            finState.start = s;
-            finState.end = e;
-        }
-
-        finState.period = draftPeriod;
-        if (periodModalEl && window.bootstrap) {
-            window.bootstrap.Modal.getInstance(periodModalEl)?.hide();
-        }
-        refreshFinancialSummary();
     });
 
     document.getElementById('applyOwnershipFilterBtn')?.addEventListener('click', function () {

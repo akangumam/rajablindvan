@@ -13,6 +13,7 @@ use App\Models\Investor;
 use App\Models\Location;
 use App\Models\HistoryRecord;
 use App\Http\Middleware\LocationFilter;
+use App\Support\PeriodFilter;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
 
@@ -44,13 +45,9 @@ class DashboardController extends Controller
         $canViewFinancials = auth()->user()?->canViewFinancials() ?? false;
         $isInvestorUser    = ($user && $user->isInvestor());
 
-        $finPeriod = (string) $request->input('fin_period', 'this_month');
-        $allowedPeriods = ['this_month', 'last_month', 'all', 'custom'];
-        if (!in_array($finPeriod, $allowedPeriods, true)) {
-            $finPeriod = 'this_month';
-        }
-        $finStart = $request->input('fin_start');
-        $finEnd   = $request->input('fin_end');
+        $finPeriod = PeriodFilter::normalize($request->input('fin_period', 'this_month'), 'this_month');
+        $finStart  = $request->input('fin_start');
+        $finEnd    = $request->input('fin_end');
 
         $investors = (!$isInvestorUser && $canViewFinancials && Schema::hasTable('investors'))
             ? Investor::withCount('vehicles')->orderBy('name')->get(['id', 'name', 'status'])
@@ -546,51 +543,7 @@ class DashboardController extends Controller
      */
     private function resolvePeriodRange(string $period, ?string $customStart = null, ?string $customEnd = null): array
     {
-        $now = Carbon::now();
-
-        if ($period === 'all') {
-            return [
-                'start'    => null,
-                'end'      => null,
-                'label'    => 'Semua Waktu',
-                'btnLabel' => 'Semua Waktu',
-            ];
-        }
-
-        if ($period === 'custom' && $customStart && $customEnd) {
-            try {
-                $startDt = Carbon::parse($customStart)->startOfDay();
-                $endDt   = Carbon::parse($customEnd)->endOfDay();
-                if ($startDt->gt($endDt)) {
-                    [$startDt, $endDt] = [$endDt->copy()->startOfDay(), $startDt->copy()->endOfDay()];
-                }
-                return [
-                    'start'    => $startDt,
-                    'end'      => $endDt,
-                    'label'    => $startDt->format('d M Y') . ' – ' . $endDt->format('d M Y'),
-                    'btnLabel' => $startDt->format('d/m/y') . ' - ' . $endDt->format('d/m/y'),
-                ];
-            } catch (\Throwable $e) {
-                // Fallback to current month when custom dates cannot be parsed
-            }
-        }
-
-        if ($period === 'last_month') {
-            $lastMonth = $now->copy()->subMonthNoOverflow();
-            return [
-                'start'    => $lastMonth->copy()->startOfMonth(),
-                'end'      => $lastMonth->copy()->endOfMonth(),
-                'label'    => $lastMonth->format('F Y'),
-                'btnLabel' => 'Bulan Lalu',
-            ];
-        }
-
-        return [
-            'start'    => $now->copy()->startOfMonth(),
-            'end'      => $now->copy()->endOfMonth(),
-            'label'    => $now->format('F Y'),
-            'btnLabel' => 'Bulan Ini',
-        ];
+        return PeriodFilter::resolve($period, $customStart, $customEnd, 'this_month');
     }
 
     private function getFinancialSummary(

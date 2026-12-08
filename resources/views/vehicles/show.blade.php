@@ -1230,36 +1230,37 @@
     <!-- STATISTIK KEUANGAN -->
     <div class="v2-stats-section">
         <div class="v2-stats-bar">
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
                 <h3 class="v2-section-heading">Statistik Keuangan</h3>
                 @if($activeStatPeriod !== 'all')
                     <span class="badge bg-light text-dark border" style="font-weight: 500;">{{ $periodLabel }}</span>
                 @endif
             </div>
-            <div class="v2-segmented">
-                <button type="button" class="v2-seg-btn {{ $activeStatPeriod === 'all' ? 'active' : '' }}" onclick="selectStatPeriod('all')">Semua</button>
-                <button type="button" class="v2-seg-btn {{ $activeStatPeriod === 'this_month' ? 'active' : '' }}" onclick="selectStatPeriod('this_month')">Bulan Ini</button>
-                <button type="button" class="v2-seg-btn {{ $activeStatPeriod === 'last_month' ? 'active' : '' }}" onclick="selectStatPeriod('last_month')">Bulan Lalu</button>
-                <button type="button" class="v2-seg-btn {{ $activeStatPeriod === 'custom' ? 'active' : '' }}" onclick="selectStatPeriod('custom')">Custom</button>
-            </div>
+            <button type="button"
+                    id="statPeriodTriggerBtn"
+                    class="fin-filter-btn {{ $activeStatPeriod !== 'all' ? 'is-active' : '' }}"
+                    title="{{ $periodLabel }}"
+                    data-bs-toggle="modal"
+                    data-bs-target="#statPeriodModal">
+                <i class="far fa-calendar-alt text-primary"></i>
+                <span id="statPeriodBtnText">{{ $periodBtnLabel ?? 'Semua Waktu' }}</span>
+                <i class="fas fa-chevron-down text-muted" style="font-size: 10px;"></i>
+            </button>
         </div>
 
         <form method="GET" action="{{ route('vehicles.show', $vehicle->id) }}" id="statPeriodForm" class="m-0">
             <input type="hidden" name="stat_period" id="statPeriodInput" value="{{ $activeStatPeriod }}">
-            <div id="statCustomDateRow"
-                 class="{{ $activeStatPeriod === 'custom' ? 'd-flex' : 'd-none' }} align-items-center flex-wrap gap-2 p-2 mb-3 bg-white border rounded-3">
-                <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 220px; max-width: 420px;">
-                    <input type="date" name="stat_start" value="{{ $statStart }}" max="{{ date('Y-m-d') }}"
-                           placeholder="Tgl Mulai" class="form-control form-control-sm text-center" style="font-size: 12.5px; height: 32px; border-radius: 7px;">
-                    <span class="text-muted small"><i class="fas fa-arrow-right"></i></span>
-                    <input type="date" name="stat_end" value="{{ $statEnd }}" max="{{ date('Y-m-d') }}"
-                           placeholder="Tgl Akhir" class="form-control form-control-sm text-center" style="font-size: 12.5px; height: 32px; border-radius: 7px;">
-                </div>
-                <button type="submit" class="v2-btn v2-btn-primary" style="height: 32px;">
-                    <i class="fas fa-check"></i> Terapkan
-                </button>
-            </div>
+            <input type="hidden" name="stat_start" id="statPeriodStartHidden" value="{{ $statStart ?? '' }}">
+            <input type="hidden" name="stat_end" id="statPeriodEndHidden" value="{{ $statEnd ?? '' }}">
         </form>
+
+        @include('partials.period-filter-modal', [
+            'modalId'      => 'statPeriodModal',
+            'idPrefix'     => 'statPeriod',
+            'activePeriod' => $activeStatPeriod,
+            'startValue'   => $statStart ?? '',
+            'endValue'     => $statEnd ?? '',
+        ])
 
         <div class="row g-3">
             <div class="col-md-3 col-6">
@@ -2309,54 +2310,25 @@ document.getElementById('updateExpiryDatesForm')?.addEventListener('submit', fun
     });
 });
 
-function selectStatPeriod(value) {
-    const form      = document.getElementById('statPeriodForm');
-    const input     = document.getElementById('statPeriodInput');
-    const customRow = document.getElementById('statCustomDateRow');
-    if (!form || !input) return;
-
-    input.value = value;
-    document.querySelectorAll('.v2-seg-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('onclick')?.includes("'" + value + "'"));
+document.addEventListener('DOMContentLoaded', function () {
+    window.initPeriodFilterModal?.({
+        modalId: 'statPeriodModal',
+        todayStr: @json(date('Y-m-d')),
+        monthStartStr: @json(date('Y-m-01')),
+        getState: () => ({
+            period: document.getElementById('statPeriodInput')?.value || 'all',
+            start: document.getElementById('statPeriodStartHidden')?.value || '',
+            end: document.getElementById('statPeriodEndHidden')?.value || '',
+        }),
+        onApply: ({ period, start, end }) => {
+            const form = document.getElementById('statPeriodForm');
+            if (!form) return;
+            document.getElementById('statPeriodInput').value = period;
+            document.getElementById('statPeriodStartHidden').value = period === 'custom' ? start : '';
+            document.getElementById('statPeriodEndHidden').value = period === 'custom' ? end : '';
+            form.submit();
+        }
     });
-
-    if (value === 'custom') {
-        customRow.classList.remove('d-none');
-        customRow.classList.add('d-flex');
-        const startInput = customRow.querySelector('input[name="stat_start"]');
-        const endInput   = customRow.querySelector('input[name="stat_end"]');
-        const now        = new Date();
-        const yyyy       = now.getFullYear();
-        const mm         = String(now.getMonth() + 1).padStart(2, '0');
-        const dd         = String(now.getDate()).padStart(2, '0');
-
-        if (startInput && !startInput.value) {
-            const defStart = `${yyyy}-${mm}-01`;
-            startInput.value = defStart;
-            if (startInput._flatpickr) startInput._flatpickr.setDate(defStart, true);
-        }
-        if (endInput && !endInput.value) {
-            const defEnd = `${yyyy}-${mm}-${dd}`;
-            endInput.value = defEnd;
-            if (endInput._flatpickr) endInput._flatpickr.setDate(defEnd, true);
-        }
-    } else {
-        customRow.classList.add('d-none');
-        customRow.classList.remove('d-flex');
-        form.submit();
-    }
-}
-
-document.getElementById('statPeriodForm')?.addEventListener('submit', function(e) {
-    const period = document.getElementById('statPeriodInput')?.value || '';
-    if (period === 'custom') {
-        const start = this.querySelector('input[name="stat_start"]').value;
-        const end   = this.querySelector('input[name="stat_end"]').value;
-        if (!start || !end) {
-            e.preventDefault();
-            alert('Silakan tentukan tanggal mulai dan tanggal akhir terlebih dahulu.');
-        }
-    }
 });
 </script>
 @endpush
