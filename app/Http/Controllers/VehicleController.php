@@ -8,6 +8,7 @@ use App\Models\Location;
 use App\Models\UploadedFile;
 use App\Http\Middleware\LocationFilter;
 use App\Support\ImageOptimizer;
+use App\Support\OdometerValidator;
 use App\Support\PeriodFilter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -362,6 +363,28 @@ class VehicleController extends Controller
             'galleryPhotos',
             'recentActivities'
         ));
+    }
+
+    /**
+     * Return chronological min/max odometer bounds for a vehicle on a given date & optional time.
+     */
+    public function odometerBounds(Request $request, Vehicle $vehicle)
+    {
+        if (auth()->user()?->isInvestor() && !auth()->user()->ownsVehicle($vehicle)) {
+            abort(403, 'Anda tidak memiliki akses ke kendaraan ini.');
+        }
+
+        $date = $request->input('date') ?: now()->toDateString();
+        $time = $request->input('time');
+        $bounds = OdometerValidator::bounds($vehicle->id, (string) $date, $time ? (string) $time : null);
+
+        return response()->json([
+            'min'      => $bounds['min'],
+            'min_date' => $bounds['min_date'],
+            'max'      => $bounds['max'],
+            'max_date' => $bounds['max_date'],
+            'latest'   => $vehicle->getLatestOdometer(),
+        ]);
     }
 
     /**

@@ -127,10 +127,17 @@ class IncomeController extends Controller
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120'
         ]);
 
-        // Validate Odometer (Must be >= last recorded)
-        $lastOdometer = $vehicle->getLatestOdometer();
-        if (!empty($validated['odometer']) && $validated['odometer'] < $lastOdometer) {
-            return back()->withErrors(['odometer' => "Odometer tidak boleh lebih kecil dari nilai terakhir tercatat ($lastOdometer KM)."])->withInput();
+        // Validate Odometer chronologically against earlier (min) and later (max) records
+        if (!empty($validated['odometer'])) {
+            $odoError = \App\Support\OdometerValidator::validate(
+                $vehicle->id,
+                (float) $validated['odometer'],
+                (string) $validated['income_date'],
+                $validated['income_time'] ?? null
+            );
+            if ($odoError !== null) {
+                return back()->withErrors(['odometer' => $odoError])->withInput();
+            }
         }
 
         // Set default time to now if not provided
@@ -228,6 +235,19 @@ class IncomeController extends Controller
             'notes'       => 'nullable|string',
             'attachment'  => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
         ]);
+
+        if (!empty($validated['odometer'])) {
+            $odoError = \App\Support\OdometerValidator::validate(
+                $vehicle->id,
+                (float) $validated['odometer'],
+                (string) $validated['income_date'],
+                $validated['income_time'] ?? $income->income_time,
+                ['type' => 'Income', 'id' => $income->id]
+            );
+            if ($odoError !== null) {
+                return back()->withErrors(['odometer' => $odoError])->withInput();
+            }
+        }
 
         $validated['description'] = $validated['notes'] ?? ($validated['type'] ?? 'Income entry');
 

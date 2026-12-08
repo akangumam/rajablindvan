@@ -99,7 +99,7 @@ class FuelFillController extends Controller
             'odometer' => [
                 'required',
                 'numeric',
-                'min:' . $vehicle->getMinimumOdometer(),
+                'min:0',
             ],
             'liters' => 'required|numeric|min:0',
             'price_per_liter' => 'required|numeric|min:0',
@@ -114,9 +114,17 @@ class FuelFillController extends Controller
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120', // max 5MB
             'is_full_tank' => 'boolean',
             'notes' => 'nullable|string'
-        ], [
-            'odometer.min' => $vehicle->getOdometerValidationMessage(),
         ]);
+
+        $odoError = \App\Support\OdometerValidator::validate(
+            $vehicle->id,
+            (float) $validated['odometer'],
+            (string) $validated['fill_date'],
+            $validated['time'] ?? null
+        );
+        if ($odoError !== null) {
+            return back()->withErrors(['odometer' => $odoError])->withInput();
+        }
 
         // Handle file upload
         if ($request->hasFile('attachment')) {

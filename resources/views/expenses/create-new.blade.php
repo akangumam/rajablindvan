@@ -181,7 +181,7 @@
                                 <i class="fas fa-tachometer-alt me-2 text-primary"></i>
                                 Odometer
                                 <span id="lastOdometerDisplay" class="ms-2" style="display:none; font-weight: normal; font-size: 0.9rem;">
-                                    (Last: <span id="lastOdometerValue" class="fw-bold text-dark"></span>)
+                                    (<span id="lastOdometerValue" class="fw-bold text-dark"></span>)
                                 </span>
                             </label>
                             <div class="input-group">
@@ -197,6 +197,7 @@
                             @error('odometer')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
+                            <small id="odometerHelp" class="form-text text-muted"></small>
                         </div>
 
                         <!-- Type of Expense -->
@@ -470,6 +471,7 @@
         </div>
     </div>
 </div>
+@include('partials.odometer-bounds-script')
 @endsection
 
 @push('styles')
@@ -611,26 +613,13 @@ function selectVehicle(element, event) {
     document.getElementById('vehicle_id').value = value;
     document.getElementById('vehicleDropdownText').textContent = text;
 
-    // Smart Odometer Logic
     const odometerInput = document.getElementById('odometer');
-    const lastOdometerDisplay = document.getElementById('lastOdometerDisplay');
-    const lastOdometerValue = document.getElementById('lastOdometerValue');
+    if (odometerInput && !odometerInput.value && odometer > 0) {
+        odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(odometer) : odometer;
+    }
 
-    if (odometerInput) {
-        // Use global formatter if available, else raw
-        const formattedOdo = typeof formatCurrency === 'function' ? formatCurrency(odometer) : odometer;
-        odometerInput.value = formattedOdo;
-        // Store raw min for validation logic if needed manually,
-        // but since input is text, we rely on server validation mostly,
-        // plus maybe strict client check on parse.
-
-        // Update UI Label
-        if (lastOdometerDisplay && lastOdometerValue && odometer > 0) {
-            lastOdometerDisplay.style.display = 'inline-block';
-            lastOdometerValue.textContent = formattedOdo + ' KM';
-        } else if (lastOdometerDisplay) {
-            lastOdometerDisplay.style.display = 'none';
-        }
+    if (window._expenseOdoWatcher) {
+        window._expenseOdoWatcher.refresh();
     }
 
     document.querySelectorAll('.vehicle-option').forEach(el => el.classList.remove('active'));
@@ -639,6 +628,17 @@ function selectVehicle(element, event) {
 
 // Pre-select vehicle if exists
 document.addEventListener('DOMContentLoaded', function() {
+    window._expenseOdoWatcher = window.initOdometerBoundsWatcher?.({
+        vehicleInputId: 'vehicle_id',
+        dateInputId: 'expense_date',
+        timeInputId: 'expense_time',
+        odometerInputId: 'odometer',
+        displayElId: 'lastOdometerDisplay',
+        valueElId: 'lastOdometerValue',
+        helpElId: 'odometerHelp',
+        formatWithDots: true,
+    });
+
     const vehicleId = "{{ old('vehicle_id', $vehicle->id ?? ($lastActiveVehicleId ?? '')) }}";
     if (vehicleId) {
         const option = document.querySelector(`.vehicle-option[data-value="${vehicleId}"]`);
@@ -652,16 +652,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (lockedVehicleInput && lockedVehicleInput.getAttribute('data-odometer')) {
         const lockedOdo = parseFloat(lockedVehicleInput.getAttribute('data-odometer')) || 0;
         const odometerInput = document.getElementById('odometer');
-        const lastOdometerDisplay = document.getElementById('lastOdometerDisplay');
-        const lastOdometerValue = document.getElementById('lastOdometerValue');
-        if (odometerInput) {
-            const formattedOdo = typeof formatCurrency === 'function' ? formatCurrency(lockedOdo) : lockedOdo;
-            odometerInput.value = formattedOdo;
-            if (lastOdometerDisplay && lastOdometerValue && lockedOdo > 0) {
-                lastOdometerDisplay.style.display = 'inline-block';
-                lastOdometerValue.textContent = formattedOdo + ' KM';
-            }
+        if (odometerInput && !odometerInput.value && lockedOdo > 0) {
+            odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(lockedOdo) : lockedOdo;
         }
+        window._expenseOdoWatcher?.refresh();
     }
 
     // File upload preview

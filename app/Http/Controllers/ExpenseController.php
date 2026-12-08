@@ -149,12 +149,16 @@ class ExpenseController extends Controller
             'attachment'        => 'nullable|file|max:5120|mimes:jpg,jpeg,png,pdf,doc,docx',
         ]);
 
-        // Validate Odometer (Must be >= last recorded)
-        // Only if odometer is provided
+        // Validate Odometer chronologically against earlier (min) and later (max) records
         if (!empty($validated['odometer'])) {
-            $lastOdometer = $vehicle->getLatestOdometer();
-            if ($validated['odometer'] < $lastOdometer) {
-                return back()->withErrors(['odometer' => "Odometer tidak boleh lebih kecil dari nilai terakhir tercatat ($lastOdometer KM)."])->withInput();
+            $odoError = \App\Support\OdometerValidator::validate(
+                $vehicle->id,
+                (float) $validated['odometer'],
+                (string) $validated['expense_date'],
+                $validated['expense_time'] ?? null
+            );
+            if ($odoError !== null) {
+                return back()->withErrors(['odometer' => $odoError])->withInput();
             }
 
             // Update Vehicle Odometer if higher
@@ -300,6 +304,19 @@ class ExpenseController extends Controller
             'payment_method'    => 'nullable|string|max:255',
             'attachment'        => 'nullable|file|max:5120|mimes:jpg,jpeg,png,pdf,doc,docx',
         ]);
+
+        if (!empty($validated['odometer'])) {
+            $odoError = \App\Support\OdometerValidator::validate(
+                $vehicle->id,
+                (float) $validated['odometer'],
+                (string) $validated['expense_date'],
+                $validated['expense_time'] ?? $expense->expense_time,
+                ['type' => 'Expense', 'id' => $expense->id]
+            );
+            if ($odoError !== null) {
+                return back()->withErrors(['odometer' => $odoError])->withInput();
+            }
+        }
 
         if ($request->filled('expense_type_id')) {
             $expenseType = \App\Models\ExpenseType::find($validated['expense_type_id']);

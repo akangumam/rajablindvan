@@ -158,10 +158,15 @@ class MaintenanceController extends Controller
             'notes' => 'nullable|string'
         ]);
 
-        // Validate Odometer (Must be >= last recorded)
-        $lastOdometer = $vehicle->getLatestOdometer();
-        if ($validated['odometer'] < $lastOdometer) {
-            return back()->withErrors(['odometer' => "Odometer tidak boleh lebih kecil dari nilai terakhir tercatat ($lastOdometer KM)."])->withInput();
+        // Validate Odometer chronologically against earlier (min) and later (max) records
+        $odoError = \App\Support\OdometerValidator::validate(
+            $vehicle->id,
+            (float) $validated['odometer'],
+            (string) $validated['service_date'],
+            $validated['service_time'] ?? null
+        );
+        if ($odoError !== null) {
+            return back()->withErrors(['odometer' => $odoError])->withInput();
         }
 
         // Process selected_services
@@ -239,6 +244,10 @@ class MaintenanceController extends Controller
 
         Maintenance::create($validated);
 
+        if (!empty($validated['odometer']) && (float) $validated['odometer'] > (float) ($vehicle->odometer ?? 0)) {
+            $vehicle->update(['odometer' => $validated['odometer']]);
+        }
+
         return redirect()->route('history.index', ['vehicle_id' => $vehicle->id])
             ->with('success', 'Data servis berhasil ditambahkan!');
     }
@@ -299,6 +308,20 @@ class MaintenanceController extends Controller
             $validated['maintenance_date'] = $validated['service_date'];
         } elseif (!empty($validated['maintenance_date'])) {
             $validated['service_date'] = $validated['maintenance_date'];
+        }
+
+        $effectiveDate = $validated['service_date'] ?? $validated['maintenance_date'] ?? ($maintenance->service_date ?? $maintenance->maintenance_date);
+        if ($effectiveDate && isset($validated['odometer'])) {
+            $odoError = \App\Support\OdometerValidator::validate(
+                $vehicle->id,
+                (float) $validated['odometer'],
+                (string) $effectiveDate,
+                $validated['service_time'] ?? $maintenance->service_time,
+                ['type' => 'Maintenance', 'id' => $maintenance->id]
+            );
+            if ($odoError !== null) {
+                return back()->withErrors(['odometer' => $odoError])->withInput();
+            }
         }
 
         if ($request->filled('selected_services')) {

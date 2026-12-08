@@ -185,7 +185,7 @@
                                 <i class="fas fa-tachometer-alt me-2 text-primary"></i>
                                 Odometer
                                 <span id="lastOdometerDisplay" class="ms-2" style="display:none; font-weight: normal; font-size: 0.9rem;">
-                                    (Last: <span id="lastOdometerValue" class="fw-bold text-dark"></span> <span class="text-danger">*</span>)
+                                    (<span id="lastOdometerValue" class="fw-bold text-dark"></span>)
                                 </span>
                             </label>
                             <div class="input-group">
@@ -202,6 +202,7 @@
                             @error('odometer')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
+                            <small id="odometerHelp" class="form-text text-muted"></small>
                         </div>
 
                         <!-- Type of Income -->
@@ -335,6 +336,7 @@
         </div>
     </div>
 </div>
+@include('partials.odometer-bounds-script')
 @endsection
 
 @push('styles')
@@ -492,40 +494,16 @@ function selectVehicle(element, event) {
     document.getElementById('vehicle_id').value = value;
     document.getElementById('vehicleDropdownText').textContent = text;
 
-    // Auto-fill and strict validation logic
     const odometerInput = document.getElementById('odometer');
-    const odometerHelp = document.getElementById('odometerHelp');
-    const lastOdometerDisplay = document.getElementById('lastOdometerDisplay');
-    const lastOdometerValue = document.getElementById('lastOdometerValue');
-
     if (odometerInput) {
-        // Set values and constraints
-        odometerInput.value = odometer;
-        odometerInput.min = odometer;
-
-        // Update Label Display (Outside column)
-        if (lastOdometerDisplay && lastOdometerValue && odometer > 0) {
-            lastOdometerDisplay.style.display = 'inline-block';
-            lastOdometerValue.textContent = odometer + ' KM';
-        } else if (lastOdometerDisplay) {
-            lastOdometerDisplay.style.display = 'none';
+        odometerInput.removeAttribute('min');
+        if (!odometerInput.value && odometer > 0) {
+            odometerInput.value = odometer;
         }
+    }
 
-        // Helper text below input (Optional backup)
-        if (odometerHelp) {
-             odometerHelp.textContent = odometer > 0 ? `Minimal input: ${odometer} KM` : '';
-        }
-
-        // Input Validation Visuals
-        odometerInput.oninput = function() {
-            if (parseFloat(this.value) < odometer) {
-                this.classList.add('is-invalid');
-                if (odometerHelp) odometerHelp.textContent = `Error: Nilai tidak boleh di bawah ${odometer} KM`;
-            } else {
-                this.classList.remove('is-invalid');
-                if (odometerHelp) odometerHelp.textContent = `Minimal input: ${odometer} KM`;
-            }
-        };
+    if (window._incomeOdoWatcher) {
+        window._incomeOdoWatcher.refresh();
     }
 
     document.querySelectorAll('.vehicle-option').forEach(el => el.classList.remove('active'));
@@ -543,6 +521,17 @@ document.addEventListener('DOMContentLoaded', function() {
         timeInput.value = `${hours}:${minutes}`;
     }
 
+    window._incomeOdoWatcher = window.initOdometerBoundsWatcher?.({
+        vehicleInputId: 'vehicle_id',
+        dateInputId: 'income_date',
+        timeInputId: 'income_time',
+        odometerInputId: 'odometer',
+        displayElId: 'lastOdometerDisplay',
+        valueElId: 'lastOdometerValue',
+        helpElId: 'odometerHelp',
+        formatWithDots: false,
+    });
+
     const vehicleId = "{{ old('vehicle_id', $lastActiveVehicleId ?? '') }}";
     if (vehicleId) {
         const option = document.querySelector(`.vehicle-option[data-value="${vehicleId}"]`);
@@ -556,29 +545,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (lockedVehicleInput && lockedVehicleInput.getAttribute('data-odometer')) {
         const lockedOdo = parseFloat(lockedVehicleInput.getAttribute('data-odometer')) || 0;
         const odometerInput = document.getElementById('odometer');
-        const odometerHelp = document.getElementById('odometerHelp');
-        const lastOdometerDisplay = document.getElementById('lastOdometerDisplay');
-        const lastOdometerValue = document.getElementById('lastOdometerValue');
-        if (odometerInput) {
+        if (odometerInput && !odometerInput.value && lockedOdo > 0) {
             odometerInput.value = lockedOdo;
-            odometerInput.min = lockedOdo;
-            if (lastOdometerDisplay && lastOdometerValue && lockedOdo > 0) {
-                lastOdometerDisplay.style.display = 'inline-block';
-                lastOdometerValue.textContent = lockedOdo + ' KM';
-            }
-            if (odometerHelp) {
-                odometerHelp.textContent = lockedOdo > 0 ? `Minimal input: ${lockedOdo} KM` : '';
-            }
-            odometerInput.oninput = function() {
-                if (parseFloat(this.value) < lockedOdo) {
-                    this.classList.add('is-invalid');
-                    if (odometerHelp) odometerHelp.textContent = `Error: Nilai tidak boleh di bawah ${lockedOdo} KM`;
-                } else {
-                    this.classList.remove('is-invalid');
-                    if (odometerHelp) odometerHelp.textContent = `Minimal input: ${lockedOdo} KM`;
-                }
-            };
         }
+        window._incomeOdoWatcher?.refresh();
     }
 
     // File upload preview

@@ -184,7 +184,7 @@
                                 <i class="fas fa-tachometer-alt me-2 text-primary"></i>
                                 Odometer
                                 <span id="lastOdometerDisplay" class="ms-2" style="display:none; font-weight: normal; font-size: 0.9rem;">
-                                    (Last: <span id="lastOdometerValue" class="fw-bold text-dark"></span> <span class="text-danger">*</span>)
+                                    (<span id="lastOdometerValue" class="fw-bold text-dark"></span>)
                                 </span>
                             </label>
                             <div class="input-group">
@@ -201,6 +201,7 @@
                             @error('odometer')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
                             @enderror
+                            <small id="odometerHelp" class="form-text text-muted"></small>
                         </div>
 
                         <!-- Type of Service with Multi-Select -->
@@ -1255,32 +1256,17 @@ function selectVehicle(element, event) {
     document.getElementById('vehicle_id').value = value;
     document.getElementById('vehicleDropdownText').textContent = text;
 
-    // Auto-fill and strict validation logic
     const odometerInput = document.getElementById('odometer');
-    const lastOdometerDisplay = document.getElementById('lastOdometerDisplay');
-    const lastOdometerValue = document.getElementById('lastOdometerValue');
 
     if (odometerInput) {
-        // Set values and constraints
-        odometerInput.value = odometer; // Pre-fill with last known
-        odometerInput.min = odometer;
-
-        // Update Label Display
-        if (lastOdometerDisplay && lastOdometerValue && odometer > 0) {
-            lastOdometerDisplay.style.display = 'inline-block';
-            lastOdometerValue.textContent = odometer + ' KM';
-        } else if (lastOdometerDisplay) {
-            lastOdometerDisplay.style.display = 'none';
+        odometerInput.removeAttribute('min');
+        if (!odometerInput.value && odometer > 0) {
+            odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(odometer) : odometer;
         }
+    }
 
-        // Input Validation Visuals
-        odometerInput.oninput = function() {
-            if (parseFloat(this.value) < odometer) {
-                this.classList.add('is-invalid');
-            } else {
-                this.classList.remove('is-invalid');
-            }
-        };
+    if (window._maintOdoWatcher) {
+        window._maintOdoWatcher.refresh();
     }
 
     // Highlight selected
@@ -1421,6 +1407,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Pre-select vehicle if exists
 document.addEventListener('DOMContentLoaded', function() {
+    window._maintOdoWatcher = window.initOdometerBoundsWatcher?.({
+        vehicleInputId: 'vehicle_id',
+        dateInputId: 'service_date',
+        timeInputId: 'service_time',
+        odometerInputId: 'odometer',
+        displayElId: 'lastOdometerDisplay',
+        valueElId: 'lastOdometerValue',
+        helpElId: 'odometerHelp',
+        formatWithDots: true,
+    });
+
     const oldVehicleId = "{{ old('vehicle_id', request('vehicle_id', $lastActiveVehicleId ?? '')) }}";
     if (oldVehicleId) {
         const option = document.querySelector(`.vehicle-option[data-value="${oldVehicleId}"]`);
@@ -1434,23 +1431,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (lockedVehicleInput && lockedVehicleInput.getAttribute('data-odometer')) {
         const lockedOdo = parseFloat(lockedVehicleInput.getAttribute('data-odometer')) || 0;
         const odometerInput = document.getElementById('odometer');
-        const lastOdometerDisplay = document.getElementById('lastOdometerDisplay');
-        const lastOdometerValue = document.getElementById('lastOdometerValue');
-        if (odometerInput) {
-            odometerInput.value = lockedOdo;
-            odometerInput.min = lockedOdo;
-            if (lastOdometerDisplay && lastOdometerValue && lockedOdo > 0) {
-                lastOdometerDisplay.style.display = 'inline-block';
-                lastOdometerValue.textContent = lockedOdo + ' KM';
-            }
-            odometerInput.oninput = function() {
-                if (parseFloat(this.value) < lockedOdo) {
-                    this.classList.add('is-invalid');
-                } else {
-                    this.classList.remove('is-invalid');
-                }
-            };
+        if (odometerInput && !odometerInput.value && lockedOdo > 0) {
+            odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(lockedOdo) : lockedOdo;
         }
+        window._maintOdoWatcher?.refresh();
     }
 });
 
@@ -1517,4 +1501,5 @@ document.getElementById('maintenanceForm')?.addEventListener('submit', function(
 </script>
 @endpush
 
+@include('partials.odometer-bounds-script')
 @endsection

@@ -365,6 +365,29 @@ class HistoryController extends Controller
             'remove_attachment'  => 'nullable|boolean',
         ]);
 
+        if (!empty($validated['odometer'])) {
+            $exclude = null;
+            if ($record->related_type && $record->related_id) {
+                $exclude = [
+                    'type' => class_basename((string) $record->related_type),
+                    'id'   => (int) $record->related_id,
+                ];
+            }
+            $odoError = \App\Support\OdometerValidator::validate(
+                $vehicle->id,
+                (float) $validated['odometer'],
+                (string) $validated['date'],
+                $validated['time'] ?? null,
+                $exclude
+            );
+            if ($odoError !== null) {
+                if ($request->ajax() || $request->wantsJson()) {
+                    return response()->json(['success' => false, 'message' => $odoError, 'errors' => ['odometer' => [$odoError]]], 422);
+                }
+                return back()->withErrors(['odometer' => $odoError])->withInput();
+            }
+        }
+
         // Merge extra_data safely
         $extraData = [];
         $rawExtra = $record->extra_data;

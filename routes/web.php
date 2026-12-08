@@ -65,6 +65,10 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
         ->middleware('role:super_admin');
 
     // 4. Special Vehicle Actions - Super Admin, Admin & Sales (Export PDF also allowed for owning Investor)
+    Route::get('vehicles/{vehicle}/odometer-bounds', [VehicleController::class, 'odometerBounds'])
+        ->name('vehicles.odometer-bounds')
+        ->where('vehicle', '[0-9]+');
+
     Route::get('vehicles/{vehicle}/export-pdf', [VehicleController::class, 'exportPdf'])
         ->name('vehicles.export-pdf')
         ->middleware('role:super_admin,admin,manager,investor');
