@@ -138,6 +138,22 @@
                             </select>
                         </div>
 
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Pelanggan</label>
+                            <select name="customer_id" class="form-select">
+                                <option value="">Pilih Pelanggan (Opsional)</option>
+                                @php
+                                    /** @var iterable<int, \App\Models\Customer> $customerOptions */
+                                    $customerOptions = $customers ?? [];
+                                @endphp
+                                @foreach($customerOptions as $cust)
+                                    <option value="{{ $cust->id }}" {{ old('customer_id', $income->customer_id) == $cust->id ? 'selected' : '' }}>
+                                        {{ $cust->name }}@if(!empty($cust->phone)) ({{ $cust->phone }})@endif
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
                         <div class="col-12 mb-3">
                             <label class="form-label fw-semibold">Catatan</label>
                             <textarea name="notes" class="form-control" rows="3" placeholder="Catatan tambahan...">{{ old('notes', $income->notes ?? $income->description) }}</textarea>

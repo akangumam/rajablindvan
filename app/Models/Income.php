@@ -10,6 +10,7 @@ class Income extends Model
     protected $fillable = [
         'vehicle_id',
         'user_id',
+        'customer_id',
         'income_date',
         'income_time',
         'odometer',
@@ -36,6 +37,11 @@ class Income extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     // Scopes

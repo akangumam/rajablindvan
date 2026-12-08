@@ -911,6 +911,7 @@
                             $serviceItemNames ?: null,
                             $recordDetails['workshop'] ?? null,
                             $recordDetails['driver_name'] ?? null,
+                            $recordDetails['customer_name'] ?? null,
                             $recordDetails['payment_method'] ?? null,
                             $recordDetails['category'] ?? null,
                             $recordDetails['income_type'] ?? null,
@@ -1061,6 +1062,13 @@
                                 <div class="detail-item">
                                     <i class="fas fa-user"></i>
                                     <span>{{ $details['driver_name'] }}</span>
+                                </div>
+                                @endif
+
+                                @if(!empty($details['customer_name']))
+                                <div class="detail-item">
+                                    <i class="fas fa-user-tag"></i>
+                                    <span>{{ $details['customer_name'] }}</span>
                                 </div>
                                 @endif
 
@@ -1389,18 +1397,33 @@
                         </div>
 
                         @if(auth()->user()->canViewFinancials())
-                        <!-- Extra: Income Type -->
+                        <!-- Extra: Income Type & Customer -->
                         <div id="incomeExtraSection" class="col-12" style="display: none;">
                             <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 16px;">
-                                <label class="form-label fw-semibold mb-1" style="font-size: 13px; color: #059669;">
-                                    <i class="fas fa-wallet me-1"></i> Jenis Pendapatan
-                                </label>
-                                <select name="income_type" id="edit_income_type" class="form-select form-select-sm" style="border-radius: 8px;">
-                                    <option value="">-- Pilih Jenis Pendapatan --</option>
-                                    @foreach($incomeTypes ?? [] as $it)
-                                        <option value="{{ $it->name }}">{{ $it->name }}</option>
-                                    @endforeach
-                                </select>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold mb-1" style="font-size: 13px; color: #059669;">
+                                            <i class="fas fa-wallet me-1"></i> Jenis Pendapatan
+                                        </label>
+                                        <select name="income_type" id="edit_income_type" class="form-select form-select-sm" style="border-radius: 8px;">
+                                            <option value="">-- Pilih Jenis Pendapatan --</option>
+                                            @foreach($incomeTypes ?? [] as $it)
+                                                <option value="{{ $it->name }}">{{ $it->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold mb-1" style="font-size: 13px; color: #059669;">
+                                            <i class="fas fa-user-tag me-1"></i> Pelanggan
+                                        </label>
+                                        <select name="customer_id" id="edit_income_customer_id" class="form-select form-select-sm" style="border-radius: 8px;">
+                                            <option value="">-- Pilih Pelanggan (Opsional) --</option>
+                                            @foreach($customers ?? [] as $cust)
+                                                <option value="{{ $cust->id }}">{{ $cust->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         @endif
@@ -2006,6 +2029,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     const matched = Array.from(incSelect.options).find(o => o.value.toLowerCase() === incVal.toLowerCase());
                     incSelect.value = matched ? matched.value : '';
+                }
+
+                const incCustSelect = document.getElementById('edit_income_customer_id');
+                if (incCustSelect) {
+                    incCustSelect.value = extra.customer_id ? String(extra.customer_id) : '';
                 }
             } else {
                 expenseSection.style.display = 'block';

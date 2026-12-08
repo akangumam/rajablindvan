@@ -278,6 +278,20 @@
                 </div>
 
                 <div class="info-row">
+                    <div class="info-label">Pelanggan:</div>
+                    <div class="info-value">
+                        @if($income->customer)
+                            <strong>{{ $income->customer->name }}</strong>
+                            @if(!empty($income->customer->phone))
+                                <small class="text-muted">({{ $income->customer->phone }})</small>
+                            @endif
+                        @else
+                            <span class="empty-value">-</span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="info-row">
                     <div class="info-label">Penanggung Jawab:</div>
                     <div class="info-value">
                         @if($income->user)

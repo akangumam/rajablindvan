@@ -289,12 +289,14 @@ class HistoryRecord extends Model
             'cost'         => $income->amount,
             'odometer'     => $income->odometer ?? null,
             'date'         => $income->income_date,
-            'extra_data'   => [
+            'extra_data'   => array_filter([
                 'income_type'    => $income->type,
                 'payment_method' => null,
                 'time'           => $income->income_time,
                 'user_id'        => $income->user_id,
-            ],
+                'customer_id'    => $income->customer_id,
+                'customer_name'  => $income->customer_id ? Customer::where('id', $income->customer_id)->value('name') : null,
+            ], fn ($v) => $v !== null),
             'related_id'   => $income->id,
             'related_type' => 'App\Models\Income',
         ]);

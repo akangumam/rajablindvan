@@ -9,6 +9,7 @@ use App\Models\HistoryRecord;
 use App\Models\ServiceType;
 use App\Models\Place;
 use App\Models\PaymentMethod;
+use App\Models\Customer;
 use App\Models\User;
 use App\Models\ExpenseType;
 use App\Models\IncomeType;
@@ -117,6 +118,7 @@ class HistoryController extends Controller
             'users'          => User::active()->orderBy('name')->get(['id', 'name', 'user_type']),
             'expenseTypes'   => ExpenseType::active()->orderBy('name')->get(['id', 'name']),
             'incomeTypes'    => $canViewFinancials ? IncomeType::active()->orderBy('name')->get(['id', 'name']) : collect(),
+            'customers'      => $canViewFinancials ? Customer::orderBy('name')->get(['id', 'name', 'phone']) : collect(),
         ];
     }
 
@@ -165,7 +167,7 @@ class HistoryController extends Controller
 
         $maintenances = $maintenanceIds->isNotEmpty() ? Maintenance::with('user')->whereIn('id', $maintenanceIds)->get()->keyBy('id') : collect();
         $expenses     = $expenseIds->isNotEmpty()     ? Expense::with('user')->whereIn('id', $expenseIds)->get()->keyBy('id') : collect();
-        $incomes      = $incomeIds->isNotEmpty()      ? Income::with('user')->whereIn('id', $incomeIds)->get()->keyBy('id') : collect();
+        $incomes      = $incomeIds->isNotEmpty()      ? Income::with(['user', 'customer'])->whereIn('id', $incomeIds)->get()->keyBy('id') : collect();
         $fuelFills    = $fuelIds->isNotEmpty()        ? FuelFill::whereIn('id', $fuelIds)->get()->keyBy('id') : collect();
         $userNames    = User::pluck('name', 'id');
 
@@ -249,11 +251,13 @@ class HistoryController extends Controller
 
         if (str_ends_with($relatedType, 'Income') && isset($incomes[$record->related_id])) {
             $inc = $incomes[$record->related_id];
-            $extra['income_type'] = $extra['income_type'] ?? $inc->type;
-            $extra['time']        = $extra['time'] ?? ($inc->income_time ? substr((string) $inc->income_time, 0, 5) : null);
-            $extra['user_id']     = $extra['user_id'] ?? $inc->user_id;
-            $extra['driver_name'] = $extra['driver_name'] ?? ($inc->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
-            $extra['attachment']  = $inc->attachment ?: ($extra['attachment'] ?? null);
+            $extra['income_type']   = $extra['income_type'] ?? $inc->type;
+            $extra['time']          = $extra['time'] ?? ($inc->income_time ? substr((string) $inc->income_time, 0, 5) : null);
+            $extra['user_id']       = $extra['user_id'] ?? $inc->user_id;
+            $extra['driver_name']   = $extra['driver_name'] ?? ($inc->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
+            $extra['customer_id']   = $inc->customer_id ?: ($extra['customer_id'] ?? null);
+            $extra['customer_name'] = $inc->customer->name ?? ($extra['customer_name'] ?? null);
+            $extra['attachment']    = $inc->attachment ?: ($extra['attachment'] ?? null);
             return $extra;
         }
 
@@ -398,6 +402,7 @@ class HistoryController extends Controller
             // Expense & Income specific fields
             'expense_type'       => 'nullable|string|max:255',
             'income_type'        => 'nullable|string|max:255',
+            'customer_id'        => 'nullable|integer|exists:customers,id',
             'stnk_expiry_date'   => 'nullable|date',
             'kir_expiry_date'    => 'nullable|date',
             'gps_expiry_date'    => 'nullable|date',
@@ -522,6 +527,14 @@ class HistoryController extends Controller
         }
         if ($request->filled('income_type')) {
             $extraData['income_type'] = $validated['income_type'];
+        }
+        if ($request->has('customer_id')) {
+            if (!empty($validated['customer_id'])) {
+                $extraData['customer_id']   = (int) $validated['customer_id'];
+                $extraData['customer_name'] = Customer::where('id', $validated['customer_id'])->value('name');
+            } else {
+                unset($extraData['customer_id'], $extraData['customer_name']);
+            }
         }
 
         // Determine final title
@@ -664,7 +677,7 @@ class HistoryController extends Controller
                         }
                     });
                 } elseif (str_ends_with((string)$record->related_type, 'Income')) {
-                    Income::withoutEvents(function () use ($record, $validated, $extraData, $finalTitle, $descriptionVal, $attachmentSync) {
+                    Income::withoutEvents(function () use ($request, $record, $validated, $extraData, $finalTitle, $descriptionVal, $attachmentSync) {
                         $income = Income::find($record->related_id);
                         if ($income) {
                             $incomeUpdate = [
@@ -675,6 +688,7 @@ class HistoryController extends Controller
                                 'notes'       => $descriptionVal,
                                 'description' => $descriptionVal ?? ($extraData['income_type'] ?? $finalTitle),
                                 'user_id'     => $extraData['user_id'] ?? $income->user_id,
+                                'customer_id' => $request->has('customer_id') ? ($validated['customer_id'] ?: null) : $income->customer_id,
                             ];
                             if (isset($validated['odometer'])) {
                                 $incomeUpdate['odometer'] = $validated['odometer'];

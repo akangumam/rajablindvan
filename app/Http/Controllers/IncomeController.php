@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use App\Models\Income;
 use App\Models\Vehicle;
 use App\Models\UploadedFile;
@@ -56,6 +57,7 @@ class IncomeController extends Controller
         // Get reference data for dropdowns
         $incomeTypes = \App\Models\IncomeType::active()->orderBy('name')->get();
         $paymentMethods = \App\Models\PaymentMethod::active()->orderBy('name')->get();
+        $customers = Customer::orderBy('name')->get(['id', 'name', 'phone']);
 
         // If vehicle_id is provided in query string
         if ($request->has('vehicle_id')) {
@@ -66,13 +68,13 @@ class IncomeController extends Controller
                 abort(403, 'Anda tidak memiliki akses ke kendaraan ini.');
             }
 
-            return view('incomes.create', compact('vehicles', 'vehicle', 'incomeTypes', 'paymentMethods'));
+            return view('incomes.create', compact('vehicles', 'vehicle', 'incomeTypes', 'paymentMethods', 'customers'));
         }
 
         // Default to the vehicle last opened on History / Vehicle Info (still changeable)
         $lastActiveVehicleId = \App\Support\LastActiveVehicle::resolveId($request, $vehicles);
 
-        return view('incomes.create', compact('vehicles', 'incomeTypes', 'paymentMethods', 'lastActiveVehicleId'));
+        return view('incomes.create', compact('vehicles', 'incomeTypes', 'paymentMethods', 'customers', 'lastActiveVehicleId'));
     }
 
     /**
@@ -99,8 +101,9 @@ class IncomeController extends Controller
         // Get reference data for dropdowns
         $incomeTypes = \App\Models\IncomeType::active()->orderBy('name')->get();
         $paymentMethods = \App\Models\PaymentMethod::active()->orderBy('name')->get();
+        $customers = Customer::orderBy('name')->get(['id', 'name', 'phone']);
 
-        return view('incomes.create', compact('vehicle', 'vehicles', 'incomeTypes', 'paymentMethods'));
+        return view('incomes.create', compact('vehicle', 'vehicles', 'incomeTypes', 'paymentMethods', 'customers'));
     }
 
     /**
@@ -123,6 +126,7 @@ class IncomeController extends Controller
             'odometer' => 'nullable|numeric|min:0',
             'type' => 'required|string|max:255',
             'amount' => 'required|numeric|min:0',
+            'customer_id' => 'nullable|exists:customers,id',
             'notes' => 'nullable|string',
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120'
         ]);
@@ -194,7 +198,7 @@ class IncomeController extends Controller
             abort(403, 'Anda hanya dapat melihat data pendapatan untuk kendaraan milik Anda.');
         }
 
-        $income->load(['vehicle', 'user']);
+        $income->load(['vehicle', 'user', 'customer']);
         return view('incomes.show', compact('income'));
     }
 
@@ -213,8 +217,9 @@ class IncomeController extends Controller
         $vehicles    = Vehicle::active()->orderBy('name')->get();
         $incomeTypes = \App\Models\IncomeType::active()->orderBy('name')->get();
         $users       = \App\Models\User::active()->orderBy('name')->get();
+        $customers   = Customer::orderBy('name')->get(['id', 'name', 'phone']);
 
-        return view('incomes.edit', compact('income', 'vehicles', 'incomeTypes', 'users'));
+        return view('incomes.edit', compact('income', 'vehicles', 'incomeTypes', 'users', 'customers'));
     }
 
     /**
@@ -232,6 +237,7 @@ class IncomeController extends Controller
             'type'        => 'required|string|max:255',
             'amount'      => 'required|numeric|min:0',
             'user_id'     => 'nullable|exists:users,id',
+            'customer_id' => 'nullable|exists:customers,id',
             'notes'       => 'nullable|string',
             'attachment'  => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
         ]);

@@ -266,6 +266,29 @@
                             @endif
                         </div>
 
+                        <!-- Pelanggan -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-user-tag me-2 text-primary"></i>
+                                Pelanggan
+                            </label>
+                            <select name="customer_id" id="incomeCustomerSelect" class="form-select @error('customer_id') is-invalid @enderror">
+                                <option value="">Pilih Pelanggan (Opsional)</option>
+                                @php
+                                    /** @var iterable<int, \App\Models\Customer> $customerOptions */
+                                    $customerOptions = $customers ?? [];
+                                @endphp
+                                @foreach($customerOptions as $cust)
+                                    <option value="{{ $cust->id }}" {{ old('customer_id') == $cust->id ? 'selected' : '' }}>
+                                        {{ $cust->name }}@if(!empty($cust->phone)) ({{ $cust->phone }})@endif
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('customer_id')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
                         <!-- Notes -->
                         <div class="col-md-12 mb-3">
                             <label class="form-label fw-semibold">
