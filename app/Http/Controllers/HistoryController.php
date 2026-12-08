@@ -513,6 +513,9 @@ class HistoryController extends Controller
         if (!empty($location)) {
             $extraData['workshop'] = $location;
         }
+        $oldIncomeType      = $extraData['income_type'] ?? null;
+        $oldExpenseCategory = $extraData['category'] ?? null;
+
         if ($request->filled('expense_type')) {
             $extraData['category'] = $validated['expense_type'];
         }
@@ -539,6 +542,16 @@ class HistoryController extends Controller
 
         // Determine final title
         $finalTitle = trim((string) ($validated['title'] ?? ''));
+        $titleUnchangedFromRecord = ($finalTitle === '' || strcasecmp($finalTitle, (string) $record->title) === 0);
+
+        if ($this->isIncomeRecord($record) && !empty($extraData['income_type']) && $titleUnchangedFromRecord) {
+            if ($oldIncomeType !== $extraData['income_type'] || $finalTitle === '' || strcasecmp($finalTitle, (string) $oldIncomeType) === 0) {
+                $finalTitle = $extraData['income_type'];
+            }
+        } elseif (str_ends_with((string) $record->related_type, 'Expense') && !empty($extraData['category']) && $titleUnchangedFromRecord && $oldExpenseCategory && $oldExpenseCategory !== $extraData['category']) {
+            $finalTitle = $extraData['category'];
+        }
+
         if ($finalTitle === '') {
             if (!empty($serviceItems)) {
                 $firstName = $serviceItems[0]['name'];

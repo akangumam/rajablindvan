@@ -2029,6 +2029,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     const matched = Array.from(incSelect.options).find(o => o.value.toLowerCase() === incVal.toLowerCase());
                     incSelect.value = matched ? matched.value : '';
+                    incSelect.dataset.prevVal = incSelect.value;
                 }
 
                 const incCustSelect = document.getElementById('edit_income_customer_id');
@@ -2053,6 +2054,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     const matched = Array.from(expSelect.options).find(o => o.value.toLowerCase() === expVal.toLowerCase());
                     expSelect.value = matched ? matched.value : '';
+                    expSelect.dataset.prevVal = expSelect.value;
                 }
 
                 const setExpiryInput = (id, val) => {
@@ -2090,6 +2092,25 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.getElementById('edit_expense_type')?.addEventListener('change', function () {
         syncEditExpenseExpiryVisibility(this.value, null);
+        const titleEl = document.getElementById('edit_title');
+        if (titleEl && this.value) {
+            const prev = this.dataset.prevVal || '';
+            if (!titleEl.value.trim() || titleEl.value.trim().toLowerCase() === prev.toLowerCase()) {
+                titleEl.value = this.value;
+            }
+            this.dataset.prevVal = this.value;
+        }
+    });
+
+    document.getElementById('edit_income_type')?.addEventListener('change', function () {
+        const titleEl = document.getElementById('edit_title');
+        if (titleEl && this.value) {
+            const prev = this.dataset.prevVal || '';
+            if (!titleEl.value.trim() || titleEl.value.trim().toLowerCase() === prev.toLowerCase()) {
+                titleEl.value = this.value;
+            }
+            this.dataset.prevVal = this.value;
+        }
     });
 
     // Bind Delete Button Clicks
