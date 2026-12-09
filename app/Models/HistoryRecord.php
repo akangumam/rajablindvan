@@ -262,6 +262,29 @@ class HistoryRecord extends Model
             $locationName = $expense->place;
         }
 
+        // Merge any in-memory expiry/prev snapshot captured on Expense creation (fallback if prev_* columns weren't migrated yet)
+        $expirySnapshot = \App\Support\ExpiryTracker::consumeCapturedSnapshot($expense->vehicle_id ? (int) $expense->vehicle_id : null);
+
+        $formatDate = static function ($value): ?string {
+            return $value ? \Carbon\Carbon::parse($value)->toDateString() : null;
+        };
+
+        $extraData = array_filter([
+            'category'              => $matchedExpenseType ?: $expense->category,
+            'payment_method'        => $matchedPaymentMethod ?: $expense->payment_method,
+            'time'                  => $expense->expense_time,
+            'user_id'               => $expense->user_id,
+            'stnk_expiry_date'      => $formatDate($expense->stnk_expiry_date) ?? ($expirySnapshot['stnk_expiry_date'] ?? null),
+            'kir_expiry_date'       => $formatDate($expense->kir_expiry_date) ?? ($expirySnapshot['kir_expiry_date'] ?? null),
+            'gps_expiry_date'       => $formatDate($expense->gps_expiry_date) ?? ($expirySnapshot['gps_expiry_date'] ?? null),
+            'prev_stnk_expiry_date' => $formatDate($expense->prev_stnk_expiry_date) ?? ($expirySnapshot['prev_stnk_expiry_date'] ?? null),
+            'prev_kir_expiry_date'  => $formatDate($expense->prev_kir_expiry_date) ?? ($expirySnapshot['prev_kir_expiry_date'] ?? null),
+            'prev_gps_expiry_date'  => $formatDate($expense->prev_gps_expiry_date) ?? ($expirySnapshot['prev_gps_expiry_date'] ?? null),
+            'prev_tracked_stnk_expiry_date' => ($expense->prev_stnk_expiry_date !== null || !empty($expirySnapshot['prev_tracked_stnk_expiry_date'])) ? true : null,
+            'prev_tracked_kir_expiry_date'  => ($expense->prev_kir_expiry_date !== null || !empty($expirySnapshot['prev_tracked_kir_expiry_date'])) ? true : null,
+            'prev_tracked_gps_expiry_date'  => ($expense->prev_gps_expiry_date !== null || !empty($expirySnapshot['prev_tracked_gps_expiry_date'])) ? true : null,
+        ], fn ($v) => $v !== null);
+
         return static::create([
             'vehicle_id' => $expense->vehicle_id,
             'type' => $type,
@@ -271,18 +294,7 @@ class HistoryRecord extends Model
             'cost' => $expense->amount ?? $expense->cost,
             'odometer' => static::normalizeOdometer($expense->odometer),
             'date' => $expense->expense_date,
-            'extra_data' => array_filter([
-                'category'              => $matchedExpenseType ?: $expense->category,
-                'payment_method'        => $matchedPaymentMethod ?: $expense->payment_method,
-                'time'                  => $expense->expense_time,
-                'user_id'               => $expense->user_id,
-                'stnk_expiry_date'      => $expense->stnk_expiry_date ? \Carbon\Carbon::parse($expense->stnk_expiry_date)->toDateString() : null,
-                'kir_expiry_date'       => $expense->kir_expiry_date ? \Carbon\Carbon::parse($expense->kir_expiry_date)->toDateString() : null,
-                'gps_expiry_date'       => $expense->gps_expiry_date ? \Carbon\Carbon::parse($expense->gps_expiry_date)->toDateString() : null,
-                'prev_stnk_expiry_date' => $expense->prev_stnk_expiry_date ? \Carbon\Carbon::parse($expense->prev_stnk_expiry_date)->toDateString() : null,
-                'prev_kir_expiry_date'  => $expense->prev_kir_expiry_date ? \Carbon\Carbon::parse($expense->prev_kir_expiry_date)->toDateString() : null,
-                'prev_gps_expiry_date'  => $expense->prev_gps_expiry_date ? \Carbon\Carbon::parse($expense->prev_gps_expiry_date)->toDateString() : null,
-            ], fn ($v) => $v !== null),
+            'extra_data' => $extraData,
             'related_id' => $expense->id,
             'related_type' => 'App\Models\Expense',
         ]);

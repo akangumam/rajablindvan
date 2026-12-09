@@ -48,6 +48,10 @@ class ExpenseObserver
                 $locationName = $expense->place;
             }
 
+            $existingExtra = is_array($history->extra_data)
+                ? $history->extra_data
+                : (json_decode((string) $history->extra_data, true) ?: []);
+
             $history->update([
                 'vehicle_id' => $expense->vehicle_id,
                 'type' => $type,
@@ -62,12 +66,15 @@ class ExpenseObserver
                     'payment_method'        => $expense->payment_method,
                     'time'                  => $expense->expense_time,
                     'user_id'               => $expense->user_id,
-                    'stnk_expiry_date'      => $expense->stnk_expiry_date ? $expense->stnk_expiry_date->toDateString() : null,
-                    'kir_expiry_date'       => $expense->kir_expiry_date ? $expense->kir_expiry_date->toDateString() : null,
-                    'gps_expiry_date'       => $expense->gps_expiry_date ? $expense->gps_expiry_date->toDateString() : null,
-                    'prev_stnk_expiry_date' => $expense->prev_stnk_expiry_date ? $expense->prev_stnk_expiry_date->toDateString() : null,
-                    'prev_kir_expiry_date'  => $expense->prev_kir_expiry_date ? $expense->prev_kir_expiry_date->toDateString() : null,
-                    'prev_gps_expiry_date'  => $expense->prev_gps_expiry_date ? $expense->prev_gps_expiry_date->toDateString() : null,
+                    'stnk_expiry_date'      => $expense->stnk_expiry_date ? $expense->stnk_expiry_date->toDateString() : ($existingExtra['stnk_expiry_date'] ?? null),
+                    'kir_expiry_date'       => $expense->kir_expiry_date ? $expense->kir_expiry_date->toDateString() : ($existingExtra['kir_expiry_date'] ?? null),
+                    'gps_expiry_date'       => $expense->gps_expiry_date ? $expense->gps_expiry_date->toDateString() : ($existingExtra['gps_expiry_date'] ?? null),
+                    'prev_stnk_expiry_date' => $expense->prev_stnk_expiry_date ? $expense->prev_stnk_expiry_date->toDateString() : ($existingExtra['prev_stnk_expiry_date'] ?? null),
+                    'prev_kir_expiry_date'  => $expense->prev_kir_expiry_date ? $expense->prev_kir_expiry_date->toDateString() : ($existingExtra['prev_kir_expiry_date'] ?? null),
+                    'prev_gps_expiry_date'  => $expense->prev_gps_expiry_date ? $expense->prev_gps_expiry_date->toDateString() : ($existingExtra['prev_gps_expiry_date'] ?? null),
+                    'prev_tracked_stnk_expiry_date' => $existingExtra['prev_tracked_stnk_expiry_date'] ?? null,
+                    'prev_tracked_kir_expiry_date'  => $existingExtra['prev_tracked_kir_expiry_date'] ?? null,
+                    'prev_tracked_gps_expiry_date'  => $existingExtra['prev_tracked_gps_expiry_date'] ?? null,
                 ], fn ($v) => $v !== null),
             ]);
         }

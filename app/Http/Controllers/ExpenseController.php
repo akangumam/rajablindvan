@@ -213,6 +213,8 @@ class ExpenseController extends Controller
             }
         }
 
+        \App\Support\ExpiryTracker::ensureColumnsExist();
+
         try {
             DB::transaction(function () use ($vehicle, &$validated, $uploadedFileMeta) {
                 if (!empty($validated['odometer']) && (float) $validated['odometer'] > (float) ($vehicle->odometer ?? 0)) {
@@ -229,6 +231,7 @@ class ExpenseController extends Controller
                 Expense::create($validated);
             });
         } catch (\Throwable $e) {
+            \App\Support\ExpiryTracker::clearCapturedSnapshot((int) $vehicle->id);
             if (!empty($uploadedFileMeta['file_path'])) {
                 Storage::disk('public')->delete($uploadedFileMeta['file_path']);
             }
@@ -358,6 +361,8 @@ class ExpenseController extends Controller
             ]);
         }
 
+        \App\Support\ExpiryTracker::ensureColumnsExist();
+
         DB::transaction(function () use ($expense, $vehicle, $validated) {
             \App\Support\ExpiryTracker::stripUnsupportedExpenseColumns($validated);
             $expense->update($validated);
@@ -380,14 +385,23 @@ class ExpenseController extends Controller
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus data pengeluaran.');
         }
 
+        \App\Support\ExpiryTracker::ensureColumnsExist();
+
         $expense = Expense::with('vehicle')->findOrFail($id);
         $vehicleId = $expense->vehicle_id;
         $vehicle   = $expense->vehicle;
         $expenseSnapshot = clone $expense;
 
-        DB::transaction(function () use ($expense, $vehicle, $expenseSnapshot) {
+        $linkedHistory = \App\Models\HistoryRecord::where('related_id', $expense->id)
+            ->where('related_type', Expense::class)
+            ->first();
+        $rawExtra = $linkedHistory
+            ? (is_array($linkedHistory->extra_data) ? $linkedHistory->extra_data : (json_decode((string) $linkedHistory->extra_data, true) ?: []))
+            : [];
+
+        DB::transaction(function () use ($expense, $vehicle, $expenseSnapshot, $rawExtra) {
             $expense->delete();
-            \App\Support\ExpiryTracker::revertOnExpenseDelete($vehicle, $expenseSnapshot);
+            \App\Support\ExpiryTracker::revertOnExpenseDelete($vehicle, $expenseSnapshot, $rawExtra);
         });
 
         return $vehicleId

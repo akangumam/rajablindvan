@@ -517,6 +517,11 @@ class HistoryController extends Controller
         }
         $oldIncomeType      = $extraData['income_type'] ?? null;
         $oldExpenseCategory = $extraData['category'] ?? null;
+        $origExtraDates     = [
+            'stnk_expiry_date' => $extraData['stnk_expiry_date'] ?? null,
+            'kir_expiry_date'  => $extraData['kir_expiry_date'] ?? null,
+            'gps_expiry_date'  => $extraData['gps_expiry_date'] ?? null,
+        ];
 
         if ($request->filled('expense_type')) {
             $extraData['category'] = $validated['expense_type'];
@@ -570,6 +575,8 @@ class HistoryController extends Controller
 
         $attachmentSync = $this->syncUpdatedAttachment($request, $record, $extraData);
         $descriptionVal = $validated['description'] ?? $record->description;
+
+        ExpiryTracker::ensureColumnsExist();
 
         // Semua perubahan (riwayat, data sumber, tanggal kadaluarsa & odometer kendaraan)
         // disimpan dalam satu transaksi: jika satu langkah gagal, tidak ada yang tersimpan sebagian.
@@ -657,13 +664,13 @@ class HistoryController extends Controller
                         }
                     });
                 } elseif (str_ends_with((string)$record->related_type, 'Expense')) {
-                    Expense::withoutEvents(function () use ($request, $record, $vehicle, $validated, $extraData, $location, $finalTitle, $descriptionVal, $attachmentSync) {
+                    Expense::withoutEvents(function () use ($request, $record, $vehicle, $validated, $extraData, $origExtraDates, $location, $finalTitle, $descriptionVal, $attachmentSync) {
                         $exp = Expense::find($record->related_id);
                         if ($exp) {
                             $oldDates = [
-                                'stnk_expiry_date' => $exp->stnk_expiry_date?->toDateString(),
-                                'kir_expiry_date'  => $exp->kir_expiry_date?->toDateString(),
-                                'gps_expiry_date'  => $exp->gps_expiry_date?->toDateString(),
+                                'stnk_expiry_date' => $exp->stnk_expiry_date?->toDateString() ?? ($origExtraDates['stnk_expiry_date'] ?? null),
+                                'kir_expiry_date'  => $exp->kir_expiry_date?->toDateString() ?? ($origExtraDates['kir_expiry_date'] ?? null),
+                                'gps_expiry_date'  => $exp->gps_expiry_date?->toDateString() ?? ($origExtraDates['gps_expiry_date'] ?? null),
                             ];
                             $expUpdate = [
                                 'expense_date'   => $validated['date'],
@@ -692,7 +699,11 @@ class HistoryController extends Controller
                                 $expUpdate['attachment'] = $attachmentSync['path'];
                             }
                             $exp->update($expUpdate);
-                            ExpiryTracker::syncAfterExpenseUpdate($vehicle, $exp, $oldDates);
+                            $extraBeforeSync = $extraData;
+                            ExpiryTracker::syncAfterExpenseUpdate($vehicle, $exp, $oldDates, $extraData);
+                            if ($extraData !== $extraBeforeSync) {
+                                $record->update(['extra_data' => $extraData]);
+                            }
                         }
                     });
                 } elseif (str_ends_with((string)$record->related_type, 'Income')) {
@@ -763,32 +774,37 @@ class HistoryController extends Controller
             abort(403, 'Anda tidak memiliki hak akses untuk menghapus data riwayat.');
         }
 
+        ExpiryTracker::ensureColumnsExist();
+
         $record = HistoryRecord::with('vehicle')->findOrFail($id);
         $vehicleId = $record->vehicle_id;
         $vehicle   = $record->vehicle;
         $rawExtra  = is_array($record->extra_data) ? $record->extra_data : (json_decode((string) $record->extra_data, true) ?: []);
 
-        // Delete related model if present
-        if ($record->related_type && $record->related_id) {
-            try {
-                if (str_ends_with((string)$record->related_type, 'FuelFill')) {
-                    FuelFill::withoutEvents(fn() => FuelFill::where('id', $record->related_id)->delete());
-                } elseif (str_ends_with((string)$record->related_type, 'Maintenance')) {
-                    Maintenance::withoutEvents(fn() => Maintenance::where('id', $record->related_id)->delete());
-                } elseif (str_ends_with((string)$record->related_type, 'Expense')) {
-                    $expToDelete = Expense::find($record->related_id);
-                    $expSnapshot = $expToDelete ? clone $expToDelete : null;
-                    Expense::withoutEvents(fn() => Expense::where('id', $record->related_id)->delete());
-                    ExpiryTracker::revertOnExpenseDelete($vehicle, $expSnapshot, $rawExtra);
-                } elseif (str_ends_with((string)$record->related_type, 'Income')) {
-                    Income::withoutEvents(fn() => Income::where('id', $record->related_id)->delete());
+        DB::transaction(function () use ($record, $vehicle, $rawExtra) {
+            // Delete related model if present
+            if ($record->related_type && $record->related_id) {
+                try {
+                    if (str_ends_with((string)$record->related_type, 'FuelFill')) {
+                        FuelFill::withoutEvents(fn() => FuelFill::where('id', $record->related_id)->delete());
+                    } elseif (str_ends_with((string)$record->related_type, 'Maintenance')) {
+                        Maintenance::withoutEvents(fn() => Maintenance::where('id', $record->related_id)->delete());
+                    } elseif (str_ends_with((string)$record->related_type, 'Expense')) {
+                        $expToDelete = Expense::find($record->related_id);
+                        $expSnapshot = $expToDelete ? clone $expToDelete : null;
+                        Expense::withoutEvents(fn() => Expense::where('id', $record->related_id)->delete());
+                        ExpiryTracker::revertOnExpenseDelete($vehicle, $expSnapshot, $rawExtra);
+                    } elseif (str_ends_with((string)$record->related_type, 'Income')) {
+                        Income::withoutEvents(fn() => Income::where('id', $record->related_id)->delete());
+                    }
+                } catch (\Exception $e) {
+                    \Log::warning('Error deleting related record: ' . $e->getMessage());
+                    throw $e;
                 }
-            } catch (\Exception $e) {
-                \Log::warning('Error deleting related record: ' . $e->getMessage());
             }
-        }
 
-        $record->delete();
+            $record->delete();
+        });
 
         return redirect()->route('history.index', ['vehicle_id' => $vehicleId])
             ->with('success', 'Catatan riwayat berhasil dihapus!');
