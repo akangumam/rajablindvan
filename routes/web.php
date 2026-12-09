@@ -293,30 +293,34 @@ Route::middleware(['role:super_admin'])->group(function () {
     });
 });
 
-// Reports routes - Super Admin, Admin & Sales
-Route::prefix('reports')->name('reports.')->middleware('role:super_admin,admin,manager')->group(function () {
+// Reports routes - Super Admin, Admin, Manager & Investor (Investor strictly scoped to owned vehicles)
+Route::prefix('reports')->name('reports.')->middleware('role:super_admin,admin,manager,investor')->group(function () {
     Route::get('/', [\App\Http\Controllers\ReportController::class, 'index'])->name('index');
     Route::post('generate', [\App\Http\Controllers\ReportController::class, 'generate'])->name('generate');
     Route::get('download/general', [\App\Http\Controllers\ReportController::class, 'downloadGeneral'])->name('download.general');
     Route::get('download/detail', [\App\Http\Controllers\ReportController::class, 'downloadDetail'])->name('download.detail');
 
-    // Old routes (keep for backward compatibility)
+    // Old routes (Performance Report redirects - keep for backward compatibility)
     Route::get('dashboard', [\App\Http\Controllers\ReportController::class, 'dashboard'])->name('dashboard');
-    Route::get('rentals', [\App\Http\Controllers\ReportController::class, 'rentals'])->name('rentals');
     Route::get('vehicles', [\App\Http\Controllers\ReportController::class, 'vehicles'])->name('vehicles');
     Route::get('financial', [\App\Http\Controllers\ReportController::class, 'financial'])->name('financial');
-    Route::get('customers', [\App\Http\Controllers\ReportController::class, 'customers'])->name('customers');
 
-    // PDF Export routes
-    Route::get('dashboard/pdf', [\App\Http\Controllers\ReportController::class, 'exportDashboardPdf'])->name('dashboard.pdf');
-    Route::get('rentals/pdf', [\App\Http\Controllers\ReportController::class, 'exportRentalsPdf'])->name('rentals.pdf');
-    Route::get('customers/pdf', [\App\Http\Controllers\ReportController::class, 'exportCustomersPdf'])->name('customers.pdf');
+    // Fleet-wide & customer legacy reports/exports - excluded for Investor role
+    Route::middleware('role:super_admin,admin,manager')->group(function () {
+        Route::get('rentals', [\App\Http\Controllers\ReportController::class, 'rentals'])->name('rentals');
+        Route::get('customers', [\App\Http\Controllers\ReportController::class, 'customers'])->name('customers');
 
-    // Excel Export routes
-    Route::get('financial/excel', [\App\Http\Controllers\ReportController::class, 'exportFinancialExcel'])->name('financial.excel');
-    Route::get('vehicles/excel', [\App\Http\Controllers\ReportController::class, 'exportVehiclesExcel'])->name('vehicles.excel');
-    Route::get('customers/excel', [\App\Http\Controllers\ReportController::class, 'exportCustomersExcel'])->name('customers.excel');
-    Route::get('rentals/excel', [\App\Http\Controllers\ReportController::class, 'exportRentalsExcel'])->name('rentals.excel');
+        // PDF Export routes
+        Route::get('dashboard/pdf', [\App\Http\Controllers\ReportController::class, 'exportDashboardPdf'])->name('dashboard.pdf');
+        Route::get('rentals/pdf', [\App\Http\Controllers\ReportController::class, 'exportRentalsPdf'])->name('rentals.pdf');
+        Route::get('customers/pdf', [\App\Http\Controllers\ReportController::class, 'exportCustomersPdf'])->name('customers.pdf');
+
+        // Excel Export routes
+        Route::get('financial/excel', [\App\Http\Controllers\ReportController::class, 'exportFinancialExcel'])->name('financial.excel');
+        Route::get('vehicles/excel', [\App\Http\Controllers\ReportController::class, 'exportVehiclesExcel'])->name('vehicles.excel');
+        Route::get('customers/excel', [\App\Http\Controllers\ReportController::class, 'exportCustomersExcel'])->name('customers.excel');
+        Route::get('rentals/excel', [\App\Http\Controllers\ReportController::class, 'exportRentalsExcel'])->name('rentals.excel');
+    });
 });
 
 // Settings routes - General Users

@@ -557,6 +557,7 @@
                     </div>
                 </label>
 
+                @if(!($isInvestorUser ?? false))
                 <!-- Ownership -->
                 <div class="rp-checklist-group">Kepemilikan</div>
                 <label class="rp-check-row" data-search="milik perusahaan company owned">
@@ -575,6 +576,7 @@
                     </div>
                 </label>
                 @endforeach
+                @endif
 
                 <!-- All Vehicles List -->
                 <div class="rp-checklist-group">Daftar Kendaraan</div>

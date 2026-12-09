@@ -221,7 +221,7 @@ class User extends Authenticatable
     
     public function canViewReports()
     {
-        return $this->isAdmin() || $this->isManager();
+        return $this->isAdmin() || $this->isManager() || $this->isInvestor();
     }
 
     public function canViewFinancials()

@@ -11,11 +11,13 @@ use App\Models\Expense;
 use App\Models\Income;
 use App\Models\Investor;
 use App\Models\Maintenance;
+use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\PeriodFilter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -77,13 +79,21 @@ class ReportController extends Controller
     {
         $locationId = LocationFilter::getLocationId();
 
+        /** @var User|null $user */
+        $user           = $request->user() ?? Auth::user();
+        $isInvestorUser = ($user instanceof User) && $user->isInvestor();
+
         $vehiclesQuery = Vehicle::with(['investor:id,name', 'location:id,name'])->orderBy('name');
+        if ($isInvestorUser) {
+            $ownedIds = $user->getOwnedVehicleIds();
+            $vehiclesQuery->whereIn('id', !empty($ownedIds) ? $ownedIds : [0]);
+        }
         if ($locationId) {
             $vehiclesQuery->where('location_id', $locationId);
         }
         $allVehicles = $vehiclesQuery->get();
 
-        $investors = Schema::hasTable('investors')
+        $investors = (!$isInvestorUser && Schema::hasTable('investors'))
             ? Investor::withCount(['vehicles' => function ($q) use ($locationId) {
                 if ($locationId) {
                     $q->where('location_id', $locationId);
@@ -97,7 +107,7 @@ class ReportController extends Controller
         }
         $tokens = (is_array($rawTokens) && !empty($rawTokens)) ? array_map('strval', $rawTokens) : ['all_active'];
 
-        $vehicleSelection = $this->resolveVehicleSelection($tokens, $allVehicles, $investors);
+        $vehicleSelection = $this->resolveVehicleSelection($tokens, $allVehicles, $investors, $isInvestorUser);
         $selectedVehicles = $vehicleSelection['vehicles'];
         $selectedIds      = $selectedVehicles->pluck('id')->map(fn ($id) => (int) $id)->all();
 
@@ -116,6 +126,7 @@ class ReportController extends Controller
         $details = $this->fetchTransactionDetails($selectedIds, $startDate, $endDate);
 
         return [
+            'isInvestorUser'  => $isInvestorUser,
             'allVehicles'     => $allVehicles,
             'investors'       => $investors,
             'selectedTokens'  => $vehicleSelection['tokens'],
@@ -137,11 +148,15 @@ class ReportController extends Controller
      *
      * @return array{vehicles: Collection, tokens: array<int, string>, label: string}
      */
-    private function resolveVehicleSelection(array $rawTokens, Collection $allVehicles, Collection $investors): array
+    private function resolveVehicleSelection(array $rawTokens, Collection $allVehicles, Collection $investors, bool $isInvestorUser = false): array
     {
-        $validTokens = ['all', 'all_active', 'all_inactive', 'company'];
-        foreach ($investors as $inv) {
-            $validTokens[] = 'investor_' . $inv->id;
+        $validTokens = $isInvestorUser
+            ? ['all', 'all_active', 'all_inactive']
+            : ['all', 'all_active', 'all_inactive', 'company'];
+        if (!$isInvestorUser) {
+            foreach ($investors as $inv) {
+                $validTokens[] = 'investor_' . $inv->id;
+            }
         }
         foreach ($allVehicles as $veh) {
             $validTokens[] = 'vehicle_' . $veh->id;
