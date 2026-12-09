@@ -346,7 +346,7 @@ class VehicleController extends Controller
             'total_income_count'       => $canViewFinancials ? $vehicle->incomes->count() : 0,
             'balance'                  => $canViewFinancials ? ($totalIncome - ($totalMaintenance + $totalExpenses)) : 0,
             'avg_fuel_efficiency'      => $vehicle->getAverageFuelEfficiency(),
-            'latest_odometer'          => $vehicle->getLatestOdometer(),
+            'latest_odometer'          => $vehicle->syncOdometer(),
         ];
 
         $galleryPhotos = $this->buildVehicleGallery($vehicle);

@@ -244,9 +244,7 @@ class MaintenanceController extends Controller
 
         Maintenance::create($validated);
 
-        if (!empty($validated['odometer']) && (float) $validated['odometer'] > (float) ($vehicle->odometer ?? 0)) {
-            $vehicle->update(['odometer' => $validated['odometer']]);
-        }
+        $vehicle->syncOdometer();
 
         return redirect()->route('history.index', ['vehicle_id' => $vehicle->id])
             ->with('success', 'Data servis berhasil ditambahkan!');
@@ -279,6 +277,7 @@ class MaintenanceController extends Controller
      */
     public function update(Request $request, Maintenance $maintenance)
     {
+        $oldVehicleId = $maintenance->vehicle_id;
         $vehicle = Vehicle::findOrFail($request->vehicle_id);
 
         $validated = $request->validate([
@@ -354,6 +353,11 @@ class MaintenanceController extends Controller
 
         $maintenance->update($validated);
 
+        $vehicle->syncOdometer();
+        if ($oldVehicleId && (int) $oldVehicleId !== (int) $vehicle->id) {
+            Vehicle::find($oldVehicleId)?->syncOdometer();
+        }
+
         return redirect()->route('history.index', ['vehicle_id' => $vehicle->id])
             ->with('success', 'Data perawatan berhasil diperbarui!');
     }
@@ -368,7 +372,9 @@ class MaintenanceController extends Controller
             abort(403, 'Unauthorized action. Only Administrator and Sales can delete maintenance records.');
         }
 
+        $vehicle = $maintenance->vehicle;
         $maintenance->delete();
+        $vehicle?->syncOdometer();
 
         return redirect()->route('maintenances.index')
             ->with('success', 'Data perawatan berhasil dihapus!');

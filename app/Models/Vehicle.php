@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class Vehicle extends Model
@@ -118,6 +119,11 @@ class Vehicle extends Model
         return $this->hasMany(VehicleDocument::class);
     }
 
+    public function historyRecords(): HasMany
+    {
+        return $this->hasMany(HistoryRecord::class);
+    }
+
     // Accessor & Mutator
     public function getFullNameAttribute(): string
     {
@@ -130,18 +136,68 @@ class Vehicle extends Model
         return $query->where('is_active', true);
     }
 
+    /**
+     * Compute the highest recorded odometer strictly from current vehicle records
+     * (returns 0 when no records contain an odometer reading).
+     */
+    public function getRecordedOdometerMax(): float
+    {
+        if (!$this->id) {
+            return 0.0;
+        }
+
+        $baseQuery = DB::table('maintenances')
+            ->select('odometer')
+            ->where('vehicle_id', $this->id)
+            ->where('odometer', '>', 0)
+            ->unionAll(
+                DB::table('expenses')
+                    ->select('odometer')
+                    ->where('vehicle_id', $this->id)
+                    ->where('odometer', '>', 0)
+            )
+            ->unionAll(
+                DB::table('incomes')
+                    ->select('odometer')
+                    ->where('vehicle_id', $this->id)
+                    ->where('odometer', '>', 0)
+            )
+            ->unionAll(
+                DB::table('fuel_fills')
+                    ->select('odometer')
+                    ->where('vehicle_id', $this->id)
+                    ->where('odometer', '>', 0)
+            )
+            ->unionAll(
+                DB::table('history_records')
+                    ->select('odometer')
+                    ->where('vehicle_id', $this->id)
+                    ->where('odometer', '>', 0)
+                    ->where(function ($q) {
+                        $q->whereNull('related_id')->orWhereNull('related_type');
+                    })
+            );
+
+        return (float) (DB::query()->fromSub($baseQuery, 'odo_sources')->max('odometer') ?? 0);
+    }
+
+    /**
+     * Recompute and persist the vehicle's odometer column from remaining records.
+     */
+    public function syncOdometer(): float
+    {
+        $max = $this->getRecordedOdometerMax();
+        if ((float) ($this->odometer ?? 0) !== $max) {
+            $this->update(['odometer' => $max]);
+        }
+
+        return $max;
+    }
+
     // Helper methods
     public function getLatestOdometer(): float
     {
-        $latestFuel = $this->fuelFills()->latest('fill_date')->first();
-        $latestMaintenance = $this->maintenances()->latest('maintenance_date')->first();
-        $latestIncome = $this->incomes()->latest('income_date')->first();
-
-        $fuelOdo = $latestFuel ? $latestFuel->odometer : 0;
-        $maintenanceOdo = $latestMaintenance ? $latestMaintenance->odometer : 0;
-        $incomeOdo = $latestIncome ? $latestIncome->odometer : 0;
-
-        return (float) max($this->odometer ?? 0, $fuelOdo, $maintenanceOdo, $incomeOdo);
+        return $this->getRecordedOdometerMax();
     }
 
     public function getTotalExpenses(): float

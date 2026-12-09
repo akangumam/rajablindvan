@@ -179,10 +179,7 @@ class IncomeController extends Controller
 
         Income::create($validated);
 
-        // Update vehicle odometer if higher
-        if (!empty($validated['odometer']) && $validated['odometer'] > $vehicle->odometer) {
-            $vehicle->update(['odometer' => $validated['odometer']]);
-        }
+        $vehicle->syncOdometer();
 
         // Redirect back to history page for the selected vehicle
         return redirect()->route('history.index', ['vehicle_id' => $vehicle->id])
@@ -227,6 +224,7 @@ class IncomeController extends Controller
      */
     public function update(Request $request, Income $income)
     {
+        $oldVehicleId = $income->vehicle_id;
         $vehicle = Vehicle::findOrFail($request->vehicle_id);
 
         $validated = $request->validate([
@@ -279,8 +277,9 @@ class IncomeController extends Controller
 
         $income->update($validated);
 
-        if (!empty($validated['odometer']) && $validated['odometer'] > ($vehicle->odometer ?? 0)) {
-            $vehicle->update(['odometer' => $validated['odometer']]);
+        $vehicle->syncOdometer();
+        if ($oldVehicleId && (int) $oldVehicleId !== (int) $vehicle->id) {
+            Vehicle::find($oldVehicleId)?->syncOdometer();
         }
 
         return redirect()->route('incomes.show', $income)
@@ -298,6 +297,7 @@ class IncomeController extends Controller
 
         $vehicleId = $income->vehicle_id;
         $income->delete();
+        Vehicle::find($vehicleId)?->syncOdometer();
 
         return $vehicleId
             ? redirect()->route('vehicles.show', $vehicleId)->with('success', 'Data pendapatan berhasil dihapus!')

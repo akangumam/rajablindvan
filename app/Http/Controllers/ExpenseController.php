@@ -217,10 +217,6 @@ class ExpenseController extends Controller
 
         try {
             DB::transaction(function () use ($vehicle, &$validated, $uploadedFileMeta) {
-                if (!empty($validated['odometer']) && (float) $validated['odometer'] > (float) ($vehicle->odometer ?? 0)) {
-                    $vehicle->update(['odometer' => $validated['odometer']]);
-                }
-
                 if ($uploadedFileMeta) {
                     UploadedFile::create($uploadedFileMeta);
                 }
@@ -229,6 +225,8 @@ class ExpenseController extends Controller
                 \App\Support\ExpiryTracker::captureAndApplyOnCreate($vehicle, $validated);
 
                 Expense::create($validated);
+
+                $vehicle->syncOdometer();
             });
         } catch (\Throwable $e) {
             \App\Support\ExpiryTracker::clearCapturedSnapshot((int) $vehicle->id);
@@ -290,6 +288,7 @@ class ExpenseController extends Controller
     public function update(Request $request, string $id)
     {
         $expense = Expense::findOrFail($id);
+        $oldVehicleId = $expense->vehicle_id;
         $vehicle = Vehicle::findOrFail($request->vehicle_id);
 
         $validated = $request->validate([
@@ -363,12 +362,13 @@ class ExpenseController extends Controller
 
         \App\Support\ExpiryTracker::ensureColumnsExist();
 
-        DB::transaction(function () use ($expense, $vehicle, $validated) {
+        DB::transaction(function () use ($expense, $vehicle, $oldVehicleId, $validated) {
             \App\Support\ExpiryTracker::stripUnsupportedExpenseColumns($validated);
             $expense->update($validated);
 
-            if (!empty($validated['odometer']) && (float) $validated['odometer'] > (float) ($vehicle->odometer ?? 0)) {
-                $vehicle->update(['odometer' => $validated['odometer']]);
+            $vehicle->syncOdometer();
+            if ($oldVehicleId && (int) $oldVehicleId !== (int) $vehicle->id) {
+                Vehicle::find($oldVehicleId)?->syncOdometer();
             }
         });
 
@@ -402,6 +402,7 @@ class ExpenseController extends Controller
         DB::transaction(function () use ($expense, $vehicle, $expenseSnapshot, $rawExtra) {
             $expense->delete();
             \App\Support\ExpiryTracker::revertOnExpenseDelete($vehicle, $expenseSnapshot, $rawExtra);
+            $vehicle?->syncOdometer();
         });
 
         return $vehicleId

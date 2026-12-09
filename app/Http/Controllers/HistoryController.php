@@ -596,150 +596,27 @@ class HistoryController extends Controller
         // Synchronize with related source model WITHOUT firing observers (prevents observers from overwriting our edits)
         if ($record->related_type && $record->related_id) {
             try {
-                if (str_ends_with((string)$record->related_type, 'FuelFill')) {
-                    FuelFill::withoutEvents(function () use ($record, $validated, $extraData, $location, $descriptionVal, $attachmentSync) {
-                        $fuel = FuelFill::find($record->related_id);
-                        if ($fuel) {
-                            $fuelUpdate = [
-                                'fill_date'      => $validated['date'],
-                                'time'           => $extraData['time'] ?? $fuel->time,
-                                'notes'          => $descriptionVal,
-                                'gas_station'    => $location,
-                                'spbu'           => $location,
-                                'payment_method' => $extraData['payment_method'] ?? $fuel->payment_method,
-                                'driver'         => $extraData['driver_name'] ?? $fuel->driver,
-                            ];
-                            if (isset($validated['odometer'])) {
-                                $fuelUpdate['odometer'] = $validated['odometer'];
-                            }
-                            if (isset($validated['liters'])) {
-                                $fuelUpdate['liters'] = $validated['liters'];
-                            }
-                            if (isset($validated['price_per_liter'])) {
-                                $fuelUpdate['price_per_liter'] = $validated['price_per_liter'];
-                            }
-                            if (isset($validated['fuel_type'])) {
-                                $fuelUpdate['fuel_type'] = $validated['fuel_type'];
-                            }
-                            if (isset($validated['liters']) && isset($validated['price_per_liter'])) {
-                                $fuelUpdate['total_cost'] = $validated['liters'] * $validated['price_per_liter'];
-                            } else {
-                                $fuelUpdate['total_cost'] = $validated['cost'];
-                            }
-                            if ($attachmentSync['changed']) {
-                                $fuelUpdate['attachment'] = $attachmentSync['path'];
-                            }
-                            $fuel->update($fuelUpdate);
-                        }
-                    });
-                } elseif (str_ends_with((string)$record->related_type, 'Maintenance')) {
-                    Maintenance::withoutEvents(function () use ($record, $validated, $extraData, $location, $serviceBreakdownText, $descriptionVal, $attachmentSync) {
-                        $maintenance = Maintenance::find($record->related_id);
-                        if ($maintenance) {
-                            $maintenanceUpdate = [
-                                'maintenance_date' => $validated['date'],
-                                'service_date'     => $validated['date'],
-                                'service_time'     => $extraData['time'] ?? $maintenance->service_time,
-                                'notes'            => $descriptionVal,
-                                'cost'             => $validated['cost'],
-                                'total_cost'       => $validated['cost'],
-                                'workshop'         => $location,
-                                'place'            => $location,
-                                'payment_method'   => $extraData['payment_method'] ?? $maintenance->payment_method,
-                                'user_id'          => $extraData['user_id'] ?? $maintenance->user_id,
-                            ];
-                            if ($serviceBreakdownText !== '') {
-                                $maintenanceUpdate['description'] = $serviceBreakdownText;
-                            }
-                            if (isset($validated['odometer'])) {
-                                $maintenanceUpdate['odometer'] = $validated['odometer'];
-                            }
-                            if (!empty($extraData['service_type'])) {
-                                $maintenanceUpdate['service_type'] = $extraData['service_type'];
-                            }
-                            if ($attachmentSync['changed']) {
-                                $maintenanceUpdate['attachment'] = $attachmentSync['path'];
-                            }
-                            $maintenance->update($maintenanceUpdate);
-                        }
-                    });
-                } elseif (str_ends_with((string)$record->related_type, 'Expense')) {
-                    Expense::withoutEvents(function () use ($request, $record, $vehicle, $validated, $extraData, $origExtraDates, $location, $finalTitle, $descriptionVal, $attachmentSync) {
-                        $exp = Expense::find($record->related_id);
-                        if ($exp) {
-                            $oldDates = [
-                                'stnk_expiry_date' => $exp->stnk_expiry_date?->toDateString() ?? ($origExtraDates['stnk_expiry_date'] ?? null),
-                                'kir_expiry_date'  => $exp->kir_expiry_date?->toDateString() ?? ($origExtraDates['kir_expiry_date'] ?? null),
-                                'gps_expiry_date'  => $exp->gps_expiry_date?->toDateString() ?? ($origExtraDates['gps_expiry_date'] ?? null),
-                            ];
-                            $expUpdate = [
-                                'expense_date'   => $validated['date'],
-                                'expense_time'   => $extraData['time'] ?? $exp->expense_time,
-                                'amount'         => $validated['cost'],
-                                'total_cost'     => $validated['cost'],
-                                'place'          => $location,
-                                'description'    => $finalTitle,
-                                'notes'          => $descriptionVal,
-                                'payment_method' => $extraData['payment_method'] ?? $exp->payment_method,
-                                'user_id'        => $extraData['user_id'] ?? $exp->user_id,
-                            ];
-                            if (!empty($extraData['category'])) {
-                                $expUpdate['category'] = $extraData['category'];
-                                $expUpdate['expense_type'] = $extraData['category'];
-                            }
-                            if (isset($validated['odometer'])) {
-                                $expUpdate['odometer'] = $validated['odometer'];
-                            }
-                            foreach (ExpiryTracker::FIELDS as $expField) {
-                                if ($request->has($expField) && ExpiryTracker::expenseHasColumn($expField)) {
-                                    $expUpdate[$expField] = $validated[$expField] ?? null;
-                                }
-                            }
-                            if ($attachmentSync['changed']) {
-                                $expUpdate['attachment'] = $attachmentSync['path'];
-                            }
-                            $exp->update($expUpdate);
-                            $extraBeforeSync = $extraData;
-                            ExpiryTracker::syncAfterExpenseUpdate($vehicle, $exp, $oldDates, $extraData);
-                            if ($extraData !== $extraBeforeSync) {
-                                $record->update(['extra_data' => $extraData]);
-                            }
-                        }
-                    });
-                } elseif (str_ends_with((string)$record->related_type, 'Income')) {
-                    Income::withoutEvents(function () use ($request, $record, $validated, $extraData, $finalTitle, $descriptionVal, $attachmentSync) {
-                        $income = Income::find($record->related_id);
-                        if ($income) {
-                            $incomeUpdate = [
-                                'income_date' => $validated['date'],
-                                'income_time' => $extraData['time'] ?? $income->income_time,
-                                'amount'      => $validated['cost'],
-                                'type'        => $extraData['income_type'] ?? $finalTitle,
-                                'notes'       => $descriptionVal,
-                                'description' => $descriptionVal ?? ($extraData['income_type'] ?? $finalTitle),
-                                'user_id'     => $extraData['user_id'] ?? $income->user_id,
-                                'customer_id' => $request->has('customer_id') ? ($validated['customer_id'] ?: null) : $income->customer_id,
-                            ];
-                            if (isset($validated['odometer'])) {
-                                $incomeUpdate['odometer'] = $validated['odometer'];
-                            }
-                            if ($attachmentSync['changed']) {
-                                $incomeUpdate['attachment'] = $attachmentSync['path'];
-                            }
-                            $income->update($incomeUpdate);
-                        }
-                    });
-                }
+                $this->syncRelatedSourceModel(
+                    $request,
+                    $record,
+                    $vehicle,
+                    $validated,
+                    $extraData,
+                    $origExtraDates,
+                    $location,
+                    $finalTitle,
+                    $serviceBreakdownText,
+                    $descriptionVal,
+                    $attachmentSync
+                );
             } catch (\Exception $e) {
-                \Log::warning('Error syncing history to related record: ' . $e->getMessage());
+                Log::warning('Error syncing history to related record: ' . $e->getMessage());
                 throw $e;
             }
         }
 
-        // Keep vehicle latest odometer updated if higher
-        if (!empty($validated['odometer']) && $validated['odometer'] > ($vehicle->odometer ?? 0)) {
-            $vehicle->update(['odometer' => $validated['odometer']]);
-        }
+        // Recalculate vehicle latest odometer from all remaining records
+        $vehicle->syncOdometer();
 
             DB::commit();
         } catch (\Throwable $e) {
@@ -763,6 +640,218 @@ class HistoryController extends Controller
 
         return redirect()->route('history.index', ['vehicle_id' => $record->vehicle_id])
             ->with('success', 'Catatan riwayat berhasil diperbarui!');
+    }
+
+    /**
+     * Dispatch synchronization from an edited HistoryRecord to its underlying source model.
+     */
+    private function syncRelatedSourceModel(
+        Request $request,
+        HistoryRecord $record,
+        Vehicle $vehicle,
+        array $validated,
+        array $extraData,
+        array $origExtraDates,
+        ?string $location,
+        string $finalTitle,
+        string $serviceBreakdownText,
+        ?string $descriptionVal,
+        array $attachmentSync
+    ): void {
+        $relatedType = (string) $record->related_type;
+
+        if (str_ends_with($relatedType, 'FuelFill')) {
+            $this->syncRelatedFuelFill($request, $record, $validated, $extraData, $location, $descriptionVal, $attachmentSync);
+        } elseif (str_ends_with($relatedType, 'Maintenance')) {
+            $this->syncRelatedMaintenance($request, $record, $validated, $extraData, $location, $serviceBreakdownText, $descriptionVal, $attachmentSync);
+        } elseif (str_ends_with($relatedType, 'Expense')) {
+            $this->syncRelatedExpense($request, $record, $vehicle, $validated, $extraData, $origExtraDates, $location, $finalTitle, $descriptionVal, $attachmentSync);
+        } elseif (str_ends_with($relatedType, 'Income')) {
+            $this->syncRelatedIncome($request, $record, $validated, $extraData, $finalTitle, $descriptionVal, $attachmentSync);
+        }
+    }
+
+    private function syncRelatedFuelFill(
+        Request $request,
+        HistoryRecord $record,
+        array $validated,
+        array $extraData,
+        ?string $location,
+        ?string $descriptionVal,
+        array $attachmentSync
+    ): void {
+        FuelFill::withoutEvents(function () use ($request, $record, $validated, $extraData, $location, $descriptionVal, $attachmentSync) {
+            $fuel = FuelFill::find($record->related_id);
+            if (!$fuel) {
+                return;
+            }
+
+            $fuelUpdate = [
+                'fill_date'      => $validated['date'],
+                'time'           => $extraData['time'] ?? $fuel->time,
+                'notes'          => $descriptionVal,
+                'gas_station'    => $location,
+                'spbu'           => $location,
+                'payment_method' => $extraData['payment_method'] ?? $fuel->payment_method,
+                'driver'         => $extraData['driver_name'] ?? $fuel->driver,
+            ];
+            if ($request->has('odometer')) {
+                $fuelUpdate['odometer'] = $validated['odometer'] ?? 0;
+            }
+            if (isset($validated['liters'])) {
+                $fuelUpdate['liters'] = $validated['liters'];
+            }
+            if (isset($validated['price_per_liter'])) {
+                $fuelUpdate['price_per_liter'] = $validated['price_per_liter'];
+            }
+            if (isset($validated['fuel_type'])) {
+                $fuelUpdate['fuel_type'] = $validated['fuel_type'];
+            }
+            $fuelUpdate['total_cost'] = (isset($validated['liters']) && isset($validated['price_per_liter']))
+                ? $validated['liters'] * $validated['price_per_liter']
+                : $validated['cost'];
+            if ($attachmentSync['changed']) {
+                $fuelUpdate['attachment'] = $attachmentSync['path'];
+            }
+            $fuel->update($fuelUpdate);
+        });
+    }
+
+    private function syncRelatedMaintenance(
+        Request $request,
+        HistoryRecord $record,
+        array $validated,
+        array $extraData,
+        ?string $location,
+        string $serviceBreakdownText,
+        ?string $descriptionVal,
+        array $attachmentSync
+    ): void {
+        Maintenance::withoutEvents(function () use ($request, $record, $validated, $extraData, $location, $serviceBreakdownText, $descriptionVal, $attachmentSync) {
+            $maintenance = Maintenance::find($record->related_id);
+            if (!$maintenance) {
+                return;
+            }
+
+            $maintenanceUpdate = [
+                'maintenance_date' => $validated['date'],
+                'service_date'     => $validated['date'],
+                'service_time'     => $extraData['time'] ?? $maintenance->service_time,
+                'notes'            => $descriptionVal,
+                'cost'             => $validated['cost'],
+                'total_cost'       => $validated['cost'],
+                'workshop'         => $location,
+                'place'            => $location,
+                'payment_method'   => $extraData['payment_method'] ?? $maintenance->payment_method,
+                'user_id'          => $extraData['user_id'] ?? $maintenance->user_id,
+            ];
+            if ($serviceBreakdownText !== '') {
+                $maintenanceUpdate['description'] = $serviceBreakdownText;
+            }
+            if ($request->has('odometer')) {
+                $maintenanceUpdate['odometer'] = $validated['odometer'] ?? 0;
+            }
+            if (!empty($extraData['service_type'])) {
+                $maintenanceUpdate['service_type'] = $extraData['service_type'];
+            }
+            if ($attachmentSync['changed']) {
+                $maintenanceUpdate['attachment'] = $attachmentSync['path'];
+            }
+            $maintenance->update($maintenanceUpdate);
+        });
+    }
+
+    private function syncRelatedExpense(
+        Request $request,
+        HistoryRecord $record,
+        Vehicle $vehicle,
+        array $validated,
+        array $extraData,
+        array $origExtraDates,
+        ?string $location,
+        string $finalTitle,
+        ?string $descriptionVal,
+        array $attachmentSync
+    ): void {
+        Expense::withoutEvents(function () use ($request, $record, $vehicle, $validated, $extraData, $origExtraDates, $location, $finalTitle, $descriptionVal, $attachmentSync) {
+            $exp = Expense::find($record->related_id);
+            if (!$exp) {
+                return;
+            }
+
+            $oldDates = [
+                'stnk_expiry_date' => $exp->stnk_expiry_date?->toDateString() ?? ($origExtraDates['stnk_expiry_date'] ?? null),
+                'kir_expiry_date'  => $exp->kir_expiry_date?->toDateString() ?? ($origExtraDates['kir_expiry_date'] ?? null),
+                'gps_expiry_date'  => $exp->gps_expiry_date?->toDateString() ?? ($origExtraDates['gps_expiry_date'] ?? null),
+            ];
+            $expUpdate = [
+                'expense_date'   => $validated['date'],
+                'expense_time'   => $extraData['time'] ?? $exp->expense_time,
+                'amount'         => $validated['cost'],
+                'total_cost'     => $validated['cost'],
+                'place'          => $location,
+                'description'    => $finalTitle,
+                'notes'          => $descriptionVal,
+                'payment_method' => $extraData['payment_method'] ?? $exp->payment_method,
+                'user_id'        => $extraData['user_id'] ?? $exp->user_id,
+            ];
+            if (!empty($extraData['category'])) {
+                $expUpdate['category'] = $extraData['category'];
+                $expUpdate['expense_type'] = $extraData['category'];
+            }
+            if ($request->has('odometer')) {
+                $expUpdate['odometer'] = $validated['odometer'];
+            }
+            foreach (ExpiryTracker::FIELDS as $expField) {
+                if ($request->has($expField) && ExpiryTracker::expenseHasColumn($expField)) {
+                    $expUpdate[$expField] = $validated[$expField] ?? null;
+                }
+            }
+            if ($attachmentSync['changed']) {
+                $expUpdate['attachment'] = $attachmentSync['path'];
+            }
+            $exp->update($expUpdate);
+            $extraBeforeSync = $extraData;
+            ExpiryTracker::syncAfterExpenseUpdate($vehicle, $exp, $oldDates, $extraData);
+            if ($extraData !== $extraBeforeSync) {
+                $record->update(['extra_data' => $extraData]);
+            }
+        });
+    }
+
+    private function syncRelatedIncome(
+        Request $request,
+        HistoryRecord $record,
+        array $validated,
+        array $extraData,
+        string $finalTitle,
+        ?string $descriptionVal,
+        array $attachmentSync
+    ): void {
+        Income::withoutEvents(function () use ($request, $record, $validated, $extraData, $finalTitle, $descriptionVal, $attachmentSync) {
+            $income = Income::find($record->related_id);
+            if (!$income) {
+                return;
+            }
+
+            $incomeUpdate = [
+                'income_date' => $validated['date'],
+                'income_time' => $extraData['time'] ?? $income->income_time,
+                'amount'      => $validated['cost'],
+                'type'        => $extraData['income_type'] ?? $finalTitle,
+                'notes'       => $descriptionVal,
+                'description' => $descriptionVal ?? ($extraData['income_type'] ?? $finalTitle),
+                'user_id'     => $extraData['user_id'] ?? $income->user_id,
+                'customer_id' => $request->has('customer_id') ? ($validated['customer_id'] ?: null) : $income->customer_id,
+            ];
+            if ($request->has('odometer')) {
+                $incomeUpdate['odometer'] = $validated['odometer'];
+            }
+            if ($attachmentSync['changed']) {
+                $incomeUpdate['attachment'] = $attachmentSync['path'];
+            }
+            $income->update($incomeUpdate);
+        });
     }
 
     /**
@@ -798,12 +887,13 @@ class HistoryController extends Controller
                         Income::withoutEvents(fn() => Income::where('id', $record->related_id)->delete());
                     }
                 } catch (\Exception $e) {
-                    \Log::warning('Error deleting related record: ' . $e->getMessage());
+                    Log::warning('Error deleting related record: ' . $e->getMessage());
                     throw $e;
                 }
             }
 
             $record->delete();
+            $vehicle?->syncOdometer();
         });
 
         return redirect()->route('history.index', ['vehicle_id' => $vehicleId])

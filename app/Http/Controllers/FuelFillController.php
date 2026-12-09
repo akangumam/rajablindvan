@@ -166,6 +166,8 @@ class FuelFillController extends Controller
 
         FuelFill::create($validated);
 
+        Vehicle::find($validated['vehicle_id'])?->syncOdometer();
+
         return redirect()->route('fuel-fills.index')
             ->with('success', 'Data isi bensin berhasil ditambahkan!');
     }
@@ -205,7 +207,10 @@ class FuelFillController extends Controller
         }
         
         $fuelFill = FuelFill::findOrFail($id);
+        $vehicleId = $fuelFill->vehicle_id;
         $fuelFill->delete();
+
+        Vehicle::find($vehicleId)?->syncOdometer();
         
         return redirect()->route('fuel-fills.index')
             ->with('success', 'Fuel fill record deleted successfully.');
