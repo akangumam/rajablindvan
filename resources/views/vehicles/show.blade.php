@@ -1378,7 +1378,7 @@
                                     </div>
                                     <div class="v2-act-meta">
                                         <span><i class="far fa-calendar me-1"></i>{{ $act['date_str'] }}</span>
-                                        @if($act['odometer'])
+                                        @if((float) ($act['odometer'] ?? 0) > 0)
                                             <span><i class="fas fa-tachometer-alt me-1"></i>{{ number_format((float) $act['odometer']) }} km</span>
                                         @endif
                                         @if($act['place'])

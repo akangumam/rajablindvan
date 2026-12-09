@@ -14,6 +14,7 @@ class FuelFillObserver
     {
         if ($fuelFill->vehicle_id) {
             HistoryRecord::createFromFuelFill($fuelFill);
+            $fuelFill->vehicle?->syncOdometer();
         }
     }
 
@@ -45,6 +46,8 @@ class FuelFillObserver
                 ],
             ]);
         }
+
+        $fuelFill->vehicle?->syncOdometer();
     }
 
     /**
@@ -55,5 +58,7 @@ class FuelFillObserver
         HistoryRecord::where('related_id', $fuelFill->id)
             ->where('related_type', 'App\Models\FuelFill')
             ->delete();
+
+        $fuelFill->vehicle?->syncOdometer();
     }
 }

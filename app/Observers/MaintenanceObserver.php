@@ -14,6 +14,7 @@ class MaintenanceObserver
     {
         if ($maintenance->vehicle_id) {
             HistoryRecord::createFromMaintenance($maintenance);
+            $maintenance->vehicle?->syncOdometer();
         }
     }
 
@@ -67,6 +68,8 @@ class MaintenanceObserver
                 ],
             ]);
         }
+
+        $maintenance->vehicle?->syncOdometer();
     }
 
     /**
@@ -77,5 +80,7 @@ class MaintenanceObserver
         HistoryRecord::where('related_id', $maintenance->id)
             ->where('related_type', 'App\Models\Maintenance')
             ->delete();
+
+        $maintenance->vehicle?->syncOdometer();
     }
 }

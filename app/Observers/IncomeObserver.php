@@ -14,6 +14,7 @@ class IncomeObserver
     {
         if ($income->vehicle_id) {
             HistoryRecord::createFromIncome($income);
+            $income->vehicle?->syncOdometer();
         }
     }
 
@@ -45,6 +46,8 @@ class IncomeObserver
                 ], fn ($v) => $v !== null),
             ]);
         }
+
+        $income->vehicle?->syncOdometer();
     }
 
     /**
@@ -55,6 +58,8 @@ class IncomeObserver
         HistoryRecord::where('related_id', $income->id)
             ->where('related_type', 'App\Models\Income')
             ->delete();
+
+        $income->vehicle?->syncOdometer();
     }
 }
 

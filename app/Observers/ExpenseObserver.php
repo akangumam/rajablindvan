@@ -14,6 +14,7 @@ class ExpenseObserver
     {
         if ($expense->vehicle_id) {
             HistoryRecord::createFromExpense($expense);
+            $expense->vehicle?->syncOdometer();
         }
     }
 
@@ -78,6 +79,8 @@ class ExpenseObserver
                 ], fn ($v) => $v !== null),
             ]);
         }
+
+        $expense->vehicle?->syncOdometer();
     }
 
     /**
@@ -88,5 +91,7 @@ class ExpenseObserver
         HistoryRecord::where('related_id', $expense->id)
             ->where('related_type', 'App\Models\Expense')
             ->delete();
+
+        $expense->vehicle?->syncOdometer();
     }
 }
