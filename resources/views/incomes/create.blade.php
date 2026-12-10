@@ -508,7 +508,7 @@ vehicleSearchInput?.addEventListener('input', function(e) {
     });
 });
 
-function selectVehicle(element, event) {
+function selectVehicle(element, event, isInitial = false) {
     event.preventDefault();
     const value = element.getAttribute('data-value');
     const text = element.getAttribute('data-text');
@@ -517,16 +517,14 @@ function selectVehicle(element, event) {
     document.getElementById('vehicle_id').value = value;
     document.getElementById('vehicleDropdownText').textContent = text;
 
-    const odometerInput = document.getElementById('odometer');
-    if (odometerInput) {
-        odometerInput.removeAttribute('min');
-        if (!odometerInput.value && odometer > 0) {
-            odometerInput.value = odometer;
-        }
-    }
-
     if (window._incomeOdoWatcher) {
-        window._incomeOdoWatcher.refresh();
+        window._incomeOdoWatcher.selectVehicle(odometer, isInitial);
+    } else {
+        const odometerInput = document.getElementById('odometer');
+        if (odometerInput) {
+            odometerInput.removeAttribute('min');
+            odometerInput.value = odometer > 0 ? String(Math.round(odometer)) : '';
+        }
     }
 
     document.querySelectorAll('.vehicle-option').forEach(el => el.classList.remove('active'));
@@ -559,7 +557,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (vehicleId) {
         const option = document.querySelector(`.vehicle-option[data-value="${vehicleId}"]`);
         if (option) {
-            selectVehicle(option, { preventDefault: () => {} });
+            selectVehicle(option, { preventDefault: () => {} }, true);
         }
     }
 
@@ -567,11 +565,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const lockedVehicleInput = document.getElementById('vehicle_id');
     if (lockedVehicleInput && lockedVehicleInput.getAttribute('data-odometer')) {
         const lockedOdo = parseFloat(lockedVehicleInput.getAttribute('data-odometer')) || 0;
-        const odometerInput = document.getElementById('odometer');
-        if (odometerInput && !odometerInput.value && lockedOdo > 0) {
-            odometerInput.value = lockedOdo;
-        }
-        window._incomeOdoWatcher?.refresh();
+        window._incomeOdoWatcher?.selectVehicle(lockedOdo, true);
     }
 
     // File upload preview

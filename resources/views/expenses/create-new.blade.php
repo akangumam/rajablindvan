@@ -604,7 +604,7 @@ document.getElementById('vehicleSearchInput')?.addEventListener('input', functio
     });
 });
 
-function selectVehicle(element, event) {
+function selectVehicle(element, event, isInitial = false) {
     event.preventDefault();
     const value = element.getAttribute('data-value');
     const text = element.getAttribute('data-text');
@@ -613,18 +613,23 @@ function selectVehicle(element, event) {
     document.getElementById('vehicle_id').value = value;
     document.getElementById('vehicleDropdownText').textContent = text;
 
-    const odometerInput = document.getElementById('odometer');
-    if (odometerInput && !odometerInput.value && odometer > 0) {
-        if (typeof setCurrencyInputValue === 'function') {
-            setCurrencyInputValue(odometerInput, odometer);
-        } else {
-            odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(odometer, false) : odometer;
-            odometerInput.dataset.currencyFormatted = 'true';
-        }
-    }
-
     if (window._expenseOdoWatcher) {
-        window._expenseOdoWatcher.refresh();
+        window._expenseOdoWatcher.selectVehicle(odometer, isInitial);
+    } else {
+        const odometerInput = document.getElementById('odometer');
+        if (odometerInput) {
+            if (odometer > 0) {
+                if (typeof setCurrencyInputValue === 'function') {
+                    setCurrencyInputValue(odometerInput, odometer);
+                } else {
+                    odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(odometer, false) : odometer;
+                    odometerInput.dataset.currencyFormatted = 'true';
+                }
+            } else {
+                odometerInput.value = '';
+                delete odometerInput.dataset.currencyFormatted;
+            }
+        }
     }
 
     document.querySelectorAll('.vehicle-option').forEach(el => el.classList.remove('active'));
@@ -648,7 +653,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (vehicleId) {
         const option = document.querySelector(`.vehicle-option[data-value="${vehicleId}"]`);
         if (option) {
-            selectVehicle(option, { preventDefault: () => {} });
+            selectVehicle(option, { preventDefault: () => {} }, true);
         }
     }
 
@@ -656,16 +661,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const lockedVehicleInput = document.getElementById('vehicle_id');
     if (lockedVehicleInput && lockedVehicleInput.getAttribute('data-odometer')) {
         const lockedOdo = parseFloat(lockedVehicleInput.getAttribute('data-odometer')) || 0;
-        const odometerInput = document.getElementById('odometer');
-        if (odometerInput && !odometerInput.value && lockedOdo > 0) {
-            if (typeof setCurrencyInputValue === 'function') {
-                setCurrencyInputValue(odometerInput, lockedOdo);
-            } else {
-                odometerInput.value = typeof formatCurrency === 'function' ? formatCurrency(lockedOdo, false) : lockedOdo;
-                odometerInput.dataset.currencyFormatted = 'true';
-            }
-        }
-        window._expenseOdoWatcher?.refresh();
+        window._expenseOdoWatcher?.selectVehicle(lockedOdo, true);
     }
 
     // File upload preview

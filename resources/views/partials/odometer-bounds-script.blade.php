@@ -14,6 +14,8 @@ window.initOdometerBoundsWatcher = function (cfg) {
 
     let currentBounds = { min: null, min_date: null, max: null, max_date: null, latest: 0 };
     let fetchSeq = 0;
+    let prevVehicleId = vehicleEl.value ? String(vehicleEl.value) : '';
+    let userEdited = odoEl.value.trim() !== '';
 
     function fmtNum(n) {
         if (n === null || n === undefined) return '';
@@ -30,7 +32,38 @@ window.initOdometerBoundsWatcher = function (cfg) {
         return parseFloat(s.replace(/\./g, '').replace(',', '.'));
     }
 
-    function renderBoundsLabel() {
+    function applyRecommendedOdometer(val) {
+        const num = Number(val) || 0;
+        if (num > 0) {
+            if (cfg.formatWithDots) {
+                if (typeof window.setCurrencyInputValue === 'function') {
+                    window.setCurrencyInputValue(odoEl, num);
+                } else if (typeof window.formatCurrency === 'function') {
+                    odoEl.value = window.formatCurrency(num, false);
+                    odoEl.dataset.currencyFormatted = 'true';
+                } else {
+                    odoEl.value = String(Math.round(num));
+                }
+            } else {
+                odoEl.value = String(Math.round(num));
+            }
+        } else {
+            odoEl.value = '';
+            delete odoEl.dataset.currencyFormatted;
+        }
+    }
+
+    function computeRecommendedOdometer(bounds) {
+        if (bounds.min !== null) {
+            return bounds.min;
+        }
+        if (bounds.max !== null) {
+            return 0;
+        }
+        return bounds.latest > 0 ? bounds.latest : 0;
+    }
+
+    function renderBoundsLabel(skipHelp = false) {
         const { min, min_date, max, max_date, latest } = currentBounds;
         let text = '';
         if (min !== null && max !== null) {
@@ -48,10 +81,11 @@ window.initOdometerBoundsWatcher = function (cfg) {
                 valueEl.textContent = text;
                 displayEl.style.display = 'inline-block';
             } else {
+                valueEl.textContent = '';
                 displayEl.style.display = 'none';
             }
         }
-        if (helpEl) {
+        if (helpEl && !skipHelp) {
             helpEl.textContent = text;
             helpEl.classList.remove('text-danger');
         }
@@ -61,10 +95,11 @@ window.initOdometerBoundsWatcher = function (cfg) {
         const val = parseOdo(odoEl.value);
         if (isNaN(val)) {
             odoEl.classList.remove('is-invalid');
-            renderBoundsLabel();
+            renderBoundsLabel(false);
             return true;
         }
         if (currentBounds.min !== null && val < currentBounds.min) {
+            renderBoundsLabel(true);
             odoEl.classList.add('is-invalid');
             if (helpEl) {
                 helpEl.textContent = `Odometer tidak boleh lebih kecil dari ${fmtNum(currentBounds.min)} KM (${currentBounds.min_date}).`;
@@ -73,6 +108,7 @@ window.initOdometerBoundsWatcher = function (cfg) {
             return false;
         }
         if (currentBounds.max !== null && val > currentBounds.max) {
+            renderBoundsLabel(true);
             odoEl.classList.add('is-invalid');
             if (helpEl) {
                 helpEl.textContent = `Odometer tidak boleh lebih besar dari ${fmtNum(currentBounds.max)} KM (${currentBounds.max_date}).`;
@@ -81,7 +117,7 @@ window.initOdometerBoundsWatcher = function (cfg) {
             return false;
         }
         odoEl.classList.remove('is-invalid');
-        renderBoundsLabel();
+        renderBoundsLabel(false);
         return true;
     }
 
@@ -89,7 +125,7 @@ window.initOdometerBoundsWatcher = function (cfg) {
         const vid = vehicleEl.value;
         if (!vid) {
             currentBounds = { min: null, min_date: null, max: null, max_date: null, latest: 0 };
-            renderBoundsLabel();
+            renderBoundsLabel(false);
             return;
         }
         const dateVal = dateEl?.value || '';
@@ -113,18 +149,55 @@ window.initOdometerBoundsWatcher = function (cfg) {
                 latest: Number(data.latest || 0),
             };
             odoEl.removeAttribute('min');
+            if (!userEdited) {
+                applyRecommendedOdometer(computeRecommendedOdometer(currentBounds));
+            }
             validateLive();
         } catch (err) {
             // Server-side validation still enforces chronological odometer rules
         }
     }
 
+    function selectVehicle(recommendedOdo = 0, isInitial = false) {
+        const nextVehicleId = vehicleEl.value ? String(vehicleEl.value) : '';
+        const vehicleChanged = prevVehicleId !== nextVehicleId;
+        prevVehicleId = nextVehicleId;
+
+        odoEl.removeAttribute('min');
+        odoEl.classList.remove('is-invalid');
+
+        if (!isInitial && vehicleChanged) {
+            userEdited = false;
+        }
+
+        const immediateOdo = Number(recommendedOdo) || 0;
+        if (!userEdited) {
+            applyRecommendedOdometer(immediateOdo);
+        }
+
+        currentBounds = {
+            min: null,
+            min_date: null,
+            max: null,
+            max_date: null,
+            latest: immediateOdo,
+        };
+        renderBoundsLabel(false);
+
+        return refreshBounds();
+    }
+
     odoEl.removeAttribute('min');
-    odoEl.addEventListener('input', validateLive);
+    odoEl.addEventListener('input', function (e) {
+        if (e && e.isTrusted) {
+            userEdited = odoEl.value.trim() !== '';
+        }
+        validateLive();
+    });
     dateEl?.addEventListener('change', refreshBounds);
     timeEl?.addEventListener('change', refreshBounds);
 
-    return { refresh: refreshBounds, validate: validateLive };
+    return { refresh: refreshBounds, validate: validateLive, selectVehicle: selectVehicle };
 };
 </script>
 @endonce
