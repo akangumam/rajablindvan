@@ -238,6 +238,9 @@ class HistoryController extends Controller
                 $record->location = $e->place;
             }
             $extra['category']       = $extra['category'] ?? ($e->category ?? $e->expense_type);
+            if (empty($extra['expense_items'])) {
+                $extra['expense_items'] = HistoryRecord::parseExpenseItemsFromExpense($e);
+            }
             $extra['time']           = $extra['time'] ?? ($e->expense_time ? substr((string) $e->expense_time, 0, 5) : null);
             $extra['user_id']        = $extra['user_id'] ?? $e->user_id;
             $extra['driver_name']    = $extra['driver_name'] ?? ($e->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
@@ -403,6 +406,7 @@ class HistoryController extends Controller
             'workshop'           => 'nullable|string|max:255',
             // Expense & Income specific fields
             'expense_type'       => 'nullable|string|max:255',
+            'expense_items_json' => 'nullable|string',
             'income_type'        => 'nullable|string|max:255',
             'customer_id'        => 'nullable|integer|exists:customers,id',
             'stnk_expiry_date'   => 'nullable|date',
@@ -471,36 +475,28 @@ class HistoryController extends Controller
         $serviceItems = [];
         $serviceBreakdownText = '';
         if ($request->filled('service_items_json')) {
-            $decodedItems = json_decode((string) $validated['service_items_json'], true);
-            if (is_array($decodedItems)) {
-                $names = [];
-                $lines = [];
-                foreach ($decodedItems as $item) {
-                    $itemName = trim((string) ($item['name'] ?? ''));
-                    if ($itemName === '') continue;
-
-                    $itemPrice = isset($item['price']) && $item['price'] !== '' && $item['price'] !== null
-                        ? (float) $item['price']
-                        : null;
-
-                    $serviceItems[] = [
-                        'name'  => $itemName,
-                        'price' => $itemPrice,
-                    ];
-                    $names[] = $itemName;
-                    $lines[] = $itemName . ' (Rp ' . number_format($itemPrice ?? 0, 0, ',', '.') . ')';
-                }
-
-                if (!empty($names)) {
-                    $extraData['service_items'] = $serviceItems;
-                    $extraData['service_type'] = Str::limit(implode(', ', $names), 250);
-                    $serviceBreakdownText = "Service Breakdown:\n" . implode("\n", $lines);
-                } else {
-                    unset($extraData['service_items']);
-                }
+            $parsedSvc = $this->parseBreakdownItemsJson((string) $validated['service_items_json'], 'Service Breakdown');
+            if (!empty($parsedSvc['names'])) {
+                $serviceItems               = $parsedSvc['items'];
+                $extraData['service_items'] = $serviceItems;
+                $extraData['service_type']  = Str::limit(implode(', ', $parsedSvc['names']), 250);
+                $serviceBreakdownText       = $parsedSvc['breakdown'];
+            } else {
+                unset($extraData['service_items']);
             }
         } elseif ($request->filled('service_type')) {
             $extraData['service_type'] = $validated['service_type'];
+        }
+
+        // Handle itemized expenses if provided
+        if ($request->filled('expense_items_json')) {
+            $parsedExp = $this->parseBreakdownItemsJson((string) $validated['expense_items_json'], 'Expense Breakdown');
+            if (!empty($parsedExp['names'])) {
+                $extraData['expense_items'] = $parsedExp['items'];
+                $extraData['category']      = Str::limit(implode(', ', $parsedExp['names']), 250);
+            } else {
+                unset($extraData['expense_items']);
+            }
         }
 
         if ($request->filled('liters')) {
@@ -799,6 +795,9 @@ class HistoryController extends Controller
                 $expUpdate['category'] = $extraData['category'];
                 $expUpdate['expense_type'] = $extraData['category'];
             }
+            if (array_key_exists('expense_items', $extraData)) {
+                $expUpdate['expense_items'] = $extraData['expense_items'];
+            }
             if ($request->has('odometer')) {
                 $expUpdate['odometer'] = $validated['odometer'];
             }
@@ -810,6 +809,7 @@ class HistoryController extends Controller
             if ($attachmentSync['changed']) {
                 $expUpdate['attachment'] = $attachmentSync['path'];
             }
+            ExpiryTracker::stripUnsupportedExpenseColumns($expUpdate);
             $exp->update($expUpdate);
             $extraBeforeSync = $extraData;
             ExpiryTracker::syncAfterExpenseUpdate($vehicle, $exp, $oldDates, $extraData);
@@ -982,5 +982,44 @@ class HistoryController extends Controller
         }
 
         return ['changed' => false, 'path' => $existingPath];
+    }
+
+    /**
+     * Parse itemized service/expense JSON rows submitted from the History edit modal.
+     *
+     * @return array{items: array<int, array{name: string, price: ?float}>, names: array<int, string>, breakdown: string}
+     */
+    private function parseBreakdownItemsJson(string $json, string $heading): array
+    {
+        $decoded = json_decode($json, true);
+        $items   = [];
+        $names   = [];
+        $lines   = [];
+
+        if (is_array($decoded)) {
+            foreach ($decoded as $item) {
+                $itemName = trim((string) ($item['name'] ?? ''));
+                if ($itemName === '') {
+                    continue;
+                }
+
+                $itemPrice = isset($item['price']) && $item['price'] !== '' && $item['price'] !== null
+                    ? max(0.0, (float) $item['price'])
+                    : null;
+
+                $items[] = [
+                    'name'  => $itemName,
+                    'price' => $itemPrice,
+                ];
+                $names[] = $itemName;
+                $lines[] = $itemName . ' (Rp ' . number_format($itemPrice ?? 0, 0, ',', '.') . ')';
+            }
+        }
+
+        return [
+            'items'     => $items,
+            'names'     => $names,
+            'breakdown' => !empty($lines) ? "{$heading}:\n" . implode("\n", $lines) : '',
+        ];
     }
 }

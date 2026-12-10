@@ -96,16 +96,31 @@
                             </div>
                         </div>
 
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Jenis Pengeluaran <span class="text-danger">*</span></label>
-                            <select name="expense_type_id" class="form-select" required>
-                                <option value="">Pilih Jenis Pengeluaran</option>
-                                @foreach($expenseTypes as $et)
-                                    <option value="{{ $et->id }}" {{ old('category', $expense->category ?? $expense->expense_type) == $et->name ? 'selected' : '' }}>
-                                        {{ $et->name }}
-                                    </option>
-                                @endforeach
-                            </select>
+                        @include('partials.expense-selector', [
+                            'expenseTypes'        => $expenseTypes,
+                            'initialExpenseItems' => $expense->getNormalizedItems(),
+                            'initialTotalAmount'  => (float) ($expense->amount ?? $expense->total_cost ?? 0),
+                        ])
+
+                        <div class="col-md-6 mb-3" id="stnkExpiryGroup" data-require-when-visible="false" data-clear-on-hide="false" style="{{ $expense->stnk_expiry_date ? '' : 'display: none;' }}">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-id-card me-2 text-primary"></i>Kadaluarsa STNK Selanjutnya
+                            </label>
+                            <input type="date" name="stnk_expiry_date" id="stnkExpiryDate" class="form-control" value="{{ old('stnk_expiry_date', $expense->stnk_expiry_date?->format('Y-m-d')) }}">
+                        </div>
+
+                        <div class="col-md-6 mb-3" id="kirExpiryGroup" data-require-when-visible="false" data-clear-on-hide="false" style="{{ $expense->kir_expiry_date ? '' : 'display: none;' }}">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-certificate me-2 text-primary"></i>Kadaluarsa KIR Selanjutnya
+                            </label>
+                            <input type="date" name="kir_expiry_date" id="kirExpiryDate" class="form-control" value="{{ old('kir_expiry_date', $expense->kir_expiry_date?->format('Y-m-d')) }}">
+                        </div>
+
+                        <div class="col-md-6 mb-3" id="gpsExpiryGroup" data-require-when-visible="false" data-clear-on-hide="false" style="{{ $expense->gps_expiry_date ? '' : 'display: none;' }}">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-satellite-dish me-2 text-primary"></i>Kadaluarsa GPS Selanjutnya
+                            </label>
+                            <input type="date" name="gps_expiry_date" id="gpsExpiryDate" class="form-control" value="{{ old('gps_expiry_date', $expense->gps_expiry_date?->format('Y-m-d')) }}">
                         </div>
 
                         <div class="col-md-6 mb-3">
@@ -152,23 +167,9 @@
                             </select>
                         </div>
 
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Jumlah Biaya (Rp) <span class="text-danger">*</span></label>
-                            <div class="input-group">
-                                <span class="input-group-text">Rp</span>
-                                <input type="number"
-                                       step="any"
-                                       name="amount"
-                                       class="form-control"
-                                       min="0"
-                                       value="{{ old('amount', (float) $expense->amount) }}"
-                                       required>
-                            </div>
-                        </div>
-
                         <div class="col-12 mb-3">
                             <label class="form-label fw-semibold">Catatan</label>
-                            <textarea name="notes" class="form-control" rows="3" placeholder="Catatan tambahan...">{{ old('notes', $expense->notes ?? $expense->description) }}</textarea>
+                            <textarea name="notes" class="form-control" rows="3" placeholder="Catatan tambahan...">{{ old('notes', $expense->notes) }}</textarea>
                         </div>
 
                         <div class="col-12 mb-3">
@@ -195,4 +196,6 @@
         </div>
     </div>
 </div>
+
+@include('partials.expense-selector-modal', ['expenseTypes' => $expenseTypes])
 @endsection

@@ -912,6 +912,8 @@
                         }
                         $serviceItems = is_array($recordDetails['service_items'] ?? null) ? $recordDetails['service_items'] : [];
                         $serviceItemNames = collect($serviceItems)->pluck('name')->filter()->implode(' ');
+                        $expenseItems = is_array($recordDetails['expense_items'] ?? null) ? $recordDetails['expense_items'] : [];
+                        $expenseItemNames = collect($expenseItems)->pluck('name')->filter()->implode(' ');
                         $searchTokens = [
                             $record->title,
                             $record->type,
@@ -925,6 +927,7 @@
                             $record->cost ? ((int) $record->cost . ' rp ' . number_format($record->cost, 0, ',', '.')) : null,
                             $recordDetails['service_type'] ?? null,
                             $serviceItemNames ?: null,
+                            $expenseItemNames ?: null,
                             $recordDetails['workshop'] ?? null,
                             $recordDetails['driver_name'] ?? null,
                             $recordDetails['customer_name'] ?? null,
@@ -1004,10 +1007,13 @@
                         <div class="timeline-content">
                             <div class="timeline-header">
                                 <div>
+                                    @php
+                                        $multiItemCount = max(count($serviceItems), count($expenseItems));
+                                    @endphp
                                     <h4 class="mb-1">
                                         {{ $record->title ?: ucwords(str_replace('_', ' ', $record->type)) }}
-                                        @if(count($serviceItems) > 1)
-                                            <span class="badge bg-primary bg-opacity-10 text-primary ms-1" style="font-size: 11px; font-weight: 600;">+{{ count($serviceItems) - 1 }}</span>
+                                        @if($multiItemCount > 1)
+                                            <span class="badge bg-primary bg-opacity-10 text-primary ms-1" style="font-size: 11px; font-weight: 600;">+{{ $multiItemCount - 1 }}</span>
                                         @endif
                                     </h4>
                                     <span class="timeline-date">
@@ -1133,6 +1139,30 @@
                                 <div class="service-breakdown-title">Jenis Servis</div>
                                 <div class="service-breakdown-row">
                                     <span>{{ $details['service_type'] }}</span>
+                                    <span class="service-breakdown-price">Rp {{ number_format($record->cost, 0, ',', '.') }}</span>
+                                </div>
+                            </div>
+                            @elseif(count($expenseItems) > 0)
+                            <div class="service-breakdown-box">
+                                <div class="service-breakdown-title">Jenis Pengeluaran</div>
+                                @foreach($expenseItems as $eItem)
+                                <div class="service-breakdown-row">
+                                    <span>{{ $eItem['name'] ?? '-' }}</span>
+                                    <span class="service-breakdown-price">
+                                        @if(isset($eItem['price']) && $eItem['price'] !== null && $eItem['price'] !== '')
+                                            Rp {{ number_format((float)$eItem['price'], 0, ',', '.') }}
+                                        @else
+                                            -
+                                        @endif
+                                    </span>
+                                </div>
+                                @endforeach
+                            </div>
+                            @elseif(!empty($details['category']))
+                            <div class="service-breakdown-box">
+                                <div class="service-breakdown-title">Jenis Pengeluaran</div>
+                                <div class="service-breakdown-row">
+                                    <span>{{ $details['category'] }}</span>
                                     <span class="service-breakdown-price">Rp {{ number_format($record->cost, 0, ',', '.') }}</span>
                                 </div>
                             </div>
@@ -1332,6 +1362,7 @@
                 @method('PUT')
                 <input type="hidden" name="id" id="edit_record_id">
                 <input type="hidden" name="service_items_json" id="edit_service_items_json">
+                <input type="hidden" name="expense_items_json" id="edit_expense_items_json">
                 <div class="modal-body" style="padding: 24px; background: #fafbfe; max-height: 75vh; overflow-y: auto;">
                     <div class="row g-3">
                         <!-- Tanggal & Waktu (Drivvo Style) -->
@@ -1444,18 +1475,25 @@
                         </div>
                         @endif
 
-                        <!-- Extra: Expense Type -->
+                        <!-- Extra: Expense Type (Multi-Item + Expiry Fields) -->
                         <div id="expenseExtraSection" class="col-12" style="display: none;">
                             <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 16px;">
-                                <label class="form-label fw-semibold mb-1" style="font-size: 13px; color: #dc2626;">
-                                    <i class="fas fa-receipt me-1"></i> Jenis Pengeluaran
-                                </label>
-                                <select name="expense_type" id="edit_expense_type" class="form-select form-select-sm" style="border-radius: 8px;">
-                                    <option value="">-- Pilih Jenis Pengeluaran --</option>
-                                    @foreach($expenseTypes ?? [] as $et)
-                                        <option value="{{ $et->name }}">{{ $et->name }}</option>
-                                    @endforeach
-                                </select>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0" style="color: #dc2626; font-size: 14px;">
+                                        <i class="fas fa-receipt me-1"></i> Rincian Jenis Pengeluaran
+                                    </h6>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" id="btnAddExpenseItem" style="border-radius: 8px; font-weight: 600;">
+                                        <i class="fas fa-plus me-1"></i> Tambah Jenis
+                                    </button>
+                                </div>
+
+                                <input type="hidden" name="expense_type" id="edit_expense_type">
+                                <div id="editExpenseItemsList" class="mt-2"></div>
+
+                                <div class="service-total-bar">
+                                    <span class="text-muted fw-semibold">Total Biaya Pengeluaran</span>
+                                    <span class="fw-bold text-danger" id="editExpenseTotalDisplay" style="font-size: 16px;">Rp 0</span>
+                                </div>
 
                                 <!-- Expiry date fields for STNK / KIR / GPS renewal -->
                                 <div id="edit_stnk_expiry_group" class="mt-3" style="display: none;">
@@ -1673,165 +1711,223 @@ document.addEventListener('DOMContentLoaded', function() {
         priceInput.addEventListener('input', calcFuelCost);
     }
 
-    // Master service types for dynamic Drivvo-style edit rows
+    // Master service & expense types for unified itemized breakdown editors
     const masterServiceTypes = @json($serviceTypes ?? []);
-    let editServiceItems = [];
+    const masterExpenseTypes = @json($expenseTypes ?? []);
 
-    function syncEditServiceItems() {
-        const listEl = document.getElementById('editServiceItemsList');
-        const hiddenJson = document.getElementById('edit_service_items_json');
-        const totalDisplay = document.getElementById('editServiceTotalDisplay');
-        const costInput = document.getElementById('edit_cost');
+    function createBreakdownEditor(cfg) {
+        let items = [];
+        const listEl       = document.getElementById(cfg.listElId);
+        const hiddenJson   = document.getElementById(cfg.hiddenJsonId);
+        const totalDisplay = document.getElementById(cfg.totalDisplayId);
+        const sectionEl    = document.getElementById(cfg.sectionId);
+        const costInput    = document.getElementById(cfg.costInputId || 'edit_cost');
 
-        if (!listEl) return;
-
-        let total = 0;
-        let hasAnyPrice = false;
-        editServiceItems.forEach(item => {
-            const p = parseFloat(item.price);
-            if (!isNaN(p) && p >= 0 && item.price !== '' && item.price !== null) {
-                total += p;
-                hasAnyPrice = true;
-            }
-        });
-
-        if (totalDisplay) {
-            totalDisplay.textContent = 'Rp ' + total.toLocaleString('id-ID');
-        }
-        if (hasAnyPrice && costInput && document.getElementById('serviceExtraSection').style.display !== 'none') {
-            costInput.value = Math.round(total);
-        }
-        if (hiddenJson) {
-            hiddenJson.value = JSON.stringify(editServiceItems);
-        }
-    }
-
-    function renderEditServiceRows() {
-        const listEl = document.getElementById('editServiceItemsList');
-        if (!listEl) return;
-
-        listEl.innerHTML = '';
-
-        if (editServiceItems.length === 0) {
-            editServiceItems.push({ name: '', price: '' });
-        }
-
-        editServiceItems.forEach((item, idx) => {
-            const row = document.createElement('div');
-            row.className = 'edit-service-item-row';
-
-            const nameCol = document.createElement('div');
-            nameCol.className = 'service-name-col';
-
-            const select = document.createElement('select');
-            select.className = 'form-select form-select-sm';
-            select.style.borderRadius = '8px';
-
-            const emptyOpt = document.createElement('option');
-            emptyOpt.value = '';
-            emptyOpt.textContent = '-- Pilih Jenis Servis --';
-            select.appendChild(emptyOpt);
-
-            let matchedMaster = false;
-            masterServiceTypes.forEach(st => {
-                const opt = document.createElement('option');
-                opt.value = st.name;
-                opt.textContent = st.name;
-                opt.dataset.price = st.price || '';
-                if (item.name && st.name.toLowerCase() === item.name.toLowerCase()) {
-                    opt.selected = true;
-                    matchedMaster = true;
+        function sync() {
+            if (!listEl) return;
+            let total = 0;
+            let hasAnyPrice = false;
+            items.forEach(item => {
+                const p = parseFloat(item.price);
+                if (!isNaN(p) && p >= 0 && item.price !== '' && item.price !== null) {
+                    total += p;
+                    hasAnyPrice = true;
                 }
-                select.appendChild(opt);
             });
 
-            const customOpt = document.createElement('option');
-            customOpt.value = '__custom__';
-            customOpt.textContent = '+ Ketik Nama Servis Manual...';
-            if (item.name && !matchedMaster) {
-                customOpt.selected = true;
+            if (totalDisplay) {
+                totalDisplay.textContent = 'Rp ' + Math.round(total).toLocaleString('id-ID');
             }
-            select.appendChild(customOpt);
+            if (hasAnyPrice && costInput && sectionEl && sectionEl.style.display !== 'none') {
+                costInput.value = Math.round(total);
+            }
+            if (hiddenJson) {
+                hiddenJson.value = JSON.stringify(items);
+            }
+            if (typeof cfg.onChange === 'function') {
+                cfg.onChange(items);
+            }
+        }
 
-            const customInput = document.createElement('input');
-            customInput.type = 'text';
-            customInput.className = 'form-control form-control-sm mt-1';
-            customInput.placeholder = 'Nama servis...';
-            customInput.style.borderRadius = '8px';
-            customInput.value = (!matchedMaster && item.name) ? item.name : '';
-            customInput.style.display = (item.name && !matchedMaster) ? 'block' : 'none';
+        function render() {
+            if (!listEl) return;
+            listEl.innerHTML = '';
 
-            select.addEventListener('change', function() {
-                if (this.value === '__custom__') {
-                    customInput.style.display = 'block';
-                    customInput.focus();
-                    editServiceItems[idx].name = customInput.value.trim();
-                } else {
-                    customInput.style.display = 'none';
-                    editServiceItems[idx].name = this.value;
-                    const selectedOption = this.options[this.selectedIndex];
-                    const refPrice = selectedOption ? selectedOption.dataset.price : '';
-                    if ((editServiceItems[idx].price === '' || editServiceItems[idx].price === null) && refPrice) {
-                        editServiceItems[idx].price = refPrice;
-                        priceInput.value = refPrice;
+            if (items.length === 0) {
+                items.push({ name: '', price: '' });
+            }
+
+            items.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'edit-service-item-row';
+
+                const nameCol = document.createElement('div');
+                nameCol.className = 'service-name-col';
+
+                const select = document.createElement('select');
+                select.className = 'form-select form-select-sm';
+                select.style.borderRadius = '8px';
+
+                const emptyOpt = document.createElement('option');
+                emptyOpt.value = '';
+                emptyOpt.textContent = cfg.emptyOptionText;
+                select.appendChild(emptyOpt);
+
+                let matchedMaster = false;
+                cfg.masterTypes.forEach(mt => {
+                    const opt = document.createElement('option');
+                    opt.value = mt.name;
+                    opt.textContent = mt.name;
+                    opt.dataset.price = mt.price || '';
+                    if (item.name && mt.name.toLowerCase() === item.name.toLowerCase()) {
+                        opt.selected = true;
+                        matchedMaster = true;
                     }
+                    select.appendChild(opt);
+                });
+
+                const customOpt = document.createElement('option');
+                customOpt.value = '__custom__';
+                customOpt.textContent = cfg.manualOptionText;
+                if (item.name && !matchedMaster) {
+                    customOpt.selected = true;
                 }
-                syncEditServiceItems();
+                select.appendChild(customOpt);
+
+                const customInput = document.createElement('input');
+                customInput.type = 'text';
+                customInput.className = 'form-control form-control-sm mt-1';
+                customInput.placeholder = cfg.manualPlaceholder;
+                customInput.style.borderRadius = '8px';
+                customInput.value = (!matchedMaster && item.name) ? item.name : '';
+                customInput.style.display = (item.name && !matchedMaster) ? 'block' : 'none';
+
+                select.addEventListener('change', function() {
+                    if (this.value === '__custom__') {
+                        customInput.style.display = 'block';
+                        customInput.focus();
+                        items[idx].name = customInput.value.trim();
+                    } else {
+                        customInput.style.display = 'none';
+                        items[idx].name = this.value;
+                        const selectedOption = this.options[this.selectedIndex];
+                        const refPrice = selectedOption ? selectedOption.dataset.price : '';
+                        if ((items[idx].price === '' || items[idx].price === null) && refPrice) {
+                            items[idx].price = refPrice;
+                            priceInput.value = refPrice;
+                        }
+                    }
+                    sync();
+                });
+
+                customInput.addEventListener('input', function() {
+                    items[idx].name = this.value;
+                    sync();
+                });
+
+                nameCol.appendChild(select);
+                nameCol.appendChild(customInput);
+
+                const priceCol = document.createElement('div');
+                priceCol.className = 'service-price-col input-group input-group-sm';
+
+                const rpSpan = document.createElement('span');
+                rpSpan.className = 'input-group-text';
+                rpSpan.textContent = 'Rp';
+
+                const priceInput = document.createElement('input');
+                priceInput.type = 'number';
+                priceInput.step = 'any';
+                priceInput.min = '0';
+                priceInput.className = 'form-control';
+                priceInput.placeholder = '0';
+                priceInput.value = (item.price !== null && item.price !== undefined) ? item.price : '';
+                priceInput.addEventListener('input', function() {
+                    items[idx].price = this.value;
+                    sync();
+                });
+
+                priceCol.appendChild(rpSpan);
+                priceCol.appendChild(priceInput);
+
+                const removeBtn = document.createElement('button');
+                removeBtn.type = 'button';
+                removeBtn.className = 'btn-remove-service-row';
+                removeBtn.title = 'Hapus item';
+                removeBtn.innerHTML = '<i class="fas fa-times"></i>';
+                removeBtn.addEventListener('click', function() {
+                    items.splice(idx, 1);
+                    render();
+                    sync();
+                });
+
+                row.appendChild(nameCol);
+                row.appendChild(priceCol);
+                row.appendChild(removeBtn);
+                listEl.appendChild(row);
             });
 
-            customInput.addEventListener('input', function() {
-                editServiceItems[idx].name = this.value;
-                syncEditServiceItems();
-            });
+            sync();
+        }
 
-            nameCol.appendChild(select);
-            nameCol.appendChild(customInput);
-
-            const priceCol = document.createElement('div');
-            priceCol.className = 'service-price-col input-group input-group-sm';
-
-            const rpSpan = document.createElement('span');
-            rpSpan.className = 'input-group-text';
-            rpSpan.textContent = 'Rp';
-
-            const priceInput = document.createElement('input');
-            priceInput.type = 'number';
-            priceInput.step = 'any';
-            priceInput.min = '0';
-            priceInput.className = 'form-control';
-            priceInput.placeholder = '0';
-            priceInput.value = (item.price !== null && item.price !== undefined) ? item.price : '';
-            priceInput.addEventListener('input', function() {
-                editServiceItems[idx].price = this.value;
-                syncEditServiceItems();
-            });
-
-            priceCol.appendChild(rpSpan);
-            priceCol.appendChild(priceInput);
-
-            const removeBtn = document.createElement('button');
-            removeBtn.type = 'button';
-            removeBtn.className = 'btn-remove-service-row';
-            removeBtn.title = 'Hapus item';
-            removeBtn.innerHTML = '<i class="fas fa-times"></i>';
-            removeBtn.addEventListener('click', function() {
-                editServiceItems.splice(idx, 1);
-                renderEditServiceRows();
-                syncEditServiceItems();
-            });
-
-            row.appendChild(nameCol);
-            row.appendChild(priceCol);
-            row.appendChild(removeBtn);
-            listEl.appendChild(row);
-        });
-
-        syncEditServiceItems();
+        return {
+            setItems(nextItems) {
+                items = Array.isArray(nextItems) ? nextItems : [];
+                render();
+            },
+            addBlankRow() {
+                items.push({ name: '', price: '' });
+                render();
+            }
+        };
     }
+
+    let currentEditExpenseExtra = {};
+
+    const serviceEditor = createBreakdownEditor({
+        listElId: 'editServiceItemsList',
+        hiddenJsonId: 'edit_service_items_json',
+        totalDisplayId: 'editServiceTotalDisplay',
+        sectionId: 'serviceExtraSection',
+        masterTypes: masterServiceTypes,
+        emptyOptionText: '-- Pilih Jenis Servis --',
+        manualOptionText: '+ Ketik Nama Servis Manual...',
+        manualPlaceholder: 'Nama servis...',
+    });
+
+    const expenseEditor = createBreakdownEditor({
+        listElId: 'editExpenseItemsList',
+        hiddenJsonId: 'edit_expense_items_json',
+        totalDisplayId: 'editExpenseTotalDisplay',
+        sectionId: 'expenseExtraSection',
+        masterTypes: masterExpenseTypes,
+        emptyOptionText: '-- Pilih Jenis Pengeluaran --',
+        manualOptionText: '+ Ketik Jenis Pengeluaran Manual...',
+        manualPlaceholder: 'Jenis pengeluaran...',
+        onChange(items) {
+            const joined = items.map(i => (i.name || '').trim()).filter(Boolean).join(', ');
+            const expHidden = document.getElementById('edit_expense_type');
+            const titleEl   = document.getElementById('edit_title');
+            if (expHidden) {
+                const prev = expHidden.dataset.prevVal || '';
+                expHidden.value = joined;
+                if (titleEl && joined) {
+                    if (!titleEl.value.trim() || titleEl.value.trim().toLowerCase() === prev.toLowerCase()) {
+                        titleEl.value = joined;
+                    }
+                    expHidden.dataset.prevVal = joined;
+                }
+            }
+            syncEditExpenseExpiryVisibility(joined, currentEditExpenseExtra);
+        }
+    });
 
     document.getElementById('btnAddServiceItem')?.addEventListener('click', function() {
-        editServiceItems.push({ name: '', price: '' });
-        renderEditServiceRows();
+        serviceEditor.addBlankRow();
+    });
+
+    document.getElementById('btnAddExpenseItem')?.addEventListener('click', function() {
+        expenseEditor.addBlankRow();
     });
 
     // Location Select <-> Manual sync
@@ -1995,6 +2091,7 @@ document.addEventListener('DOMContentLoaded', function() {
             incomeSection.style.display  = 'none';
             expenseSection.style.display = 'none';
             document.getElementById('edit_service_items_json').value = '';
+            document.getElementById('edit_expense_items_json').value = '';
 
             if (type === 'refueling') {
                 fuelSection.style.display = 'block';
@@ -2013,21 +2110,20 @@ document.addEventListener('DOMContentLoaded', function() {
                 labelCost.innerHTML     = '<i class="fas fa-money-bill-wave me-1 text-primary"></i>Total Biaya (Rp) <span class="text-danger">*</span>';
 
                 // Populate itemized services
+                let nextSvc = [];
                 if (Array.isArray(extra.service_items) && extra.service_items.length > 0) {
-                    editServiceItems = extra.service_items.map(s => ({
+                    nextSvc = extra.service_items.map(s => ({
                         name: s.name || '',
                         price: (s.price !== null && s.price !== undefined) ? s.price : ''
                     }));
                 } else if (extra.service_type) {
                     const parts = extra.service_type.split(',').map(p => p.trim()).filter(Boolean);
-                    editServiceItems = parts.map((p, i) => ({
+                    nextSvc = parts.map(p => ({
                         name: p,
                         price: (parts.length === 1 && cost) ? cost : ''
                     }));
-                } else {
-                    editServiceItems = [];
                 }
-                renderEditServiceRows();
+                serviceEditor.setItems(nextSvc);
             } else if (type === 'income' || relatedType.endsWith('Income')) {
                 incomeSection.style.display = 'block';
                 locWrapper.style.display    = 'none';
@@ -2059,18 +2155,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 labelLocation.innerHTML = '<i class="fas fa-map-marker-alt me-1 text-primary"></i>Tempat / Lokasi';
                 labelCost.innerHTML     = '<i class="fas fa-money-bill-wave me-1 text-primary"></i>Total Biaya (Rp) <span class="text-danger">*</span>';
 
-                const expSelect = document.getElementById('edit_expense_type');
+                currentEditExpenseExtra = extra || {};
+                const expHidden = document.getElementById('edit_expense_type');
                 const expVal = (extra.category || '').trim();
-                if (expSelect) {
-                    if (expVal && !Array.from(expSelect.options).some(o => o.value.toLowerCase() === expVal.toLowerCase())) {
-                        const opt = document.createElement('option');
-                        opt.value = expVal;
-                        opt.textContent = expVal;
-                        expSelect.appendChild(opt);
-                    }
-                    const matched = Array.from(expSelect.options).find(o => o.value.toLowerCase() === expVal.toLowerCase());
-                    expSelect.value = matched ? matched.value : '';
-                    expSelect.dataset.prevVal = expSelect.value;
+                if (expHidden) {
+                    expHidden.value = expVal;
+                    expHidden.dataset.prevVal = expVal;
                 }
 
                 const setExpiryInput = (id, val) => {
@@ -2088,7 +2178,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 setExpiryInput('edit_stnk_expiry_date', extra.stnk_expiry_date || '');
                 setExpiryInput('edit_kir_expiry_date', extra.kir_expiry_date || '');
                 setExpiryInput('edit_gps_expiry_date', extra.gps_expiry_date || '');
-                syncEditExpenseExpiryVisibility(expVal, extra);
+
+                let nextExp = [];
+                if (Array.isArray(extra.expense_items) && extra.expense_items.length > 0) {
+                    nextExp = extra.expense_items.map(s => ({
+                        name: s.name || '',
+                        price: (s.price !== null && s.price !== undefined) ? s.price : ''
+                    }));
+                } else if (expVal) {
+                    const parts = expVal.split(',').map(p => p.trim()).filter(Boolean);
+                    nextExp = parts.map(p => ({
+                        name: p,
+                        price: (parts.length === 1 && cost) ? cost : ''
+                    }));
+                }
+                expenseEditor.setItems(nextExp);
             }
 
             const editModal = new bootstrap.Modal(document.getElementById('editHistoryModal'));
@@ -2105,18 +2209,6 @@ document.addEventListener('DOMContentLoaded', function() {
         if (kirGrp)  kirGrp.style.display  = (lower.includes('kir')  || !!(extraObj && extraObj.kir_expiry_date))  ? 'block' : 'none';
         if (gpsGrp)  gpsGrp.style.display  = (lower.includes('gps')  || !!(extraObj && extraObj.gps_expiry_date))  ? 'block' : 'none';
     }
-
-    document.getElementById('edit_expense_type')?.addEventListener('change', function () {
-        syncEditExpenseExpiryVisibility(this.value, null);
-        const titleEl = document.getElementById('edit_title');
-        if (titleEl && this.value) {
-            const prev = this.dataset.prevVal || '';
-            if (!titleEl.value.trim() || titleEl.value.trim().toLowerCase() === prev.toLowerCase()) {
-                titleEl.value = this.value;
-            }
-            this.dataset.prevVal = this.value;
-        }
-    });
 
     document.getElementById('edit_income_type')?.addEventListener('change', function () {
         const titleEl = document.getElementById('edit_title');

@@ -18,6 +18,7 @@ class Expense extends Model
         'expense_date',
         'expense_time',
         'expense_type',
+        'expense_items',
         'place',
         'user_id',
         'odometer',
@@ -43,6 +44,7 @@ class Expense extends Model
 
     protected $casts = [
         'expense_date' => 'date',
+        'expense_items' => 'array',
         'stnk_expiry_date' => 'date',
         'kir_expiry_date' => 'date',
         'gps_expiry_date' => 'date',
@@ -113,5 +115,45 @@ class Expense extends Model
     {
         $categories = self::getCategories();
         return $categories[$this->category] ?? $this->category;
+    }
+
+    /**
+     * Return normalized itemized expense breakdown rows [['name' => string, 'price' => float|null], ...].
+     *
+     * @return array<int, array{name: string, price: ?float}>
+     */
+    public function getNormalizedItems(): array
+    {
+        $items = [];
+
+        if (is_array($this->expense_items) && !empty($this->expense_items)) {
+            foreach ($this->expense_items as $raw) {
+                $name = trim((string) ($raw['name'] ?? ''));
+                if ($name === '') {
+                    continue;
+                }
+                $hasPrice = isset($raw['price']) && $raw['price'] !== '' && $raw['price'] !== null;
+                $items[] = [
+                    'name'  => $name,
+                    'price' => $hasPrice ? (float) $raw['price'] : null,
+                ];
+            }
+        }
+
+        if (empty($items)) {
+            $categoryText = trim((string) ($this->category ?? $this->expense_type ?? ''));
+            if ($categoryText !== '') {
+                $parts = array_values(array_filter(array_map('trim', explode(',', $categoryText))));
+                $totalAmount = (float) ($this->amount ?? $this->total_cost ?? 0);
+                foreach ($parts as $part) {
+                    $items[] = [
+                        'name'  => $part,
+                        'price' => count($parts) === 1 ? $totalAmount : null,
+                    ];
+                }
+            }
+        }
+
+        return $items;
     }
 }

@@ -53,6 +53,8 @@ class ExpenseObserver
                 ? $history->extra_data
                 : (json_decode((string) $history->extra_data, true) ?: []);
 
+            $expenseItems = $expense->getNormalizedItems();
+
             $history->update([
                 'vehicle_id' => $expense->vehicle_id,
                 'type' => $type,
@@ -64,6 +66,7 @@ class ExpenseObserver
                 'date' => $expense->expense_date,
                 'extra_data' => array_filter([
                     'category'              => $expense->category,
+                    'expense_items'         => !empty($expenseItems) ? $expenseItems : ($existingExtra['expense_items'] ?? null),
                     'payment_method'        => $expense->payment_method,
                     'time'                  => $expense->expense_time,
                     'user_id'               => $expense->user_id,

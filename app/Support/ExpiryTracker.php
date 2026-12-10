@@ -43,13 +43,18 @@ class ExpiryTracker
                 return;
             }
 
-            $needGps      = !Schema::hasColumn('expenses', 'gps_expiry_date');
-            $needPrevStnk = !Schema::hasColumn('expenses', 'prev_stnk_expiry_date');
-            $needPrevKir  = !Schema::hasColumn('expenses', 'prev_kir_expiry_date');
-            $needPrevGps  = !Schema::hasColumn('expenses', 'prev_gps_expiry_date');
+            $needGps       = !Schema::hasColumn('expenses', 'gps_expiry_date');
+            $needPrevStnk  = !Schema::hasColumn('expenses', 'prev_stnk_expiry_date');
+            $needPrevKir   = !Schema::hasColumn('expenses', 'prev_kir_expiry_date');
+            $needPrevGps   = !Schema::hasColumn('expenses', 'prev_gps_expiry_date');
+            $needExpItems  = !Schema::hasColumn('expenses', 'expense_items');
 
-            if ($needGps || $needPrevStnk || $needPrevKir || $needPrevGps) {
-                Schema::table('expenses', function (Blueprint $table) use ($needGps, $needPrevStnk, $needPrevKir, $needPrevGps) {
+            if ($needGps || $needPrevStnk || $needPrevKir || $needPrevGps || $needExpItems) {
+                Schema::table('expenses', function (Blueprint $table) use ($needGps, $needPrevStnk, $needPrevKir, $needPrevGps, $needExpItems) {
+                    if ($needExpItems) {
+                        $afterItems = Schema::hasColumn('expenses', 'expense_type') ? 'expense_type' : 'category';
+                        $table->json('expense_items')->nullable()->after($afterItems);
+                    }
                     if ($needGps) {
                         $afterCol = Schema::hasColumn('expenses', 'kir_expiry_date') ? 'kir_expiry_date' : 'notes';
                         $table->date('gps_expiry_date')->nullable()->after($afterCol);
@@ -116,6 +121,10 @@ class ExpiryTracker
      */
     public static function stripUnsupportedExpenseColumns(array &$attributes): void
     {
+        if (array_key_exists('expense_items', $attributes) && !self::expenseHasColumn('expense_items')) {
+            unset($attributes['expense_items']);
+        }
+
         foreach (self::FIELDS as $field) {
             if (array_key_exists($field, $attributes) && !self::expenseHasColumn($field)) {
                 unset($attributes[$field]);
@@ -129,7 +138,7 @@ class ExpiryTracker
     }
 
     /**
-     * Capture previous vehicle expiry dates before applying new renewal dates on Expense creation.
+     * Capture previous vehicle expiry dates (and itemized expense breakdown fallback) before Expense creation.
      *
      * @return array<string, mixed>
      */
@@ -139,6 +148,10 @@ class ExpiryTracker
 
         $vehicleUpdates = [];
         $snapshot = [];
+
+        if (!empty($validated['expense_items']) && is_array($validated['expense_items'])) {
+            $snapshot['expense_items'] = $validated['expense_items'];
+        }
 
         foreach (self::FIELDS as $field) {
             if (!empty($validated[$field])) {

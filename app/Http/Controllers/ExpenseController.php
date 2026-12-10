@@ -139,10 +139,11 @@ class ExpenseController extends Controller
             'expense_date'      => 'required|date',
             'expense_time'      => 'nullable',
             'odometer'          => 'nullable|numeric|min:0',
-            'expense_type_id'   => 'required|exists:expense_types,id',
+            'expense_type_id'   => 'nullable|required_without:selected_expenses|exists:expense_types,id',
+            'selected_expenses' => 'nullable|json',
             'place'             => 'nullable|string|max:255',
             'user_id'           => 'nullable|exists:users,id',
-            'amount'            => 'required|numeric|min:0',
+            'amount'            => 'nullable|required_without:selected_expenses|numeric|min:0',
             'notes'             => 'nullable|string',
             'payment_method_id' => 'nullable|exists:payment_methods,id',
             'stnk_expiry_date'  => 'nullable|date',
@@ -193,17 +194,11 @@ class ExpenseController extends Controller
         // Set location_id from vehicle
         $validated['location_id'] = $vehicle->location_id;
 
-        // Populate derived fields (Category, Description, etc)
-        $expenseType = \App\Models\ExpenseType::find($validated['expense_type_id']);
-        if ($expenseType) {
-            $validated['category'] = $expenseType->name;
-            $validated['expense_type'] = $expenseType->name; // Legacy support if column exists
-        } else {
-            $validated['category'] = 'General';
-        }
+        // Populate derived fields (Category, Expense Items Breakdown, Total Cost)
+        $this->applyExpenseSelectionPayload($request, $validated);
 
-        // Use notes as description if description is missing
-        $validated['description'] = $request->notes ?? ($validated['category'] . ' - ' . $vehicle->license_plate);
+        // Keep notes separate from title/category description so History cards show clean category titles
+        $validated['description'] = $validated['category'];
 
         // Map Payment Method Name if needed by legacy columns
         if (!empty($validated['payment_method_id'])) {
@@ -297,13 +292,17 @@ class ExpenseController extends Controller
             'expense_time'      => 'nullable',
             'odometer'          => 'nullable|numeric|min:0',
             'expense_type_id'   => 'nullable|exists:expense_types,id',
+            'selected_expenses' => 'nullable|json',
             'category'          => 'nullable|string|max:255',
             'place'             => 'nullable|string|max:255',
             'user_id'           => 'nullable|exists:users,id',
-            'amount'            => 'required|numeric|min:0',
+            'amount'            => 'nullable|required_without:selected_expenses|numeric|min:0',
             'notes'             => 'nullable|string',
             'payment_method_id' => 'nullable|exists:payment_methods,id',
             'payment_method'    => 'nullable|string|max:255',
+            'stnk_expiry_date'  => 'nullable|date',
+            'kir_expiry_date'   => 'nullable|date',
+            'gps_expiry_date'   => 'nullable|date',
             'attachment'        => 'nullable|file|max:5120|mimes:jpg,jpeg,png,pdf,doc,docx',
         ]);
 
@@ -320,15 +319,7 @@ class ExpenseController extends Controller
             }
         }
 
-        if ($request->filled('expense_type_id')) {
-            $expenseType = \App\Models\ExpenseType::find($validated['expense_type_id']);
-            if ($expenseType) {
-                $validated['category'] = $expenseType->name;
-                $validated['expense_type'] = $expenseType->name;
-            }
-        } elseif (!empty($validated['category'])) {
-            $validated['expense_type'] = $validated['category'];
-        }
+        $this->applyExpenseSelectionPayload($request, $validated, $expense);
 
         if ($request->filled('payment_method_id')) {
             $pm = \App\Models\PaymentMethod::find($validated['payment_method_id']);
@@ -337,8 +328,7 @@ class ExpenseController extends Controller
             }
         }
 
-        $validated['total_cost'] = $validated['amount'];
-        $validated['description'] = $request->notes ?: ($validated['category'] ?? $expense->category) . ' - ' . $vehicle->license_plate;
+        $validated['description'] = $validated['category'] ?? $expense->category;
 
         if ($request->hasFile('attachment')) {
             $file = $request->file('attachment');
@@ -362,9 +352,16 @@ class ExpenseController extends Controller
 
         \App\Support\ExpiryTracker::ensureColumnsExist();
 
-        DB::transaction(function () use ($expense, $vehicle, $oldVehicleId, $validated) {
+        $oldDates = [
+            'stnk_expiry_date' => $expense->stnk_expiry_date?->toDateString(),
+            'kir_expiry_date'  => $expense->kir_expiry_date?->toDateString(),
+            'gps_expiry_date'  => $expense->gps_expiry_date?->toDateString(),
+        ];
+
+        DB::transaction(function () use ($expense, $vehicle, $oldVehicleId, $validated, $oldDates) {
             \App\Support\ExpiryTracker::stripUnsupportedExpenseColumns($validated);
             $expense->update($validated);
+            \App\Support\ExpiryTracker::syncAfterExpenseUpdate($vehicle, $expense, $oldDates);
 
             $vehicle->syncOdometer();
             if ($oldVehicleId && (int) $oldVehicleId !== (int) $vehicle->id) {
@@ -408,6 +405,75 @@ class ExpenseController extends Controller
         return $vehicleId
             ? redirect()->route('vehicles.show', $vehicleId)->with('success', 'Data pengeluaran berhasil dihapus!')
             : redirect()->route('expenses.index')->with('success', 'Data pengeluaran berhasil dihapus!');
+    }
+
+    /**
+     * Normalize multi-item selected_expenses JSON or single expense_type_id into category, breakdown items, and total.
+     */
+    private function applyExpenseSelectionPayload(Request $request, array &$validated, ?Expense $existing = null): void
+    {
+        if ($request->filled('selected_expenses')) {
+            $decoded = json_decode((string) $request->input('selected_expenses'), true);
+            $items   = [];
+            $names   = [];
+            $total   = 0.0;
+
+            if (is_array($decoded)) {
+                foreach ($decoded as $row) {
+                    $name = trim((string) ($row['name'] ?? ''));
+                    if ($name === '') {
+                        continue;
+                    }
+                    $price = isset($row['price']) && $row['price'] !== '' && $row['price'] !== null
+                        ? max(0.0, (float) $row['price'])
+                        : 0.0;
+                    $items[] = [
+                        'name'  => $name,
+                        'price' => $price,
+                    ];
+                    $names[] = $name;
+                    $total += $price;
+                }
+            }
+
+            if (empty($items)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'selected_expenses' => 'Pilih minimal 1 jenis pengeluaran.',
+                ]);
+            }
+
+            $categoryLabel                = Str::limit(implode(', ', $names), 250);
+            $validated['category']      = $categoryLabel;
+            $validated['expense_type']  = $categoryLabel;
+            $validated['expense_items'] = $items;
+            $validated['amount']        = $total;
+            $validated['total_cost']    = $total;
+            return;
+        }
+
+        if ($request->filled('expense_type_id')) {
+            $expenseType = \App\Models\ExpenseType::find($validated['expense_type_id']);
+            if ($expenseType) {
+                $validated['category']     = $expenseType->name;
+                $validated['expense_type'] = $expenseType->name;
+            }
+        } elseif (!empty($validated['category'])) {
+            $validated['expense_type'] = $validated['category'];
+        } elseif ($existing) {
+            $validated['category']     = $existing->category;
+            $validated['expense_type'] = $existing->expense_type ?? $existing->category;
+        } else {
+            $validated['category']     = 'General';
+            $validated['expense_type'] = 'General';
+        }
+
+        $amountVal                  = (float) ($validated['amount'] ?? $existing?->amount ?? 0);
+        $validated['amount']        = $amountVal;
+        $validated['total_cost']    = $amountVal;
+        $validated['expense_items'] = [[
+            'name'  => (string) ($validated['category'] ?? 'Pengeluaran'),
+            'price' => $amountVal,
+        ]];
     }
 
     /**

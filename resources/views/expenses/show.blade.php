@@ -270,12 +270,34 @@
                     </div>
                 </div>
 
+                @php
+                    $expenseItems = $expense->getNormalizedItems();
+                @endphp
                 <div class="info-row">
                     <div class="info-label">Jenis Pengeluaran:</div>
                     <div class="info-value">
-                        <span class="badge bg-info">{{ $expense->category ?? $expense->expense_type ?? '-' }}</span>
+                        @if(count($expenseItems) > 0)
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach($expenseItems as $eItem)
+                                    <span class="badge bg-info">{{ $eItem['name'] }}</span>
+                                @endforeach
+                            </div>
+                        @else
+                            <span class="badge bg-info">{{ $expense->category ?? $expense->expense_type ?? '-' }}</span>
+                        @endif
                     </div>
                 </div>
+
+                @foreach(['stnk_expiry_date' => 'STNK', 'kir_expiry_date' => 'Uji KIR', 'gps_expiry_date' => 'GPS'] as $expField => $docLabel)
+                    @if($expense->{$expField})
+                    <div class="info-row">
+                        <div class="info-label">Berlaku {{ $docLabel }} s/d:</div>
+                        <div class="info-value">
+                            <strong class="text-primary">{{ $expense->{$expField}->format('d M Y') }}</strong>
+                        </div>
+                    </div>
+                    @endif
+                @endforeach
 
                 <div class="info-row">
                     <div class="info-label">Tempat / Lokasi:</div>
@@ -339,6 +361,24 @@
                     <i class="fas fa-money-bill-wave"></i>
                     Informasi Biaya
                 </h3>
+
+                @if(count($expenseItems) > 1 || (count($expenseItems) === 1 && $expenseItems[0]['price'] !== null))
+                <div class="mb-3 p-3 rounded-3" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                    <div class="small fw-semibold text-uppercase text-muted mb-2" style="letter-spacing: 0.4px;">Rincian Biaya Pengeluaran</div>
+                    @foreach($expenseItems as $eItem)
+                    <div class="d-flex justify-content-between align-items-center py-1 {{ !$loop->last ? 'border-bottom' : '' }}">
+                        <span>{{ $eItem['name'] }}</span>
+                        <strong class="text-dark">
+                            @if($eItem['price'] !== null)
+                                Rp {{ number_format((float) $eItem['price'], 0, ',', '.') }}
+                            @else
+                                -
+                            @endif
+                        </strong>
+                    </div>
+                    @endforeach
+                </div>
+                @endif
 
                 <div class="info-row">
                     <div class="info-label">Total Biaya:</div>

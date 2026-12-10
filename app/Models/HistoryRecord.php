@@ -209,23 +209,40 @@ class HistoryRecord extends Model
     }
 
     /**
+     * Parse itemized expense breakdown from an Expense model.
+     */
+    public static function parseExpenseItemsFromExpense($expense): array
+    {
+        if (method_exists($expense, 'getNormalizedItems')) {
+            return $expense->getNormalizedItems();
+        }
+
+        return [];
+    }
+
+    /**
      * Create history record from Expense
      */
     public static function createFromExpense($expense)
     {
+        $expenseItems = static::parseExpenseItemsFromExpense($expense);
+
         // Map expense categories to history types
         $typeMapping = [
-            'parkir' => 'parking',
-            'parking' => 'parking',
-            'park' => 'parking',
-            'tol' => 'toll',
-            'toll' => 'toll',
-            'cuci' => 'wash',
-            'wash' => 'wash',
-            'steam' => 'wash',
-            'salon' => 'wash',
-            'poles' => 'wash',
-            'wax' => 'wash',
+            'registration' => 'registration',
+            'stnk'         => 'registration',
+            'kir'          => 'registration',
+            'parkir'       => 'parking',
+            'parking'      => 'parking',
+            'park'         => 'parking',
+            'tol'          => 'toll',
+            'toll'         => 'toll',
+            'cuci'         => 'wash',
+            'wash'         => 'wash',
+            'steam'        => 'wash',
+            'salon'        => 'wash',
+            'poles'        => 'wash',
+            'wax'          => 'wash',
         ];
 
         $type = 'other';
@@ -235,10 +252,16 @@ class HistoryRecord extends Model
         $description = strtolower($expense->description ?? '');
         $textToCheck = $category . ' ' . $description;
 
-        foreach ($typeMapping as $key => $value) {
-            if (str_contains($textToCheck, $key)) {
-                $type = $value;
-                break;
+        if (count($expenseItems) > 1) {
+            if (str_contains($textToCheck, 'stnk') || str_contains($textToCheck, 'kir') || str_contains($textToCheck, 'registration')) {
+                $type = 'registration';
+            }
+        } else {
+            foreach ($typeMapping as $key => $value) {
+                if (str_contains($textToCheck, $key)) {
+                    $type = $value;
+                    break;
+                }
             }
         }
 
@@ -269,8 +292,11 @@ class HistoryRecord extends Model
             return $value ? \Carbon\Carbon::parse($value)->toDateString() : null;
         };
 
+        $resolvedItems = !empty($expenseItems) ? $expenseItems : ($expirySnapshot['expense_items'] ?? null);
+
         $extraData = array_filter([
             'category'              => $matchedExpenseType ?: $expense->category,
+            'expense_items'         => !empty($resolvedItems) ? $resolvedItems : null,
             'payment_method'        => $matchedPaymentMethod ?: $expense->payment_method,
             'time'                  => $expense->expense_time,
             'user_id'               => $expense->user_id,
