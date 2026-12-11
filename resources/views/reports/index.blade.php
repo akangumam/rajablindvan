@@ -34,6 +34,12 @@
                     <span class="rp-tab-badge" id="detailTabCountBadge">{{ number_format($summary['total_records']) }}</span>
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-vehicle-btn" data-bs-toggle="tab" data-bs-target="#tabVehicleReport" type="button" role="tab">
+                    <i class="fas fa-truck me-2"></i>Vehicle Report
+                    <span class="rp-tab-badge" id="vehicleTabCountBadge">{{ count($vehicleDetails) }}</span>
+                </button>
+            </li>
         </ul>
 
         <div class="rp-topbar-actions">
@@ -44,6 +50,10 @@
             <button type="button" class="v2-btn d-none" id="btnExportDetail" title="Download detail transaksi terfilter (CSV/Excel)">
                 <i class="fas fa-download text-primary"></i>
                 <span>Export Detail</span>
+            </button>
+            <button type="button" class="v2-btn d-none" id="btnExportVehicle" title="Download data lengkap semua kendaraan terpilih (CSV/Excel)">
+                <i class="fas fa-file-excel text-success"></i>
+                <span>Export CSV</span>
             </button>
         </div>
     </div>
@@ -81,12 +91,16 @@
                 <i class="far fa-clock me-1 text-primary"></i>
                 <span id="rpPeriodFullLabel">{{ $periodLabel }}</span>
             </span>
-            <span class="rp-meta-dot">•</span>
+            <span class="rp-meta-chip d-none" id="rpMetaVehicleSummaryChip">
+                <i class="fas fa-database me-1 text-primary"></i>
+                <span>Data Master, Perolehan &amp; Statistik Kumulatif Unit</span>
+            </span>
+            <span class="rp-meta-dot" id="rpMetaPeriodDot">•</span>
             <span class="rp-meta-chip">
                 <strong id="rpMetaVehicleCount">{{ $summary['vehicle_count'] }}</strong> kendaraan
             </span>
-            <span class="rp-meta-dot">•</span>
-            <span class="rp-meta-chip">
+            <span class="rp-meta-dot" id="rpMetaRecordDot">•</span>
+            <span class="rp-meta-chip" id="rpMetaRecordChip">
                 <strong id="rpMetaRecordCount">{{ number_format($summary['total_records']) }}</strong> catatan
             </span>
         </div>
@@ -502,6 +516,161 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: VEHICLE REPORT -->
+        <div class="tab-pane fade" id="tabVehicleReport" role="tabpanel">
+            @php
+                $totPurchasePrice = 0.0;
+                $totFuelFills = 0;
+                $totMaintCount = 0;
+                $totFuelCost = 0.0;
+                $totMaintCost = 0.0;
+                $totExpensesCost = 0.0;
+                foreach ($vehicleDetails as $vd) {
+                    $totPurchasePrice += (float) ($vd['purchase_price'] ?? 0);
+                    $totFuelFills += (int) $vd['total_fuel_fills'];
+                    $totMaintCount += (int) $vd['total_maintenance'];
+                    $totFuelCost += (float) $vd['fuel_cost'];
+                    $totMaintCost += (float) $vd['maintenance_cost'];
+                    $totExpensesCost += (float) $vd['total_expenses'];
+                }
+            @endphp
+            <div class="rp-card">
+                <div class="rp-card-header flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rp-header-icon"><i class="fas fa-id-card"></i></div>
+                        <div>
+                            <h5 class="rp-card-title mb-0">
+                                Detail Kendaraan
+                                <span class="badge bg-primary bg-opacity-10 text-primary ms-1" id="vehicleDetailCountBadge">{{ count($vehicleDetails) }} Kendaraan</span>
+                            </h5>
+                            <small class="text-muted">Spesifikasi unit, perolehan, masa berlaku dokumen, dan statistik kumulatif seluruh unit terpilih</small>
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <div class="position-relative" style="min-width: 260px;">
+                            <i class="fas fa-search position-absolute text-muted" style="left: 11px; top: 50%; transform: translateY(-50%); font-size: 12px;"></i>
+                            <input type="text" id="vehicleDetailSearchInput" class="form-control form-control-sm" placeholder="Cari nama, plat, merek, STNK, KIR..." style="padding-left: 31px; border-radius: 8px; height: 33px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rp-veh-detail-scroll">
+                    <table class="table rp-table mb-0" id="vehicleDetailReportTable">
+                        <thead>
+                            <tr>
+                                <th class="rp-col-sticky-no">#</th>
+                                <th class="rp-sortable rp-col-sticky-veh" data-veh-sort="name">Kendaraan <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="ownership_label">Kepemilikan <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="location_name">Lokasi <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="status_label">Status <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="brand">Brand <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="vehicle_type">Type <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="model">Model <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-center rp-sortable" data-veh-sort="year">Year <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-center rp-sortable" data-veh-sort="purchase_year">Tahun Perolehan <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-veh-sort="purchase_price">Harga Perolehan <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="color">Color <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="chassis_number">Chassis Number <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="engine_number">Engine Number <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="stnk_number">STNK Number <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="stnk_expiry_sort">STNK Expiry <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="kir_number">KIR Number <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="kir_expiry_sort">KIR Expiry <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="gps_expiry_sort">GPS Expiry <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="engine_type">Engine Type <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-veh-sort="transmission">Transmission <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-veh-sort="tank_capacity">Tank Capacity <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-veh-sort="latest_odometer">Latest Odometer <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-veh-sort="total_fuel_fills">Total Fuel Fills <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-veh-sort="avg_fuel_efficiency">Avg Consumption <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-veh-sort="total_maintenance">Total Maintenance <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-veh-sort="fuel_cost">Fuel Cost <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-veh-sort="maintenance_cost">Cost Maintenance <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-veh-sort="total_expenses">Total Expenses <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rpVehicleDetailBody">
+                            @forelse($vehicleDetails as $idx => $vd)
+                            <tr>
+                                <td class="text-muted rp-col-sticky-no">{{ $idx + 1 }}</td>
+                                <td class="rp-col-sticky-veh">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="{{ $vd['brand_logo'] }}" alt="" class="rp-brand-logo">
+                                        <div>
+                                            <a href="{{ $vd['url'] }}" class="rp-veh-link">{{ $vd['name'] }}</a>
+                                            <div class="text-muted" style="font-size: 11.5px;">{{ $vd['license_plate'] }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="rp-own-badge {{ $vd['ownership_type'] === 'investor' ? 'is-investor' : 'is-company' }}">{{ $vd['ownership_label'] }}</span>
+                                </td>
+                                <td>{{ $vd['location_name'] }}</td>
+                                <td>
+                                    <span class="rp-status-badge {{ $vd['is_active'] ? 'is-active' : 'is-inactive' }}">{{ $vd['status_label'] }}</span>
+                                </td>
+                                <td>{{ $vd['brand'] }}</td>
+                                <td>{{ $vd['vehicle_type'] }}</td>
+                                <td>{{ $vd['model'] }}</td>
+                                <td class="text-center">{{ $vd['year'] ?? '-' }}</td>
+                                <td class="text-center fw-semibold">{{ $vd['purchase_year'] ?? '-' }}</td>
+                                <td class="text-end fw-semibold text-primary">{{ $vd['purchase_price'] !== null ? $fmtRp($vd['purchase_price']) : '-' }}</td>
+                                <td>{{ $vd['color'] }}</td>
+                                <td class="font-monospace small">{{ $vd['chassis_number'] }}</td>
+                                <td class="font-monospace small">{{ $vd['engine_number'] }}</td>
+                                <td class="font-monospace small">{{ $vd['stnk_number'] }}</td>
+                                <td>{{ $vd['stnk_expiry_date'] }}</td>
+                                <td class="font-monospace small">{{ $vd['kir_number'] }}</td>
+                                <td>{{ $vd['kir_expiry_date'] }}</td>
+                                <td>{{ $vd['gps_expiry_date'] }}</td>
+                                <td>{{ $vd['engine_type'] }}</td>
+                                <td>{{ $vd['transmission'] }}</td>
+                                <td class="text-end">{{ $vd['tank_capacity'] !== null ? number_format($vd['tank_capacity'], 0, ',', '.') . ' L' : '-' }}</td>
+                                <td class="text-end fw-medium">{{ number_format($vd['latest_odometer'], 0, ',', '.') }} km</td>
+                                <td class="text-end">{{ number_format($vd['total_fuel_fills']) }}</td>
+                                <td class="text-end">{{ number_format($vd['avg_fuel_efficiency'], 1) }} km/L</td>
+                                <td class="text-end">{{ number_format($vd['total_maintenance']) }}</td>
+                                <td class="text-end">{{ $fmtRp($vd['fuel_cost']) }}</td>
+                                <td class="text-end text-service">{{ $fmtRp($vd['maintenance_cost']) }}</td>
+                                <td class="text-end fw-bold text-expense">{{ $fmtRp($vd['total_expenses']) }}</td>
+                                <td class="rp-note-cell text-muted small" title="{{ $vd['notes'] }}">{{ $vd['notes'] }}</td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="30" class="text-center py-5 text-muted">
+                                    <i class="fas fa-truck fa-2x mb-2 opacity-25 d-block"></i>
+                                    Tidak ada kendaraan yang sesuai filter
+                                </td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                        @if(count($vehicleDetails) > 0)
+                        <tfoot id="rpVehicleDetailFoot">
+                            <tr>
+                                <td class="rp-col-sticky-no"></td>
+                                <td class="rp-col-sticky-veh fw-bold">TOTAL ({{ count($vehicleDetails) }} Unit)</td>
+                                <td colspan="8"></td>
+                                <td class="text-end fw-bold text-primary">{{ $fmtRp($totPurchasePrice) }}</td>
+                                <td colspan="12"></td>
+                                <td class="text-end fw-bold">{{ number_format($totFuelFills) }}</td>
+                                <td></td>
+                                <td class="text-end fw-bold">{{ number_format($totMaintCount) }}</td>
+                                <td class="text-end fw-bold">{{ $fmtRp($totFuelCost) }}</td>
+                                <td class="text-end fw-bold text-service">{{ $fmtRp($totMaintCost) }}</td>
+                                <td class="text-end fw-bold text-expense">{{ $fmtRp($totExpensesCost) }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                        @else
+                        <tfoot id="rpVehicleDetailFoot"></tfoot>
+                        @endif
+                    </table>
                 </div>
             </div>
         </div>
@@ -1107,6 +1276,67 @@
     color: #6d28d9;
 }
 
+.rp-status-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.rp-status-badge.is-active {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.rp-status-badge.is-inactive {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+.rp-veh-detail-scroll {
+    overflow-x: auto;
+    position: relative;
+}
+
+.rp-col-sticky-no {
+    position: sticky;
+    left: 0;
+    width: 46px;
+    min-width: 46px;
+    max-width: 46px;
+    z-index: 2;
+    background: #fff;
+}
+
+.rp-col-sticky-veh {
+    position: sticky;
+    left: 46px;
+    min-width: 210px;
+    z-index: 2;
+    background: #fff;
+    box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
+}
+
+.rp-table thead th.rp-col-sticky-no,
+.rp-table thead th.rp-col-sticky-veh,
+.rp-table tfoot td.rp-col-sticky-no,
+.rp-table tfoot td.rp-col-sticky-veh {
+    background: #f8fafc;
+    z-index: 3;
+}
+
+.rp-table tbody tr:hover td.rp-col-sticky-no,
+.rp-table tbody tr:hover td.rp-col-sticky-veh {
+    background: #f8fafc;
+}
+
+.rp-note-cell {
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Vehicle Modal (Raja Fleet Blue Theme - NOT Drivvo green) */
 .rp-modal-card {
     border: none;
@@ -1287,6 +1517,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const baseUrl = @json(route('reports.index'));
     const exportGeneralUrl = @json(route('reports.download.general'));
     const exportDetailUrl = @json(route('reports.download.detail'));
+    const exportVehicleUrl = @json(route('reports.download.vehicle'));
 
     const state = {
         vehicles: @json($selectedTokens),
@@ -1294,8 +1525,11 @@ document.addEventListener('DOMContentLoaded', function () {
         start: @json($start ?? ''),
         end: @json($end ?? ''),
         rows: @json($vehicleRows),
+        vehicleDetails: @json($vehicleDetails),
         sortKey: 'name',
         sortDir: 'asc',
+        vehSortKey: 'name',
+        vehSortDir: 'asc',
     };
 
     function escapeHtml(str) {
@@ -1335,19 +1569,40 @@ document.addEventListener('DOMContentLoaded', function () {
     // ---- Tabs Export Switcher ----
     const btnExportGeneral = document.getElementById('btnExportGeneral');
     const btnExportDetail = document.getElementById('btnExportDetail');
-    document.getElementById('tab-perf-btn')?.addEventListener('shown.bs.tab', function () {
-        btnExportGeneral?.classList.remove('d-none');
-        btnExportDetail?.classList.add('d-none');
-    });
-    document.getElementById('tab-detail-btn')?.addEventListener('shown.bs.tab', function () {
-        btnExportGeneral?.classList.add('d-none');
-        btnExportDetail?.classList.remove('d-none');
-    });
+    const btnExportVehicle = document.getElementById('btnExportVehicle');
+    const periodTriggerEl = document.getElementById('rpPeriodTriggerBtn');
+    const metaPeriodChipEl = document.getElementById('rpMetaPeriodChip');
+    const metaPeriodDotEl = document.getElementById('rpMetaPeriodDot');
+    const metaRecordDotEl = document.getElementById('rpMetaRecordDot');
+    const metaRecordChipEl = document.getElementById('rpMetaRecordChip');
+    const metaVehicleSummaryChipEl = document.getElementById('rpMetaVehicleSummaryChip');
+
+    function setActiveReportTab(tabName) {
+        btnExportGeneral?.classList.toggle('d-none', tabName !== 'perf');
+        btnExportDetail?.classList.toggle('d-none', tabName !== 'detail');
+        btnExportVehicle?.classList.toggle('d-none', tabName !== 'vehicle');
+
+        const isVehicleTab = tabName === 'vehicle';
+        periodTriggerEl?.classList.toggle('d-none', isVehicleTab);
+        metaPeriodChipEl?.classList.toggle('d-none', isVehicleTab);
+        metaPeriodDotEl?.classList.toggle('d-none', isVehicleTab);
+        metaRecordDotEl?.classList.toggle('d-none', isVehicleTab);
+        metaRecordChipEl?.classList.toggle('d-none', isVehicleTab);
+        metaVehicleSummaryChipEl?.classList.toggle('d-none', !isVehicleTab);
+    }
+
+    document.getElementById('tab-perf-btn')?.addEventListener('shown.bs.tab', () => setActiveReportTab('perf'));
+    document.getElementById('tab-detail-btn')?.addEventListener('shown.bs.tab', () => setActiveReportTab('detail'));
+    document.getElementById('tab-vehicle-btn')?.addEventListener('shown.bs.tab', () => setActiveReportTab('vehicle'));
+
     btnExportGeneral?.addEventListener('click', function () {
         window.location.href = exportGeneralUrl + '?' + buildQueryParams().toString();
     });
     btnExportDetail?.addEventListener('click', function () {
         window.location.href = exportDetailUrl + '?' + buildQueryParams().toString();
+    });
+    btnExportVehicle?.addEventListener('click', function () {
+        window.location.href = exportVehicleUrl + '?' + buildQueryParams().toString();
     });
 
     // ---- Vehicle Filter Modal (Gambar 2 interaction) ----
@@ -1698,6 +1953,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const s = data.summary;
             const p = data.pie;
             state.rows = data.vehicleRows || [];
+            state.vehicleDetails = data.vehicleDetails || [];
 
             // Header pills & meta
             document.getElementById('rpVehicleBtnLabel').textContent = data.vehicleBtnLabel;
@@ -1710,6 +1966,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('rpMetaVehicleCount').textContent = s.vehicle_count;
             document.getElementById('rpMetaRecordCount').textContent = new Intl.NumberFormat('id-ID').format(s.total_records);
             document.getElementById('detailTabCountBadge').textContent = new Intl.NumberFormat('id-ID').format(s.total_records);
+            document.getElementById('vehicleTabCountBadge').textContent = state.vehicleDetails.length;
 
             // 5 Summary KPI Cards
             document.getElementById('kpiIncomeVal').textContent = fmtRp(s.total_income);
@@ -1768,6 +2025,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             initOrUpdatePie(p);
             renderVehicleTable();
+            renderVehicleDetailTable();
             if (data.details) renderDetailsTables(data.details);
 
             const cleanQs = buildQueryParams().toString();
@@ -1778,6 +2036,147 @@ document.addEventListener('DOMContentLoaded', function () {
             wrap?.classList.remove('is-loading');
         }
     }
+
+    // ---- Vehicle Report Tab: Search, Sort & Render ----
+    function escVeh(v) {
+        return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function fmtNumId(v, decimals = 0) {
+        return new Intl.NumberFormat('id-ID', {
+            minimumFractionDigits: decimals,
+            maximumFractionDigits: decimals,
+        }).format(Number(v || 0));
+    }
+
+    function renderVehicleDetailTable() {
+        const tbody = document.getElementById('rpVehicleDetailBody');
+        const tfoot = document.getElementById('rpVehicleDetailFoot');
+        const badge = document.getElementById('vehicleDetailCountBadge');
+        if (!tbody || !tfoot) return;
+
+        const kw = (document.getElementById('vehicleDetailSearchInput')?.value || '').trim().toLowerCase();
+        let list = (state.vehicleDetails || []).filter(r => {
+            if (!kw) return true;
+            const hay = [
+                r.name, r.license_plate, r.ownership_label, r.location_name,
+                r.brand, r.vehicle_type, r.model, r.year, r.purchase_year,
+                r.color, r.chassis_number, r.engine_number, r.stnk_number,
+                r.kir_number, r.engine_type, r.transmission, r.notes
+            ].join(' ').toLowerCase();
+            return hay.includes(kw);
+        });
+
+        const key = state.vehSortKey || 'name';
+        const dir = state.vehSortDir === 'desc' ? -1 : 1;
+        list = [...list].sort((a, b) => {
+            const va = a[key];
+            const vb = b[key];
+            const emptyA = va === null || va === undefined || va === '' || va === '-';
+            const emptyB = vb === null || vb === undefined || vb === '' || vb === '-';
+            if (emptyA && emptyB) return 0;
+            if (emptyA) return 1;
+            if (emptyB) return -1;
+            if (typeof va === 'number' && typeof vb === 'number') {
+                return (va - vb) * dir;
+            }
+            return String(va).localeCompare(String(vb), 'id', { numeric: true }) * dir;
+        });
+
+        if (badge) badge.textContent = list.length + ' Kendaraan';
+
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="30" class="text-center py-5 text-muted"><i class="fas fa-truck fa-2x mb-2 opacity-25 d-block"></i>Tidak ada kendaraan yang sesuai filter</td></tr>';
+            tfoot.innerHTML = '';
+            return;
+        }
+
+        let totPrice = 0, totFuel = 0, totMaint = 0, totFuelCost = 0, totMaintCost = 0, totExp = 0;
+        tbody.innerHTML = list.map((r, idx) => {
+            totPrice += Number(r.purchase_price || 0);
+            totFuel += Number(r.total_fuel_fills || 0);
+            totMaint += Number(r.total_maintenance || 0);
+            totFuelCost += Number(r.fuel_cost || 0);
+            totMaintCost += Number(r.maintenance_cost || 0);
+            totExp += Number(r.total_expenses || 0);
+
+            const ownClass = r.ownership_type === 'investor' ? 'is-investor' : 'is-company';
+            const stClass = r.is_active ? 'is-active' : 'is-inactive';
+            const priceCell = r.purchase_price !== null ? fmtRp(r.purchase_price) : '-';
+            const tankCell = r.tank_capacity !== null ? fmtNumId(r.tank_capacity, 0) + ' L' : '-';
+
+            return `<tr>
+                <td class="text-muted rp-col-sticky-no">${idx + 1}</td>
+                <td class="rp-col-sticky-veh">
+                    <div class="d-flex align-items-center gap-2">
+                        <img src="${escVeh(r.brand_logo)}" alt="" class="rp-brand-logo">
+                        <div>
+                            <a href="${escVeh(r.url)}" class="rp-veh-link">${escVeh(r.name)}</a>
+                            <div class="text-muted" style="font-size: 11.5px;">${escVeh(r.license_plate)}</div>
+                        </div>
+                    </div>
+                </td>
+                <td><span class="rp-own-badge ${ownClass}">${escVeh(r.ownership_label)}</span></td>
+                <td>${escVeh(r.location_name)}</td>
+                <td><span class="rp-status-badge ${stClass}">${escVeh(r.status_label)}</span></td>
+                <td>${escVeh(r.brand)}</td>
+                <td>${escVeh(r.vehicle_type)}</td>
+                <td>${escVeh(r.model)}</td>
+                <td class="text-center">${escVeh(r.year ?? '-')}</td>
+                <td class="text-center fw-semibold">${escVeh(r.purchase_year ?? '-')}</td>
+                <td class="text-end fw-semibold text-primary">${escVeh(priceCell)}</td>
+                <td>${escVeh(r.color)}</td>
+                <td class="font-monospace small">${escVeh(r.chassis_number)}</td>
+                <td class="font-monospace small">${escVeh(r.engine_number)}</td>
+                <td class="font-monospace small">${escVeh(r.stnk_number)}</td>
+                <td>${escVeh(r.stnk_expiry_date)}</td>
+                <td class="font-monospace small">${escVeh(r.kir_number)}</td>
+                <td>${escVeh(r.kir_expiry_date)}</td>
+                <td>${escVeh(r.gps_expiry_date)}</td>
+                <td>${escVeh(r.engine_type)}</td>
+                <td>${escVeh(r.transmission)}</td>
+                <td class="text-end">${escVeh(tankCell)}</td>
+                <td class="text-end fw-medium">${fmtNumId(r.latest_odometer, 0)} km</td>
+                <td class="text-end">${fmtNumId(r.total_fuel_fills, 0)}</td>
+                <td class="text-end">${Number(r.avg_fuel_efficiency || 0).toFixed(1)} km/L</td>
+                <td class="text-end">${fmtNumId(r.total_maintenance, 0)}</td>
+                <td class="text-end">${fmtRp(r.fuel_cost)}</td>
+                <td class="text-end text-service">${fmtRp(r.maintenance_cost)}</td>
+                <td class="text-end fw-bold text-expense">${fmtRp(r.total_expenses)}</td>
+                <td class="rp-note-cell text-muted small" title="${escVeh(r.notes)}">${escVeh(r.notes)}</td>
+            </tr>`;
+        }).join('');
+
+        tfoot.innerHTML = `<tr>
+            <td class="rp-col-sticky-no"></td>
+            <td class="rp-col-sticky-veh fw-bold">TOTAL (${list.length} Unit)</td>
+            <td colspan="8"></td>
+            <td class="text-end fw-bold text-primary">${fmtRp(totPrice)}</td>
+            <td colspan="12"></td>
+            <td class="text-end fw-bold">${fmtNumId(totFuel, 0)}</td>
+            <td></td>
+            <td class="text-end fw-bold">${fmtNumId(totMaint, 0)}</td>
+            <td class="text-end fw-bold">${fmtRp(totFuelCost)}</td>
+            <td class="text-end fw-bold text-service">${fmtRp(totMaintCost)}</td>
+            <td class="text-end fw-bold text-expense">${fmtRp(totExp)}</td>
+            <td></td>
+        </tr>`;
+    }
+
+    document.getElementById('vehicleDetailSearchInput')?.addEventListener('input', renderVehicleDetailTable);
+    document.querySelectorAll('#vehicleDetailReportTable .rp-sortable[data-veh-sort]').forEach(th => {
+        th.addEventListener('click', function () {
+            const key = this.getAttribute('data-veh-sort');
+            if (!key) return;
+            if (state.vehSortKey === key) {
+                state.vehSortDir = state.vehSortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                state.vehSortKey = key;
+                state.vehSortDir = 'asc';
+            }
+            renderVehicleDetailTable();
+        });
+    });
 });
 </script>
 @endpush

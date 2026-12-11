@@ -8,6 +8,7 @@ use App\Exports\RentalsExport;
 use App\Exports\VehiclesExport;
 use App\Http\Middleware\LocationFilter;
 use App\Models\Expense;
+use App\Models\FuelFill;
 use App\Models\Income;
 use App\Models\Investor;
 use App\Models\Maintenance;
@@ -18,6 +19,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -36,6 +38,7 @@ class ReportController extends Controller
                 'summary'         => $reportData['summary'],
                 'pie'             => $reportData['pie'],
                 'vehicleRows'     => $reportData['vehicleRows'],
+                'vehicleDetails'  => $reportData['vehicleDetails'],
                 'details'         => $reportData['details'],
                 'vehicleBtnLabel' => $reportData['vehicleBtnLabel'],
                 'selectedTokens'  => $reportData['selectedTokens'],
@@ -65,6 +68,7 @@ class ReportController extends Controller
             'summary'         => $reportData['summary'],
             'pie'             => $reportData['pie'],
             'vehicles'        => $reportData['vehicleRows'],
+            'vehicleDetails'  => $reportData['vehicleDetails'],
             'details'         => $reportData['details'],
             'vehicleBtnLabel' => $reportData['vehicleBtnLabel'],
             'periodLabel'     => $reportData['periodLabel'],
@@ -121,9 +125,10 @@ class ReportController extends Controller
 
         $metrics = $this->aggregateVehicleMetrics($selectedIds, $startDate, $endDate);
         $rows    = $this->formatVehicleRows($selectedVehicles, $metrics);
-        $summary = $this->computeSummaryTotals($rows, $metrics['counts']);
-        $pie     = $this->computePieBreakdown($summary);
-        $details = $this->fetchTransactionDetails($selectedIds, $startDate, $endDate);
+        $summary        = $this->computeSummaryTotals($rows, $metrics['counts']);
+        $pie            = $this->computePieBreakdown($summary);
+        $details        = $this->fetchTransactionDetails($selectedIds, $startDate, $endDate);
+        $vehicleDetails = $this->buildVehicleDetailRows($selectedVehicles);
 
         return [
             'isInvestorUser'  => $isInvestorUser,
@@ -139,6 +144,7 @@ class ReportController extends Controller
             'summary'         => $summary,
             'pie'             => $pie,
             'vehicleRows'     => $rows,
+            'vehicleDetails'  => $vehicleDetails,
             'details'         => $details,
         ];
     }
@@ -346,6 +352,159 @@ class ReportController extends Controller
         }
 
         return $rows;
+    }
+
+    /**
+     * Batch-aggregate cumulative statistics & latest odometer across selected vehicles.
+     *
+     * @param  array<int, int>  $vehicleIds
+     */
+    private function aggregateVehicleDetailStats(array $vehicleIds): array
+    {
+        if (empty($vehicleIds)) {
+            return ['fuel' => collect(), 'maintenance' => collect(), 'expense' => collect(), 'odometer' => collect()];
+        }
+
+        $fuelStats = FuelFill::query()
+            ->whereIn('vehicle_id', $vehicleIds)
+            ->selectRaw('vehicle_id, COUNT(*) as fill_count, SUM(COALESCE(total_cost, 0)) as fuel_cost, AVG(CASE WHEN fuel_efficiency > 0 THEN fuel_efficiency END) as avg_eff')
+            ->groupBy('vehicle_id')
+            ->get()
+            ->keyBy('vehicle_id');
+
+        $maintStats = Maintenance::query()
+            ->whereIn('vehicle_id', $vehicleIds)
+            ->selectRaw('vehicle_id, COUNT(*) as maint_count, SUM(COALESCE(cost, total_cost, 0)) as maint_cost')
+            ->groupBy('vehicle_id')
+            ->get()
+            ->keyBy('vehicle_id');
+
+        $expStats = Expense::query()
+            ->whereIn('vehicle_id', $vehicleIds)
+            ->selectRaw('vehicle_id, SUM(COALESCE(amount, 0)) as expense_cost')
+            ->groupBy('vehicle_id')
+            ->get()
+            ->keyBy('vehicle_id');
+
+        $odoUnion = DB::table('maintenances')
+            ->select('vehicle_id', 'odometer')
+            ->whereIn('vehicle_id', $vehicleIds)
+            ->where('odometer', '>', 0)
+            ->unionAll(
+                DB::table('expenses')->select('vehicle_id', 'odometer')->whereIn('vehicle_id', $vehicleIds)->where('odometer', '>', 0)
+            )
+            ->unionAll(
+                DB::table('incomes')->select('vehicle_id', 'odometer')->whereIn('vehicle_id', $vehicleIds)->where('odometer', '>', 0)
+            )
+            ->unionAll(
+                DB::table('fuel_fills')->select('vehicle_id', 'odometer')->whereIn('vehicle_id', $vehicleIds)->where('odometer', '>', 0)
+            )
+            ->unionAll(
+                DB::table('history_records')
+                    ->select('vehicle_id', 'odometer')
+                    ->whereIn('vehicle_id', $vehicleIds)
+                    ->where('odometer', '>', 0)
+                    ->where(function ($q) {
+                        $q->whereNull('related_id')->orWhereNull('related_type');
+                    })
+            );
+
+        $odoStats = DB::query()
+            ->fromSub($odoUnion, 'odo_sources')
+            ->selectRaw('vehicle_id, MAX(odometer) as max_odometer')
+            ->groupBy('vehicle_id')
+            ->get()
+            ->keyBy('vehicle_id');
+
+        return [
+            'fuel'        => $fuelStats,
+            'maintenance' => $maintStats,
+            'expense'     => $expStats,
+            'odometer'    => $odoStats,
+        ];
+    }
+
+    /**
+     * Build full vehicle detail rows matching the Vehicle PDF download plus acquisition & fleet fields.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildVehicleDetailRows(Collection $selectedVehicles): array
+    {
+        if ($selectedVehicles->isEmpty()) {
+            return [];
+        }
+
+        $selectedVehicles->loadMissing(['location:id,name', 'investor:id,name']);
+
+        $vehicleIds = [];
+        foreach ($selectedVehicles as $veh) {
+            $vehicleIds[] = (int) $veh->id;
+        }
+        $stats = $this->aggregateVehicleDetailStats($vehicleIds);
+
+        $rows = [];
+        foreach ($selectedVehicles as $vehicle) {
+            $vid        = (int) $vehicle->id;
+            $fuel       = $stats['fuel']->get($vid);
+            $maint      = $stats['maintenance']->get($vid);
+            $exp        = $stats['expense']->get($vid);
+            $odo        = $stats['odometer']->get($vid);
+            $isInvestor = $vehicle->ownership_type === 'investor';
+            $invName    = $vehicle->investor?->name;
+
+            $rows[] = [
+                'id'                  => $vid,
+                'name'                => $vehicle->name ?: ($vehicle->license_plate ?: 'Kendaraan #' . $vid),
+                'license_plate'       => $vehicle->license_plate ?: '-',
+                'brand_logo'          => $vehicle->getBrandLogoUrl(),
+                'url'                 => route('vehicles.show', $vid),
+                'is_active'           => (bool) $vehicle->is_active,
+                'status_label'        => $vehicle->is_active ? 'Active' : 'Inactive',
+                'ownership_type'      => $isInvestor ? 'investor' : 'company',
+                'ownership_label'     => $isInvestor ? ($invName ? 'Investor - ' . $invName : 'Investor') : 'Milik Perusahaan',
+                'location_name'       => $vehicle->location?->name ?: '-',
+                'brand'               => $vehicle->brand ?: '-',
+                'vehicle_type'        => $vehicle->vehicle_type ?: '-',
+                'model'               => $vehicle->model ?: '-',
+                'year'                => $vehicle->year ? (int) $vehicle->year : null,
+                'purchase_year'       => $vehicle->purchase_year ? (int) $vehicle->purchase_year : null,
+                'purchase_price'      => ($vehicle->purchase_price !== null && (float) $vehicle->purchase_price > 0) ? (float) $vehicle->purchase_price : null,
+                'color'               => $vehicle->color ?: '-',
+                'chassis_number'      => $vehicle->chassis_number ?: '-',
+                'engine_number'       => $vehicle->engine_number ?: '-',
+                'stnk_number'         => $vehicle->stnk_number ?: '-',
+                'stnk_expiry_date'    => $this->formatVehicleDate($vehicle->stnk_expiry_date),
+                'stnk_expiry_sort'    => $this->formatVehicleDate($vehicle->stnk_expiry_date, 'Y-m-d', ''),
+                'kir_number'          => $vehicle->kir_number ?: '-',
+                'kir_expiry_date'     => $this->formatVehicleDate($vehicle->kir_expiry_date),
+                'kir_expiry_sort'     => $this->formatVehicleDate($vehicle->kir_expiry_date, 'Y-m-d', ''),
+                'gps_expiry_date'     => $this->formatVehicleDate($vehicle->gps_expiry_date),
+                'gps_expiry_sort'     => $this->formatVehicleDate($vehicle->gps_expiry_date, 'Y-m-d', ''),
+                'engine_type'         => $vehicle->engine_type ?: '-',
+                'transmission'        => $vehicle->transmission ?: '-',
+                'tank_capacity'       => ($vehicle->tank_capacity !== null && (float) $vehicle->tank_capacity > 0) ? (float) $vehicle->tank_capacity : null,
+                'latest_odometer'     => (float) ($odo->max_odometer ?? 0),
+                'total_fuel_fills'    => (int) ($fuel->fill_count ?? 0),
+                'avg_fuel_efficiency' => round((float) ($fuel->avg_eff ?? 0), 1),
+                'total_maintenance'   => (int) ($maint->maint_count ?? 0),
+                'fuel_cost'           => (float) ($fuel->fuel_cost ?? 0),
+                'maintenance_cost'    => (float) ($maint->maint_cost ?? 0),
+                'total_expenses'      => (float) ($exp->expense_cost ?? 0),
+                'notes'               => $vehicle->notes ? trim((string) $vehicle->notes) : '-',
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function formatVehicleDate(mixed $value, string $format = 'd M Y', string $fallback = '-'): string
+    {
+        if (empty($value)) {
+            return $fallback;
+        }
+
+        return Carbon::parse((string) $value)->format($format);
     }
 
     /**
@@ -584,6 +743,96 @@ class ReportController extends Controller
             }
             foreach ($data['details']['expenses'] as $item) {
                 fputcsv($out, ['Pengeluaran', $item['date'], $item['vehicle'], $item['plate'], $item['category'], $item['description'], -$item['amount']]);
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Download CSV/Excel Vehicle Report (all PDF fields + Harga Perolehan & Tahun Perolehan).
+     */
+    public function downloadVehicle(Request $request)
+    {
+        $data = $this->buildPerformanceReportData($request);
+        $filename = 'vehicle-report-' . date('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, ['Vehicle Report - Raja Fleet']);
+            fputcsv($out, ['Kendaraan', $data['vehicleBtnLabel']]);
+            fputcsv($out, ['Tanggal Cetak', date('d M Y H:i')]);
+            fputcsv($out, []);
+            fputcsv($out, [
+                'No',
+                'Vehicle Name',
+                'License Plate',
+                'Kepemilikan',
+                'Lokasi',
+                'Status',
+                'Brand',
+                'Type',
+                'Model',
+                'Year',
+                'Tahun Perolehan',
+                'Harga Perolehan (Rp)',
+                'Color',
+                'Chassis Number',
+                'Engine Number',
+                'STNK Number',
+                'STNK Expiry Date',
+                'KIR Number',
+                'KIR Expiry Date',
+                'GPS Expiry Date',
+                'Engine Type',
+                'Transmission',
+                'Tank Capacity (L)',
+                'Latest Odometer (km)',
+                'Total Fuel Fills',
+                'Avg Consumption (km/L)',
+                'Total Maintenance',
+                'Fuel Cost (Rp)',
+                'Cost Maintenance (Rp)',
+                'Total Expenses (Rp)',
+                'Notes',
+            ]);
+
+            foreach ($data['vehicleDetails'] as $index => $row) {
+                fputcsv($out, [
+                    $index + 1,
+                    $row['name'],
+                    $row['license_plate'],
+                    $row['ownership_label'],
+                    $row['location_name'],
+                    $row['status_label'],
+                    $row['brand'],
+                    $row['vehicle_type'],
+                    $row['model'],
+                    $row['year'] ?? '-',
+                    $row['purchase_year'] ?? '-',
+                    $row['purchase_price'] !== null ? $row['purchase_price'] : '-',
+                    $row['color'],
+                    $row['chassis_number'],
+                    $row['engine_number'],
+                    $row['stnk_number'],
+                    $row['stnk_expiry_date'],
+                    $row['kir_number'],
+                    $row['kir_expiry_date'],
+                    $row['gps_expiry_date'],
+                    $row['engine_type'],
+                    $row['transmission'],
+                    $row['tank_capacity'] !== null ? $row['tank_capacity'] : '-',
+                    $row['latest_odometer'],
+                    $row['total_fuel_fills'],
+                    $row['avg_fuel_efficiency'],
+                    $row['total_maintenance'],
+                    $row['fuel_cost'],
+                    $row['maintenance_cost'],
+                    $row['total_expenses'],
+                    $row['notes'],
+                ]);
             }
 
             fclose($out);

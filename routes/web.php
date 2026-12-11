@@ -299,6 +299,7 @@ Route::prefix('reports')->name('reports.')->middleware('role:super_admin,admin,m
     Route::post('generate', [\App\Http\Controllers\ReportController::class, 'generate'])->name('generate');
     Route::get('download/general', [\App\Http\Controllers\ReportController::class, 'downloadGeneral'])->name('download.general');
     Route::get('download/detail', [\App\Http\Controllers\ReportController::class, 'downloadDetail'])->name('download.detail');
+    Route::get('download/vehicle', [\App\Http\Controllers\ReportController::class, 'downloadVehicle'])->name('download.vehicle');
 
     // Old routes (Performance Report redirects - keep for backward compatibility)
     Route::get('dashboard', [\App\Http\Controllers\ReportController::class, 'dashboard'])->name('dashboard');
