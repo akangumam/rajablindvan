@@ -128,7 +128,7 @@ class ReportController extends Controller
         $rows    = $this->formatVehicleRows($selectedVehicles, $metrics);
         $summary        = $this->computeSummaryTotals($rows, $metrics['counts']);
         $pie            = $this->computePieBreakdown($summary);
-        $details        = $this->fetchTransactionDetails($selectedIds, $startDate, $endDate);
+        $details        = $this->fetchTransactionDetails($selectedIds, $startDate, $endDate, $selectedVehicles);
         $vehicleDetails = $this->buildVehicleDetailRows($selectedVehicles);
 
         return [
@@ -575,15 +575,28 @@ class ReportController extends Controller
     /**
      * Fetch filtered transaction logs (ordered by entry time) and grouped arrays for Detail / Log Transaksi & exports.
      */
-    private function fetchTransactionDetails(array $vehicleIds, ?string $startDate, ?string $endDate): array
+    private function fetchTransactionDetails(array $vehicleIds, ?string $startDate, ?string $endDate, ?Collection $selectedVehicles = null): array
     {
         if (empty($vehicleIds)) {
             return ['incomes' => [], 'services' => [], 'expenses' => [], 'logs' => [], 'categories' => []];
         }
 
-        $incomes  = $this->queryIncomeDetailRows($vehicleIds, $startDate, $endDate);
-        $services = $this->queryServiceDetailRows($vehicleIds, $startDate, $endDate);
-        $expenses = $this->queryExpenseDetailRows($vehicleIds, $startDate, $endDate);
+        $vehicleMeta = [];
+        if ($selectedVehicles) {
+            $selectedVehicles->loadMissing(['location:id,name', 'investor:id,name']);
+            foreach ($selectedVehicles as $veh) {
+                $isInv = $veh->ownership_type === 'investor';
+                $vehicleMeta[(int) $veh->id] = [
+                    'ownership_label' => $isInv ? ($veh->investor?->name ? 'Investor - ' . $veh->investor->name : 'Investor') : 'Milik Perusahaan',
+                    'status_label'    => $veh->is_active ? 'Aktif' : 'Nonaktif',
+                    'location_name'   => $veh->location?->name ?: '-',
+                ];
+            }
+        }
+
+        $incomes  = $this->queryIncomeDetailRows($vehicleIds, $startDate, $endDate, $vehicleMeta);
+        $services = $this->queryServiceDetailRows($vehicleIds, $startDate, $endDate, $vehicleMeta);
+        $expenses = $this->queryExpenseDetailRows($vehicleIds, $startDate, $endDate, $vehicleMeta);
 
         $logs = array_merge($incomes, $services, $expenses);
         usort($logs, static fn (array $a, array $b): int => strcmp($b['entry_sort'], $a['entry_sort']));
@@ -643,11 +656,14 @@ class ReportController extends Controller
         mixed $createdAt,
         mixed $vehicle,
         int $vehicleId,
+        array $vehicleMeta,
         string $customer,
         string $category,
         string $notes,
         float $odometer,
         ?string $userName,
+        string $paymentMethod,
+        string $place,
         float $amount
     ): array {
         $entryDt   = $createdAt ? Carbon::parse((string) $createdAt) : null;
@@ -655,38 +671,44 @@ class ReportController extends Controller
         $entrySort = ($entryDt ? $entryDt->format('Y-m-d H:i:s') : $dateSort . ' 00:00:00')
             . '_' . $tieRank . '_' . sprintf('%010d', $id);
         $cleanNotes = trim($notes) ?: '-';
+        $meta = $vehicleMeta[$vehicleId] ?? [];
 
         return [
-            'id'            => $id,
-            'kind'          => $kind,
-            'kind_label'    => $kindLabel,
-            'entry_at'      => $entryDt ? $entryDt->format('d M Y H:i') : $this->formatDetailDate($txDate),
-            'entry_sort'    => $entrySort,
-            'date'          => $this->formatDetailDate($txDate),
-            'date_sort'     => $dateSort,
-            'time'          => $this->formatDetailTime($txTime),
-            'vehicle_id'    => $vehicleId,
-            'vehicle'       => $vehicle?->name ?? '-',
-            'plate'         => $vehicle?->license_plate ?? '',
-            'customer'      => $customer ?: '-',
-            'type'          => $category,
-            'category'      => $category,
-            'notes'         => $cleanNotes,
-            'description'   => $cleanNotes,
-            'odometer'      => $odometer,
-            'user_name'     => $userName ?: '-',
-            'amount'        => $amount,
-            'signed_amount' => $kind === 'income' ? $amount : -$amount,
+            'id'              => $id,
+            'kind'            => $kind,
+            'kind_label'      => $kindLabel,
+            'entry_at'        => $entryDt ? $entryDt->format('d M Y H:i') : $this->formatDetailDate($txDate),
+            'entry_sort'      => $entrySort,
+            'date'            => $this->formatDetailDate($txDate),
+            'date_sort'       => $dateSort,
+            'time'            => $this->formatDetailTime($txTime),
+            'vehicle_id'      => $vehicleId,
+            'vehicle'         => $vehicle?->name ?? '-',
+            'plate'           => $vehicle?->license_plate ?? '',
+            'ownership_label' => $meta['ownership_label'] ?? ($vehicle?->ownership_type === 'investor' ? ($vehicle?->investor?->name ? 'Investor - ' . $vehicle->investor->name : 'Investor') : 'Milik Perusahaan'),
+            'vehicle_status'  => $meta['status_label'] ?? (($vehicle?->is_active ?? true) ? 'Aktif' : 'Nonaktif'),
+            'customer'        => $customer ?: '-',
+            'type'            => $category,
+            'category'        => $category,
+            'notes'           => $cleanNotes,
+            'description'     => $cleanNotes,
+            'odometer'        => $odometer,
+            'user_name'       => $userName ?: '-',
+            'payment_method'  => trim($paymentMethod) ?: '-',
+            'place'           => trim($place) ?: ($meta['location_name'] ?? '-'),
+            'amount'          => $amount,
+            'signed_amount'   => $kind === 'income' ? $amount : -$amount,
         ];
     }
 
     /**
      * @param  array<int, int>  $vehicleIds
+     * @param  array<int, array<string, string>>  $vehicleMeta
      * @return array<int, array<string, mixed>>
      */
-    private function queryIncomeDetailRows(array $vehicleIds, ?string $startDate, ?string $endDate): array
+    private function queryIncomeDetailRows(array $vehicleIds, ?string $startDate, ?string $endDate, array $vehicleMeta = []): array
     {
-        $query = Income::with(['vehicle:id,name,license_plate', 'customer:id,name', 'user:id,name'])
+        $query = Income::with(['vehicle:id,name,license_plate,is_active,ownership_type,investor_id,location_id', 'vehicle.location:id,name', 'customer:id,name', 'user:id,name'])
             ->whereIn('vehicle_id', $vehicleIds)
             ->orderByDesc('created_at')
             ->orderByDesc('id');
@@ -698,6 +720,7 @@ class ReportController extends Controller
         $rows = [];
         foreach ($query->get() as $inc) {
             /** @var Income $inc */
+            $vid = (int) $inc->vehicle_id;
             $rows[] = $this->makeLogEntry(
                 id: (int) $inc->id,
                 kind: 'income',
@@ -707,12 +730,15 @@ class ReportController extends Controller
                 txTime: $inc->income_time,
                 createdAt: $inc->created_at,
                 vehicle: $inc->vehicle,
-                vehicleId: (int) $inc->vehicle_id,
+                vehicleId: $vid,
+                vehicleMeta: $vehicleMeta,
                 customer: $inc->customer?->name ?? '-',
                 category: trim((string) ($inc->type ?: 'Pendapatan')),
                 notes: (string) ($inc->notes ?? $inc->description ?? ''),
                 odometer: (float) ($inc->odometer ?? 0),
                 userName: $inc->user?->name,
+                paymentMethod: (string) ($inc->payment_method ?? ''),
+                place: (string) ($inc->vehicle?->location?->name ?? ''),
                 amount: (float) $inc->amount
             );
         }
@@ -722,11 +748,12 @@ class ReportController extends Controller
 
     /**
      * @param  array<int, int>  $vehicleIds
+     * @param  array<int, array<string, string>>  $vehicleMeta
      * @return array<int, array<string, mixed>>
      */
-    private function queryServiceDetailRows(array $vehicleIds, ?string $startDate, ?string $endDate): array
+    private function queryServiceDetailRows(array $vehicleIds, ?string $startDate, ?string $endDate, array $vehicleMeta = []): array
     {
-        $query = Maintenance::with(['vehicle:id,name,license_plate', 'user:id,name'])
+        $query = Maintenance::with(['vehicle:id,name,license_plate,is_active,ownership_type,investor_id,location_id', 'vehicle.location:id,name', 'user:id,name'])
             ->whereIn('vehicle_id', $vehicleIds)
             ->orderByDesc('created_at')
             ->orderByDesc('id');
@@ -738,6 +765,7 @@ class ReportController extends Controller
         $rows = [];
         foreach ($query->get() as $m) {
             /** @var Maintenance $m */
+            $vid = (int) $m->vehicle_id;
             $rows[] = $this->makeLogEntry(
                 id: (int) $m->id,
                 kind: 'service',
@@ -747,12 +775,15 @@ class ReportController extends Controller
                 txTime: $m->service_time,
                 createdAt: $m->created_at,
                 vehicle: $m->vehicle,
-                vehicleId: (int) $m->vehicle_id,
+                vehicleId: $vid,
+                vehicleMeta: $vehicleMeta,
                 customer: '-',
                 category: trim((string) ($m->service_type ?: ($m->type ?: 'Servis'))),
                 notes: (string) ($m->notes ?: ($m->description ?: '')),
                 odometer: (float) ($m->odometer ?? 0),
                 userName: $m->user?->name,
+                paymentMethod: (string) ($m->payment_method ?? ''),
+                place: (string) ($m->place ?: ($m->workshop ?: ($m->vehicle?->location?->name ?? ''))),
                 amount: (float) ($m->cost ?? $m->total_cost ?? 0)
             );
         }
@@ -762,11 +793,12 @@ class ReportController extends Controller
 
     /**
      * @param  array<int, int>  $vehicleIds
+     * @param  array<int, array<string, string>>  $vehicleMeta
      * @return array<int, array<string, mixed>>
      */
-    private function queryExpenseDetailRows(array $vehicleIds, ?string $startDate, ?string $endDate): array
+    private function queryExpenseDetailRows(array $vehicleIds, ?string $startDate, ?string $endDate, array $vehicleMeta = []): array
     {
-        $query = Expense::with(['vehicle:id,name,license_plate', 'user:id,name'])
+        $query = Expense::with(['vehicle:id,name,license_plate,is_active,ownership_type,investor_id,location_id', 'vehicle.location:id,name', 'location:id,name', 'user:id,name'])
             ->whereIn('vehicle_id', $vehicleIds)
             ->orderByDesc('created_at')
             ->orderByDesc('id');
@@ -778,6 +810,7 @@ class ReportController extends Controller
         $rows = [];
         foreach ($query->get() as $e) {
             /** @var Expense $e */
+            $vid = (int) $e->vehicle_id;
             $rows[] = $this->makeLogEntry(
                 id: (int) $e->id,
                 kind: 'expense',
@@ -787,12 +820,15 @@ class ReportController extends Controller
                 txTime: $e->expense_time,
                 createdAt: $e->created_at,
                 vehicle: $e->vehicle,
-                vehicleId: (int) $e->vehicle_id,
+                vehicleId: $vid,
+                vehicleMeta: $vehicleMeta,
                 customer: '-',
                 category: trim((string) ($e->category ?: ($e->expense_type ?: 'Pengeluaran'))),
                 notes: (string) ($e->notes ?: ($e->description ?: '')),
                 odometer: (float) ($e->odometer ?? 0),
                 userName: $e->user?->name,
+                paymentMethod: (string) ($e->payment_method ?? ''),
+                place: (string) ($e->place ?: ($e->vendor ?: ($e->location?->name ?: ($e->vehicle?->location?->name ?? '')))),
                 amount: (float) $e->amount
             );
         }
@@ -812,14 +848,14 @@ class ReportController extends Controller
     }
 
     /**
-     * Download filtered transaction log as styled Excel (.xlsx) or CSV.
+     * Download filtered Detail Transaksi log as styled Excel (.xlsx) or CSV.
      */
     public function downloadDetail(Request $request)
     {
         $data = $this->buildPerformanceReportData($request);
         [$rows, $export] = $this->buildDetailReportExportConfig($data, $request);
 
-        return $this->respondWithReportDownload($request, 'log-transaksi-report', $export, $rows);
+        return $this->respondWithReportDownload($request, 'detail-transaksi', $export, $rows);
     }
 
     /**
@@ -968,6 +1004,8 @@ class ReportController extends Controller
             }
             if ($keyword !== '') {
                 $hay = mb_strtolower(implode(' ', [
+                    $row['ownership_label'] ?? '',
+                    $row['vehicle_status'] ?? '',
                     $row['entry_at'] ?? '',
                     $row['date'] ?? '',
                     $row['kind_label'] ?? '',
@@ -977,6 +1015,8 @@ class ReportController extends Controller
                     $row['customer'] ?? '',
                     $row['description'] ?? '',
                     $row['user_name'] ?? '',
+                    $row['payment_method'] ?? '',
+                    $row['place'] ?? '',
                 ]));
                 if (!str_contains($hay, $keyword)) {
                     continue;
@@ -1006,54 +1046,70 @@ class ReportController extends Controller
     {
         $logs = $this->filterTransactionLogs($data['details']['logs'] ?? [], $request);
         $rows = [
-            ['LOG TRANSAKSI REPORT - RAJA FLEET'],
+            ['Report Detail Transaksi'],
             ['Kendaraan', $data['vehicleBtnLabel']],
             ['Periode', $data['periodLabel']],
             [],
-            ['No', 'Waktu Entry', 'Tgl Transaksi', 'Jenis', 'Kendaraan', 'Plat Nomor', 'Kategori / Pelanggan', 'Keterangan', 'Odometer (km)', 'Nominal (Rp)'],
+            [
+                'No',
+                'Kepemilikan',
+                'Nama Panggilan',
+                'No. Plat',
+                'Status',
+                'Tanggal',
+                'Transaksi',
+                'Jenis Transaksi',
+                'Jumlah',
+                'Penanggung Jawab',
+                'Metode Pembayaran',
+                'Tempat',
+                'Nama Pelanggan',
+                'Catatan',
+            ],
         ];
 
         $netTotal = 0.0;
         foreach ($logs as $idx => $item) {
             $signed = (float) ($item['signed_amount'] ?? 0);
             $netTotal += $signed;
-            $label = ($item['category'] ?? '-') . (($item['customer'] ?? '-') !== '-' ? ' (' . $item['customer'] . ')' : '');
             $txDateTime = trim(($item['date'] ?? '-') . (!empty($item['time']) ? ' ' . $item['time'] : ''));
-            $odoVal = ($item['odometer'] ?? 0) > 0 ? (float) $item['odometer'] : '-';
 
             $rows[] = [
                 $idx + 1,
-                $item['entry_at'] ?? '-',
-                $txDateTime,
-                $item['kind_label'] ?? '-',
+                $item['ownership_label'] ?? 'Milik Perusahaan',
                 $item['vehicle'] ?? '-',
                 $item['plate'] ?? '-',
-                $label,
-                $item['description'] ?? '-',
-                $odoVal,
+                $item['vehicle_status'] ?? 'Aktif',
+                $txDateTime,
+                $item['kind_label'] ?? '-',
+                $item['category'] ?? '-',
                 $signed,
+                $item['user_name'] ?? '-',
+                $item['payment_method'] ?? '-',
+                $item['place'] ?? '-',
+                $item['customer'] ?? '-',
+                $item['description'] ?? '-',
             ];
         }
 
         $dataCount = count($logs);
         $totalRow  = 6 + $dataCount;
-        $rows[] = ['', '', '', '', '', '', '', 'TOTAL NET (' . $dataCount . ' Transaksi)', '', $netTotal];
+        $rows[] = ['', '', '', '', '', '', '', 'TOTAL NET (' . $dataCount . ' Transaksi)', $netTotal, '', '', '', '', ''];
 
         $export = new StyledReportExport(
-            sheetTitle: 'Log Transaksi',
+            sheetTitle: 'Detail Transaksi',
             rows: $rows,
             headerRows: [5],
             totalRows: [$totalRow],
-            tables: [['startRow' => 5, 'endRow' => $totalRow, 'colCount' => 10]],
-            currencyRanges: ['J' => [6, $totalRow]],
-            integerRanges: ['I' => [6, 5 + $dataCount]],
-            centerRanges: ['A' => [6, 5 + $dataCount], 'B' => [6, 5 + $dataCount], 'C' => [6, 5 + $dataCount], 'D' => [6, 5 + $dataCount]],
-            stringColumns: ['F'],
+            tables: [['startRow' => 5, 'endRow' => $totalRow, 'colCount' => 14]],
+            currencyRanges: ['I' => [6, $totalRow]],
+            centerRanges: ['A' => [6, 5 + $dataCount], 'E' => [6, 5 + $dataCount], 'F' => [6, 5 + $dataCount], 'G' => [6, 5 + $dataCount]],
+            stringColumns: ['D'],
             dataStartRow: 6,
-            autoFilterRange: $dataCount > 0 ? 'A5:J' . (5 + $dataCount) : null,
+            autoFilterRange: $dataCount > 0 ? 'A5:N' . (5 + $dataCount) : null,
             freezePaneCell: 'A6',
-            wrapColumns: ['H'],
-            mergeRanges: ['A1:J1', 'B2:J2', 'B3:J3']
+            wrapColumns: ['N'],
+            mergeRanges: ['A1:N1', 'B2:N2', 'B3:N3']
         );
 
         return [$rows, $export];

@@ -61,7 +61,10 @@ class StyledReportExport extends DefaultValueBinder implements
 
     public function array(): array
     {
-        return $this->rows;
+        return array_map(
+            static fn (array $row): array => empty($row) ? [null] : $row,
+            $this->rows
+        );
     }
 
     public function title(): string

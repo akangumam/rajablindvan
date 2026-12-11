@@ -47,9 +47,9 @@
                 <i class="fas fa-file-excel text-success"></i>
                 <span>Export Report</span>
             </button>
-            <button type="button" class="v2-btn" id="btnExportDetail" title="Download log transaksi terfilter (Excel .xlsx)">
-                <i class="fas fa-download text-primary"></i>
-                <span>Export Detail</span>
+            <button type="button" class="v2-btn" id="btnExportDetail" title="Download Report Detail Transaksi (Excel .xlsx)">
+                <i class="fas fa-file-excel text-success"></i>
+                <span>Detail Transaksi</span>
             </button>
             <button type="button" class="v2-btn d-none" id="btnExportVehicle" title="Download data lengkap semua kendaraan terpilih (Excel .xlsx)">
                 <i class="fas fa-file-excel text-success"></i>
@@ -472,12 +472,13 @@
                                 <th style="width: 46px;">#</th>
                                 <th class="rp-sortable" data-log-sort="entry">Waktu Entry <i class="fas fa-sort ms-1 opacity-50"></i></th>
                                 <th class="rp-sortable" data-log-sort="date">Tgl Transaksi <i class="fas fa-sort ms-1 opacity-50"></i></th>
-                                <th>Jenis</th>
+                                <th>Transaksi</th>
                                 <th>Kendaraan</th>
-                                <th>Kategori / Pelanggan</th>
-                                <th>Keterangan</th>
+                                <th>Jenis &amp; Pelanggan</th>
+                                <th>Metode &amp; Tempat</th>
+                                <th>Catatan</th>
                                 <th class="text-end">Odometer</th>
-                                <th class="text-end rp-sortable" data-log-sort="amount">Nominal <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end rp-sortable" data-log-sort="amount">Jumlah <i class="fas fa-sort ms-1 opacity-50"></i></th>
                             </tr>
                         </thead>
                         <tbody id="rpTransactionLogBody">
@@ -507,12 +508,18 @@
                                 </td>
                                 <td>
                                     <div class="fw-medium">{{ $item['vehicle'] }}</div>
-                                    <small class="text-muted">{{ $item['plate'] }}</small>
+                                    <small class="text-muted">{{ $item['plate'] }} • {{ $item['ownership_label'] ?? '' }}</small>
                                 </td>
                                 <td>
                                     <div class="fw-medium text-dark">{{ $item['category'] }}</div>
                                     @if(($item['customer'] ?? '-') !== '-')
                                         <small class="text-muted"><i class="far fa-building me-1"></i>{{ $item['customer'] }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="fw-medium text-dark">{{ $item['payment_method'] ?? '-' }}</div>
+                                    @if(($item['place'] ?? '-') !== '-')
+                                        <small class="text-muted"><i class="fas fa-location-dot me-1"></i>{{ $item['place'] }}</small>
                                     @endif
                                 </td>
                                 <td class="rp-note-cell text-muted small" title="{{ $item['description'] }}">
@@ -527,7 +534,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="9" class="text-center py-5 text-muted">
+                                <td colspan="10" class="text-center py-5 text-muted">
                                     <i class="fas fa-inbox fa-2x mb-2 opacity-25 d-block"></i>
                                     Tidak ada data transaksi pada filter ini
                                 </td>
@@ -537,7 +544,7 @@
                         @if(count($logItems) > 0)
                         <tfoot id="rpTransactionLogFoot">
                             <tr>
-                                <td colspan="8" class="fw-bold text-dark">TOTAL NET ({{ count($logItems) }} Transaksi)</td>
+                                <td colspan="9" class="fw-bold text-dark">TOTAL NET ({{ count($logItems) }} Transaksi)</td>
                                 <td class="text-end fw-bold {{ $logTotalNet < 0 ? 'text-danger' : 'text-primary' }}">{{ $fmtRp($logTotalNet) }}</td>
                             </tr>
                         </tfoot>
@@ -2086,8 +2093,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (cat !== 'all' && String(r.category || '').toLowerCase() !== cat) return false;
             if (kw) {
                 const hay = [
-                    r.entry_at, r.date, r.kind_label, r.vehicle,
-                    r.plate, r.category, r.customer, r.description, r.user_name
+                    r.ownership_label, r.vehicle_status, r.entry_at, r.date,
+                    r.kind_label, r.vehicle, r.plate, r.category, r.customer,
+                    r.description, r.user_name, r.payment_method, r.place
                 ].join(' ').toLowerCase();
                 if (!hay.includes(kw)) return false;
             }
@@ -2121,7 +2129,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (sumNetChip) sumNetChip.className = 'rp-log-sum-chip ' + (sumNet < 0 ? 'is-loss' : 'is-net');
 
         if (!list.length) {
-            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-5 text-muted"><i class="fas fa-inbox fa-2x mb-2 opacity-25 d-block"></i>Tidak ada data transaksi pada filter ini</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10" class="text-center py-5 text-muted"><i class="fas fa-inbox fa-2x mb-2 opacity-25 d-block"></i>Tidak ada data transaksi pada filter ini</td></tr>';
             tfoot.innerHTML = '';
             return;
         }
@@ -2135,6 +2143,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const userHtml = (it.user_name && it.user_name !== '-') ? `<small class="text-muted"><i class="far fa-user me-1"></i>${escapeHtml(it.user_name)}</small>` : '';
             const timeHtml = it.time ? `<small class="text-muted">${escapeHtml(it.time)}</small>` : '';
             const custHtml = (it.customer && it.customer !== '-') ? `<small class="text-muted"><i class="far fa-building me-1"></i>${escapeHtml(it.customer)}</small>` : '';
+            const placeHtml = (it.place && it.place !== '-') ? `<small class="text-muted"><i class="fas fa-location-dot me-1"></i>${escapeHtml(it.place)}</small>` : '';
             const descShort = String(it.description || '-').slice(0, 80);
 
             return `<tr>
@@ -2142,8 +2151,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td><div class="fw-medium text-dark">${escapeHtml(it.entry_at)}</div>${userHtml}</td>
                 <td><div>${escapeHtml(it.date)}</div>${timeHtml}</td>
                 <td><span class="rp-kind-badge ${kindCls}">${escapeHtml(it.kind_label)}</span></td>
-                <td><div class="fw-medium">${escapeHtml(it.vehicle)}</div><small class="text-muted">${escapeHtml(it.plate)}</small></td>
+                <td><div class="fw-medium">${escapeHtml(it.vehicle)}</div><small class="text-muted">${escapeHtml(it.plate)} • ${escapeHtml(it.ownership_label || '')}</small></td>
                 <td><div class="fw-medium text-dark">${escapeHtml(it.category)}</div>${custHtml}</td>
+                <td><div class="fw-medium text-dark">${escapeHtml(it.payment_method || '-')}</div>${placeHtml}</td>
                 <td class="rp-note-cell text-muted small" title="${escapeHtml(it.description)}">${escapeHtml(descShort)}</td>
                 <td class="text-end text-muted">${escapeHtml(odoText)}</td>
                 <td class="text-end fw-semibold ${amtCls}">${escapeHtml(signedText)}</td>
@@ -2151,7 +2161,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }).join('');
 
         tfoot.innerHTML = `<tr>
-            <td colspan="8" class="fw-bold text-dark">TOTAL NET (${list.length} Transaksi)</td>
+            <td colspan="9" class="fw-bold text-dark">TOTAL NET (${list.length} Transaksi)</td>
             <td class="text-end fw-bold ${sumNet < 0 ? 'text-danger' : 'text-primary'}">${fmtRp(sumNet)}</td>
         </tr>`;
     }
