@@ -1905,17 +1905,19 @@ document.addEventListener('DOMContentLoaded', function() {
         manualOptionText: '+ Ketik Jenis Pengeluaran Manual...',
         manualPlaceholder: 'Jenis pengeluaran...',
         onChange(items) {
-            const joined = items.map(i => (i.name || '').trim()).filter(Boolean).join(', ');
+            const names     = items.map(i => (i.name || '').trim()).filter(Boolean);
+            const joined    = names.join(', ');
+            const firstName = names[0] || '';
             const expHidden = document.getElementById('edit_expense_type');
             const titleEl   = document.getElementById('edit_title');
             if (expHidden) {
-                const prev = expHidden.dataset.prevVal || '';
+                const prevFirst = expHidden.dataset.prevVal || '';
                 expHidden.value = joined;
-                if (titleEl && joined) {
-                    if (!titleEl.value.trim() || titleEl.value.trim().toLowerCase() === prev.toLowerCase()) {
-                        titleEl.value = joined;
+                if (titleEl && firstName) {
+                    if (!titleEl.value.trim() || titleEl.value.trim().toLowerCase() === prevFirst.toLowerCase()) {
+                        titleEl.value = firstName;
                     }
-                    expHidden.dataset.prevVal = joined;
+                    expHidden.dataset.prevVal = firstName;
                 }
             }
             syncEditExpenseExpiryVisibility(joined, currentEditExpenseExtra);
@@ -2191,6 +2193,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         name: p,
                         price: (parts.length === 1 && cost) ? cost : ''
                     }));
+                }
+                if (expHidden) {
+                    const firstInitName = (nextExp[0] && nextExp[0].name) ? nextExp[0].name : (expVal.split(',')[0] || '').trim();
+                    expHidden.dataset.prevVal = firstInitName;
                 }
                 expenseEditor.setItems(nextExp);
             }

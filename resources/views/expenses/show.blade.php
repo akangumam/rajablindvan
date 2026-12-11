@@ -197,7 +197,7 @@
             <div>
                 <h2 class="detail-title">
                     <i class="fas fa-receipt"></i>
-                    {{ $expense->category ?? $expense->expense_type ?? 'Pengeluaran' }}
+                    {{ $expense->getPrimaryTitle() }}
                 </h2>
                 <div class="mt-2">
                     <small>{{ $expense->expense_date ? $expense->expense_date->format('d M Y') : '-' }}
@@ -335,8 +335,10 @@
                 <div class="info-row">
                     <div class="info-label">Catatan / Deskripsi:</div>
                     <div class="info-value">
-                        @if($expense->notes || $expense->description)
-                            {{ $expense->notes ?? $expense->description }}
+                        @if($expense->notes)
+                            {{ $expense->notes }}
+                        @elseif($expense->description && $expense->description !== $expense->category && $expense->description !== $expense->getPrimaryTitle())
+                            {{ $expense->description }}
                         @else
                             <span class="empty-value">Tidak ada catatan</span>
                         @endif

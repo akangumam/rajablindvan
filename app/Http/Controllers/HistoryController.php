@@ -241,6 +241,24 @@ class HistoryController extends Controller
             if (empty($extra['expense_items'])) {
                 $extra['expense_items'] = HistoryRecord::parseExpenseItemsFromExpense($e);
             }
+            if (empty($record->description) && !empty($e->notes)) {
+                $record->description = $e->notes;
+            }
+            // Legacy Expense rows stored comment/notes (or comma-joined names) into description/title;
+            // normalize display title to the primary (first) expense type.
+            $primaryTitle = $e->getPrimaryTitle();
+            $rawTitle     = trim((string) $record->title);
+            $rawDesc      = trim((string) $record->description);
+            $rawNotes     = trim((string) ($e->notes ?? ''));
+            $fullCat      = trim((string) ($extra['category'] ?? ''));
+            if (
+                $rawTitle === ''
+                || ($rawDesc !== '' && strcasecmp($rawTitle, $rawDesc) === 0)
+                || ($rawNotes !== '' && strcasecmp($rawTitle, $rawNotes) === 0)
+                || ($fullCat !== '' && str_contains($fullCat, ',') && strcasecmp($rawTitle, $fullCat) === 0)
+            ) {
+                $record->title = $primaryTitle;
+            }
             $extra['time']           = $extra['time'] ?? ($e->expense_time ? substr((string) $e->expense_time, 0, 5) : null);
             $extra['user_id']        = $extra['user_id'] ?? $e->user_id;
             $extra['driver_name']    = $extra['driver_name'] ?? ($e->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
@@ -488,11 +506,24 @@ class HistoryController extends Controller
             $extraData['service_type'] = $validated['service_type'];
         }
 
+        $oldIncomeType      = $extraData['income_type'] ?? null;
+        $oldExpenseCategory = $extraData['category'] ?? null;
+        $oldFirstExpense    = !empty($extraData['expense_items'][0]['name'])
+            ? trim((string) $extraData['expense_items'][0]['name'])
+            : trim((string) (explode(',', (string) $oldExpenseCategory)[0] ?? ''));
+        $origExtraDates     = [
+            'stnk_expiry_date' => $extraData['stnk_expiry_date'] ?? null,
+            'kir_expiry_date'  => $extraData['kir_expiry_date'] ?? null,
+            'gps_expiry_date'  => $extraData['gps_expiry_date'] ?? null,
+        ];
+
         // Handle itemized expenses if provided
+        $expenseItems = [];
         if ($request->filled('expense_items_json')) {
             $parsedExp = $this->parseBreakdownItemsJson((string) $validated['expense_items_json'], 'Expense Breakdown');
             if (!empty($parsedExp['names'])) {
-                $extraData['expense_items'] = $parsedExp['items'];
+                $expenseItems               = $parsedExp['items'];
+                $extraData['expense_items'] = $expenseItems;
                 $extraData['category']      = Str::limit(implode(', ', $parsedExp['names']), 250);
             } else {
                 unset($extraData['expense_items']);
@@ -511,13 +542,6 @@ class HistoryController extends Controller
         if (!empty($location)) {
             $extraData['workshop'] = $location;
         }
-        $oldIncomeType      = $extraData['income_type'] ?? null;
-        $oldExpenseCategory = $extraData['category'] ?? null;
-        $origExtraDates     = [
-            'stnk_expiry_date' => $extraData['stnk_expiry_date'] ?? null,
-            'kir_expiry_date'  => $extraData['kir_expiry_date'] ?? null,
-            'gps_expiry_date'  => $extraData['gps_expiry_date'] ?? null,
-        ];
 
         if ($request->filled('expense_type')) {
             $extraData['category'] = $validated['expense_type'];
@@ -546,13 +570,22 @@ class HistoryController extends Controller
         // Determine final title
         $finalTitle = trim((string) ($validated['title'] ?? ''));
         $titleUnchangedFromRecord = ($finalTitle === '' || strcasecmp($finalTitle, (string) $record->title) === 0);
+        $firstExpName = !empty($expenseItems[0]['name'])
+            ? (string) $expenseItems[0]['name']
+            : trim((string) (explode(',', (string) ($extraData['category'] ?? ''))[0] ?? ''));
 
         if ($this->isIncomeRecord($record) && !empty($extraData['income_type']) && $titleUnchangedFromRecord) {
             if ($oldIncomeType !== $extraData['income_type'] || $finalTitle === '' || strcasecmp($finalTitle, (string) $oldIncomeType) === 0) {
                 $finalTitle = $extraData['income_type'];
             }
-        } elseif (str_ends_with((string) $record->related_type, 'Expense') && !empty($extraData['category']) && $titleUnchangedFromRecord && $oldExpenseCategory && $oldExpenseCategory !== $extraData['category']) {
-            $finalTitle = $extraData['category'];
+        } elseif (str_ends_with((string) $record->related_type, 'Expense') && $firstExpName !== '') {
+            $matchesCommentOrOld = $titleUnchangedFromRecord
+                || ($record->description && strcasecmp($finalTitle, trim((string) $record->description)) === 0)
+                || ($oldFirstExpense && strcasecmp($finalTitle, $oldFirstExpense) === 0)
+                || ($oldExpenseCategory && strcasecmp($finalTitle, trim((string) $oldExpenseCategory)) === 0);
+            if ($matchesCommentOrOld) {
+                $finalTitle = $firstExpName;
+            }
         }
 
         if ($finalTitle === '') {
@@ -562,8 +595,8 @@ class HistoryController extends Controller
                 $finalTitle = $extraCount > 0 ? "{$firstName} +{$extraCount}" : $firstName;
             } elseif (!empty($extraData['income_type'])) {
                 $finalTitle = $extraData['income_type'];
-            } elseif (!empty($extraData['category'])) {
-                $finalTitle = $extraData['category'];
+            } elseif ($firstExpName !== '') {
+                $finalTitle = $firstExpName;
             } else {
                 $finalTitle = $record->title ?: ucwords(str_replace('_', ' ', $record->type));
             }

@@ -58,7 +58,7 @@ class ExpenseObserver
             $history->update([
                 'vehicle_id' => $expense->vehicle_id,
                 'type' => $type,
-                'title' => $expense->description ?? $expense->category,
+                'title' => $expense->getPrimaryTitle(),
                 'description' => $expense->notes,
                 'location' => $locationName,
                 'cost' => $expense->amount ?? $expense->total_cost,

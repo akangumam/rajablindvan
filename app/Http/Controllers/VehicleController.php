@@ -496,18 +496,19 @@ class VehicleController extends Controller
 
         foreach ($vehicle->expenses as $exp) {
             $dt = $exp->expense_date ? Carbon::parse($exp->expense_date) : $exp->created_at;
+            $primaryExpTitle = $exp->getPrimaryTitle();
             $activities->push([
                 'kind'       => 'PENGELUARAN',
                 'badge_cls'  => 'v2-act-badge-expense',
                 'icon'       => 'fas fa-receipt',
                 'icon_cls'   => 'v2-act-icon-expense',
-                'title'      => $exp->expense_type ?: ($exp->category_label ?? 'Pengeluaran'),
+                'title'      => $primaryExpTitle,
                 'date_ts'    => $dt ? $dt->timestamp : 0,
                 'date_str'   => $dt ? $dt->format('d M Y') : '-',
                 'odometer'   => $exp->odometer,
                 'place'      => $exp->place ?: $exp->vendor,
                 'payment'    => $exp->payment_method,
-                'note'       => $exp->description ?: $exp->notes,
+                'note'       => $exp->notes ?: ($exp->category && $exp->category !== $primaryExpTitle ? $exp->category : null),
                 'amount'     => (float) $exp->amount,
                 'is_income'  => false,
                 'show_url'   => route('expenses.show', $exp),

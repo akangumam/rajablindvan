@@ -311,10 +311,14 @@ class HistoryRecord extends Model
             'prev_tracked_gps_expiry_date'  => ($expense->prev_gps_expiry_date !== null || !empty($expirySnapshot['prev_tracked_gps_expiry_date'])) ? true : null,
         ], fn ($v) => $v !== null);
 
+        $primaryTitle = method_exists($expense, 'getPrimaryTitle')
+            ? $expense->getPrimaryTitle()
+            : ($expense->category ?: ($expense->description ?: 'Pengeluaran'));
+
         return static::create([
             'vehicle_id' => $expense->vehicle_id,
             'type' => $type,
-            'title' => $expense->description ?? $expense->category,
+            'title' => $primaryTitle,
             'description' => $expense->notes,
             'location' => $locationName,
             'cost' => $expense->amount ?? $expense->cost,

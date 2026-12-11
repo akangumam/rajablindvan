@@ -118,6 +118,27 @@ class Expense extends Model
     }
 
     /**
+     * Return the primary transaction title (first expense item name, never notes/comments).
+     */
+    public function getPrimaryTitle(): string
+    {
+        $items = $this->getNormalizedItems();
+        if (!empty($items) && !empty($items[0]['name'])) {
+            return (string) $items[0]['name'];
+        }
+
+        $raw = trim((string) ($this->category ?? $this->expense_type ?? ''));
+        if ($raw !== '') {
+            $first = trim((string) (explode(',', $raw)[0] ?? ''));
+            if ($first !== '') {
+                return $first;
+            }
+        }
+
+        return 'Pengeluaran';
+    }
+
+    /**
      * Return normalized itemized expense breakdown rows [['name' => string, 'price' => float|null], ...].
      *
      * @return array<int, array{name: string, price: ?float}>

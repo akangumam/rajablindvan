@@ -197,8 +197,8 @@ class ExpenseController extends Controller
         // Populate derived fields (Category, Expense Items Breakdown, Total Cost)
         $this->applyExpenseSelectionPayload($request, $validated);
 
-        // Keep notes separate from title/category description so History cards show clean category titles
-        $validated['description'] = $validated['category'];
+        // Title/description uses the primary (first) expense type, never notes/comments
+        $validated['description'] = $validated['expense_items'][0]['name'] ?? $validated['category'];
 
         // Map Payment Method Name if needed by legacy columns
         if (!empty($validated['payment_method_id'])) {
@@ -328,7 +328,7 @@ class ExpenseController extends Controller
             }
         }
 
-        $validated['description'] = $validated['category'] ?? $expense->category;
+        $validated['description'] = $validated['expense_items'][0]['name'] ?? ($validated['category'] ?? $expense->category);
 
         if ($request->hasFile('attachment')) {
             $file = $request->file('attachment');
