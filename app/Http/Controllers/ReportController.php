@@ -10,6 +10,7 @@ use App\Exports\VehiclesExport;
 use App\Http\Middleware\LocationFilter;
 use App\Models\Expense;
 use App\Models\FuelFill;
+use App\Models\HistoryRecord;
 use App\Models\Income;
 use App\Models\Investor;
 use App\Models\Maintenance;
@@ -664,13 +665,16 @@ class ReportController extends Controller
         ?string $userName,
         string $paymentMethod,
         string $place,
-        float $amount
+        float $amount,
+        array $items = [],
+        ?string $itemNotes = null
     ): array {
         $entryDt   = $createdAt ? Carbon::parse((string) $createdAt) : null;
         $dateSort  = $this->formatDetailDate($txDate, 'Y-m-d', '0000-00-00');
         $entrySort = ($entryDt ? $entryDt->format('Y-m-d H:i:s') : $dateSort . ' 00:00:00')
             . '_' . $tieRank . '_' . sprintf('%010d', $id);
         $cleanNotes = trim($notes) ?: '-';
+        $cleanItemNotes = $itemNotes !== null ? (trim($itemNotes) ?: '-') : $cleanNotes;
         $meta = $vehicleMeta[$vehicleId] ?? [];
 
         return [
@@ -692,6 +696,8 @@ class ReportController extends Controller
             'category'        => $category,
             'notes'           => $cleanNotes,
             'description'     => $cleanNotes,
+            'item_notes'      => $cleanItemNotes,
+            'items'           => $items,
             'odometer'        => $odometer,
             'user_name'       => $userName ?: '-',
             'payment_method'  => trim($paymentMethod) ?: '-',
@@ -766,6 +772,8 @@ class ReportController extends Controller
         foreach ($query->get() as $m) {
             /** @var Maintenance $m */
             $vid = (int) $m->vehicle_id;
+            $cleanDescNote = $m->notes
+                ?: trim((string) preg_replace('/\R*\s*Service Breakdown:\s*[\s\S]*$/i', '', (string) ($m->description ?? '')));
             $rows[] = $this->makeLogEntry(
                 id: (int) $m->id,
                 kind: 'service',
@@ -784,7 +792,9 @@ class ReportController extends Controller
                 userName: $m->user?->name,
                 paymentMethod: (string) ($m->payment_method ?? ''),
                 place: (string) ($m->place ?: ($m->workshop ?: ($m->vehicle?->location?->name ?? ''))),
-                amount: (float) ($m->cost ?? $m->total_cost ?? 0)
+                amount: (float) ($m->cost ?? $m->total_cost ?? 0),
+                items: HistoryRecord::parseServiceItemsFromMaintenance($m),
+                itemNotes: (string) $cleanDescNote
             );
         }
 
@@ -829,7 +839,9 @@ class ReportController extends Controller
                 userName: $e->user?->name,
                 paymentMethod: (string) ($e->payment_method ?? ''),
                 place: (string) ($e->place ?: ($e->vendor ?: ($e->location?->name ?: ($e->vehicle?->location?->name ?? '')))),
-                amount: (float) $e->amount
+                amount: (float) $e->amount,
+                items: HistoryRecord::parseExpenseItemsFromExpense($e),
+                itemNotes: (string) ($e->notes ?? '')
             );
         }
 
@@ -1040,11 +1052,64 @@ class ReportController extends Controller
     }
 
     /**
+     * Expand multi-item Service and Pengeluaran entries into one row per item for Detail Transaksi export.
+     *
+     * @param  array<int, array<string, mixed>>  $logs
+     * @return array<int, array<string, mixed>>
+     */
+    private function expandTransactionLogItems(array $logs): array
+    {
+        $expanded = [];
+        foreach ($logs as $row) {
+            $subItems = $row['items'] ?? [];
+            if (count($subItems) <= 1) {
+                $expanded[] = $row;
+                continue;
+            }
+
+            $totalAmt  = (float) ($row['amount'] ?? 0);
+            $knownSum  = 0.0;
+            foreach ($subItems as $si) {
+                if ($si['price'] !== null) {
+                    $knownSum += (float) $si['price'];
+                }
+            }
+
+            $remaining   = max(0.0, $totalAmt - $knownSum);
+            $nullHandled = 0;
+            $itemNotes   = trim((string) ($row['item_notes'] ?? '')) ?: '-';
+
+            foreach ($subItems as $si) {
+                if ($si['price'] !== null) {
+                    $itemAmt = (float) $si['price'];
+                } elseif ($nullHandled === 0) {
+                    $itemAmt = $remaining;
+                    $nullHandled++;
+                } else {
+                    $itemAmt = 0.0;
+                }
+
+                $clone = $row;
+                $clone['category']      = (string) ($si['name'] ?? $row['category']);
+                $clone['description']   = $itemNotes;
+                $clone['notes']         = $itemNotes;
+                $clone['amount']        = $itemAmt;
+                $clone['signed_amount'] = ($row['kind'] ?? '') === 'income' ? $itemAmt : -$itemAmt;
+                $expanded[] = $clone;
+            }
+        }
+
+        return $expanded;
+    }
+
+    /**
      * @return array{0: array<int, array<int, mixed>>, 1: StyledReportExport}
      */
     private function buildDetailReportExportConfig(array $data, ?Request $request = null): array
     {
-        $logs = $this->filterTransactionLogs($data['details']['logs'] ?? [], $request);
+        $logs = $this->expandTransactionLogItems(
+            $this->filterTransactionLogs($data['details']['logs'] ?? [], $request)
+        );
         $rows = [
             ['Report Detail Transaksi'],
             ['Kendaraan', $data['vehicleBtnLabel']],
@@ -1094,7 +1159,7 @@ class ReportController extends Controller
 
         $dataCount = count($logs);
         $totalRow  = 6 + $dataCount;
-        $rows[] = ['', '', '', '', '', '', '', 'TOTAL NET (' . $dataCount . ' Transaksi)', $netTotal, '', '', '', '', ''];
+        $rows[] = ['', '', '', '', '', '', '', 'TOTAL NET (' . $dataCount . ' Item)', $netTotal, '', '', '', '', ''];
 
         $export = new StyledReportExport(
             sheetTitle: 'Detail Transaksi',
