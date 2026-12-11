@@ -111,6 +111,8 @@ class IncomeController extends Controller
      */
     public function store(Request $request)
     {
+        Income::ensurePaymentMethodColumnExists();
+
         $user = auth()->user();
         $vehicle = Vehicle::findOrFail($request->vehicle_id);
 
@@ -127,6 +129,7 @@ class IncomeController extends Controller
             'type' => 'required|string|max:255',
             'amount' => 'required|numeric|min:0',
             'customer_id' => 'nullable|exists:customers,id',
+            'payment_method' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120'
         ]);
@@ -191,6 +194,8 @@ class IncomeController extends Controller
      */
     public function show(Income $income)
     {
+        Income::ensurePaymentMethodColumnExists();
+
         if (auth()->user()?->isInvestor() && (!$income->vehicle_id || !auth()->user()->ownsVehicle((int) $income->vehicle_id))) {
             abort(403, 'Anda hanya dapat melihat data pendapatan untuk kendaraan milik Anda.');
         }
@@ -204,6 +209,8 @@ class IncomeController extends Controller
      */
     public function edit(Income $income)
     {
+        Income::ensurePaymentMethodColumnExists();
+
         $income->load('vehicle');
         $user = auth()->user();
 
@@ -211,12 +218,13 @@ class IncomeController extends Controller
             abort(403, 'Anda tidak memiliki akses ke kendaraan ini.');
         }
 
-        $vehicles    = Vehicle::active()->orderBy('name')->get();
-        $incomeTypes = \App\Models\IncomeType::active()->orderBy('name')->get();
-        $users       = \App\Models\User::active()->orderBy('name')->get();
-        $customers   = Customer::orderBy('name')->get(['id', 'name', 'phone']);
+        $vehicles       = Vehicle::active()->orderBy('name')->get();
+        $incomeTypes    = \App\Models\IncomeType::active()->orderBy('name')->get();
+        $paymentMethods = \App\Models\PaymentMethod::active()->orderBy('name')->get();
+        $users          = \App\Models\User::active()->orderBy('name')->get();
+        $customers      = Customer::orderBy('name')->get(['id', 'name', 'phone']);
 
-        return view('incomes.edit', compact('income', 'vehicles', 'incomeTypes', 'users', 'customers'));
+        return view('incomes.edit', compact('income', 'vehicles', 'incomeTypes', 'paymentMethods', 'users', 'customers'));
     }
 
     /**
@@ -224,20 +232,23 @@ class IncomeController extends Controller
      */
     public function update(Request $request, Income $income)
     {
+        Income::ensurePaymentMethodColumnExists();
+
         $oldVehicleId = $income->vehicle_id;
         $vehicle = Vehicle::findOrFail($request->vehicle_id);
 
         $validated = $request->validate([
-            'vehicle_id'  => 'required|exists:vehicles,id',
-            'income_date' => 'required|date',
-            'income_time' => 'nullable',
-            'odometer'    => 'nullable|numeric|min:0',
-            'type'        => 'required|string|max:255',
-            'amount'      => 'required|numeric|min:0',
-            'user_id'     => 'nullable|exists:users,id',
-            'customer_id' => 'nullable|exists:customers,id',
-            'notes'       => 'nullable|string',
-            'attachment'  => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
+            'vehicle_id'     => 'required|exists:vehicles,id',
+            'income_date'    => 'required|date',
+            'income_time'    => 'nullable',
+            'odometer'       => 'nullable|numeric|min:0',
+            'type'           => 'required|string|max:255',
+            'amount'         => 'required|numeric|min:0',
+            'user_id'        => 'nullable|exists:users,id',
+            'customer_id'    => 'nullable|exists:customers,id',
+            'payment_method' => 'nullable|string|max:255',
+            'notes'          => 'nullable|string',
+            'attachment'     => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
         ]);
 
         if (!empty($validated['odometer'])) {

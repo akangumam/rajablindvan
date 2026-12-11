@@ -432,6 +432,8 @@ class VehicleController extends Controller
         $activities = collect();
 
         if ($includeIncome) {
+            \App\Models\Income::ensurePaymentMethodColumnExists();
+
             foreach ($vehicle->incomes as $income) {
                 $dt = $income->income_date ? Carbon::parse($income->income_date) : $income->created_at;
                 $activities->push([
@@ -444,7 +446,7 @@ class VehicleController extends Controller
                     'date_str'   => $dt ? $dt->format('d M Y') : '-',
                     'odometer'   => $income->odometer,
                     'place'      => null,
-                    'payment'    => null,
+                    'payment'    => $income->payment_method,
                     'note'       => $income->notes ?: $income->description,
                     'amount'     => (float) $income->amount,
                     'is_income'  => true,

@@ -292,6 +292,17 @@
                 </div>
 
                 <div class="info-row">
+                    <div class="info-label">Metode Pembayaran:</div>
+                    <div class="info-value">
+                        @if($income->payment_method)
+                            <strong>{{ $income->payment_method }}</strong>
+                        @else
+                            <span class="empty-value">-</span>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="info-row">
                     <div class="info-label">Penanggung Jawab:</div>
                     <div class="info-value">
                         @if($income->user)

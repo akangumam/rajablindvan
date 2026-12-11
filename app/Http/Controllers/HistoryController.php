@@ -132,6 +132,8 @@ class HistoryController extends Controller
     private function getVehicleHistory($vehicleId, bool $includeIncome = true)
     {
         if ($includeIncome) {
+            Income::ensurePaymentMethodColumnExists();
+
             // Auto-sync any unsynced incomes for this vehicle
             $unsyncedIncomes = Income::where('vehicle_id', $vehicleId)
                 ->whereNotIn('id', function($q) {
@@ -274,8 +276,9 @@ class HistoryController extends Controller
 
         if (str_ends_with($relatedType, 'Income') && isset($incomes[$record->related_id])) {
             $inc = $incomes[$record->related_id];
-            $extra['income_type']   = $extra['income_type'] ?? $inc->type;
-            $extra['time']          = $extra['time'] ?? ($inc->income_time ? substr((string) $inc->income_time, 0, 5) : null);
+            $extra['income_type']    = $extra['income_type'] ?? $inc->type;
+            $extra['payment_method'] = $inc->payment_method ?: ($extra['payment_method'] ?? null);
+            $extra['time']           = $extra['time'] ?? ($inc->income_time ? substr((string) $inc->income_time, 0, 5) : null);
             $extra['user_id']       = $extra['user_id'] ?? $inc->user_id;
             $extra['driver_name']   = $extra['driver_name'] ?? ($inc->user->name ?? ($extra['user_id'] ? ($userNames[$extra['user_id']] ?? null) : null));
             $extra['customer_id']   = $inc->customer_id ?: ($extra['customer_id'] ?? null);
@@ -861,6 +864,8 @@ class HistoryController extends Controller
         ?string $descriptionVal,
         array $attachmentSync
     ): void {
+        Income::ensurePaymentMethodColumnExists();
+
         Income::withoutEvents(function () use ($request, $record, $validated, $extraData, $finalTitle, $descriptionVal, $attachmentSync) {
             $income = Income::find($record->related_id);
             if (!$income) {
@@ -868,14 +873,15 @@ class HistoryController extends Controller
             }
 
             $incomeUpdate = [
-                'income_date' => $validated['date'],
-                'income_time' => $extraData['time'] ?? $income->income_time,
-                'amount'      => $validated['cost'],
-                'type'        => $extraData['income_type'] ?? $finalTitle,
-                'notes'       => $descriptionVal,
-                'description' => $descriptionVal ?? ($extraData['income_type'] ?? $finalTitle),
-                'user_id'     => $extraData['user_id'] ?? $income->user_id,
-                'customer_id' => $request->has('customer_id') ? ($validated['customer_id'] ?: null) : $income->customer_id,
+                'income_date'    => $validated['date'],
+                'income_time'    => $extraData['time'] ?? $income->income_time,
+                'amount'         => $validated['cost'],
+                'type'           => $extraData['income_type'] ?? $finalTitle,
+                'notes'          => $descriptionVal,
+                'description'    => $descriptionVal ?? ($extraData['income_type'] ?? $finalTitle),
+                'user_id'        => $extraData['user_id'] ?? $income->user_id,
+                'customer_id'    => $request->has('customer_id') ? ($validated['customer_id'] ?: null) : $income->customer_id,
+                'payment_method' => $request->has('payment_method') ? ($validated['payment_method'] ?: null) : $income->payment_method,
             ];
             if ($request->has('odometer')) {
                 $incomeUpdate['odometer'] = $validated['odometer'];

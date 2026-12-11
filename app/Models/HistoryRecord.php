@@ -346,7 +346,7 @@ class HistoryRecord extends Model
             'date'         => $income->income_date,
             'extra_data'   => array_filter([
                 'income_type'    => $income->type,
-                'payment_method' => null,
+                'payment_method' => $income->payment_method ?: null,
                 'time'           => $income->income_time,
                 'user_id'        => $income->user_id,
                 'customer_id'    => $income->customer_id,

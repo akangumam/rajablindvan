@@ -2129,7 +2129,7 @@ document.addEventListener('DOMContentLoaded', function() {
             } else if (type === 'income' || relatedType.endsWith('Income')) {
                 incomeSection.style.display = 'block';
                 locWrapper.style.display    = 'none';
-                pmWrapper.style.display     = 'none';
+                pmWrapper.style.display     = 'block';
                 labelCost.innerHTML = '<i class="fas fa-money-bill-wave me-1 text-success"></i>Nilai Pendapatan (Rp) <span class="text-danger">*</span>';
 
                 const incSelect = document.getElementById('edit_income_type');

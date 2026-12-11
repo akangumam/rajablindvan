@@ -289,6 +289,38 @@
                             @enderror
                         </div>
 
+                        <!-- Payment Method -->
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-credit-card me-2 text-primary"></i>
+                                Metode Pembayaran
+                                <span class="text-danger">*</span>
+                            </label>
+                            <select name="payment_method"
+                                    id="incomePaymentMethod"
+                                    class="form-select @error('payment_method') is-invalid @enderror"
+                                    required>
+                                <option value="">Pilih Metode Pembayaran</option>
+                                @php
+                                    $incomePaymentMethods = $paymentMethods ?? \App\Models\PaymentMethod::active()->orderBy('name')->get();
+                                @endphp
+                                @if($incomePaymentMethods->count() > 0)
+                                    @foreach($incomePaymentMethods as $method)
+                                        <option value="{{ $method->name }}" {{ old('payment_method') == $method->name ? 'selected' : '' }}>
+                                            {{ $method->name }}
+                                        </option>
+                                    @endforeach
+                                @else
+                                    <option value="Cash" {{ old('payment_method') == 'Cash' ? 'selected' : '' }}>Cash</option>
+                                    <option value="Transfer Bank" {{ old('payment_method') == 'Transfer Bank' ? 'selected' : '' }}>Transfer Bank</option>
+                                    <option value="Kartu Kredit" {{ old('payment_method') == 'Kartu Kredit' ? 'selected' : '' }}>Kartu Kredit</option>
+                                @endif
+                            </select>
+                            @error('payment_method')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
                         <!-- Notes -->
                         <div class="col-md-12 mb-3">
                             <label class="form-label fw-semibold">
@@ -689,7 +721,8 @@ document.getElementById('incomeForm')?.addEventListener('submit', function(e) {
         { id: 'income_date', name: 'Tanggal' },
         { id: 'income_time', name: 'Waktu' },
         { id: 'incomeTypeSelect', name: 'Jenis Pendapatan' },
-        { id: 'amount', name: 'Nilai Pendapatan' }
+        { id: 'amount', name: 'Nilai Pendapatan' },
+        { id: 'incomePaymentMethod', name: 'Metode Pembayaran' }
     ];
 
     let isValid = true;

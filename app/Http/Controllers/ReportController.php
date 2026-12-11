@@ -719,6 +719,8 @@ class ReportController extends Controller
      */
     private function queryIncomeDetailRows(array $vehicleIds, ?string $startDate, ?string $endDate, array $vehicleMeta = []): array
     {
+        Income::ensurePaymentMethodColumnExists();
+
         $query = Income::with(['vehicle:id,name,license_plate,is_active,ownership_type,investor_id,location_id', 'vehicle.location:id,name', 'customer:id,name', 'user:id,name'])
             ->whereIn('vehicle_id', $vehicleIds)
             ->orderByDesc('created_at')

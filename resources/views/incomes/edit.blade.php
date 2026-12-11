@@ -154,6 +154,34 @@
                             </select>
                         </div>
 
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Metode Pembayaran</label>
+                            <select name="payment_method" id="incomePaymentMethod" class="form-select @error('payment_method') is-invalid @enderror">
+                                <option value="">Pilih Metode Pembayaran</option>
+                                @php
+                                    $currentPm = old('payment_method', $income->payment_method);
+                                    $editPaymentMethods = $paymentMethods ?? \App\Models\PaymentMethod::active()->orderBy('name')->get();
+                                @endphp
+                                @if($currentPm && !$editPaymentMethods->contains('name', $currentPm))
+                                    <option value="{{ $currentPm }}" selected>{{ $currentPm }}</option>
+                                @endif
+                                @if($editPaymentMethods->count() > 0)
+                                    @foreach($editPaymentMethods as $method)
+                                        <option value="{{ $method->name }}" {{ $currentPm == $method->name ? 'selected' : '' }}>
+                                            {{ $method->name }}
+                                        </option>
+                                    @endforeach
+                                @else
+                                    <option value="Cash" {{ $currentPm == 'Cash' ? 'selected' : '' }}>Cash</option>
+                                    <option value="Transfer Bank" {{ $currentPm == 'Transfer Bank' ? 'selected' : '' }}>Transfer Bank</option>
+                                    <option value="Kartu Kredit" {{ $currentPm == 'Kartu Kredit' ? 'selected' : '' }}>Kartu Kredit</option>
+                                @endif
+                            </select>
+                            @error('payment_method')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
                         <div class="col-12 mb-3">
                             <label class="form-label fw-semibold">Catatan</label>
                             <textarea name="notes" class="form-control" rows="3" placeholder="Catatan tambahan...">{{ old('notes', $income->notes ?? $income->description) }}</textarea>
