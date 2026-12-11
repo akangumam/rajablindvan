@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Exports\StyledReportExport;
 use App\Models\Customer;
 use App\Support\ImageOptimizer;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
 
 class CustomerController extends Controller
 {
@@ -15,13 +19,120 @@ class CustomerController extends Controller
      */
     public function index(Request $request)
     {
+        [$query, $sortBy, $sortOrder] = $this->buildCustomerQuery($request);
+
+        $customers = $query->paginate(20)->appends($request->except(['page', 'partial']));
+
+        if ($request->ajax() || $request->boolean('partial')) {
+            return view('customers.partials._list', compact('customers', 'sortBy', 'sortOrder'));
+        }
+
+        return view('customers.index', compact('customers', 'sortBy', 'sortOrder'));
+    }
+
+    /**
+     * Download filtered/sorted customer list as styled Excel (.xlsx) or CSV.
+     */
+    public function download(Request $request)
+    {
+        [$query] = $this->buildCustomerQuery($request);
+        $customers = $query->get();
+
+        $customerIds = $customers->pluck('id')->all();
+        $orderCounts = empty($customerIds) ? collect() : DB::table('orders')
+            ->whereIn('customer_id', $customerIds)
+            ->selectRaw("customer_id, COUNT(*) as total_orders, SUM(CASE WHEN LOWER(status) = 'active' THEN 1 ELSE 0 END) as active_orders")
+            ->groupBy('customer_id')
+            ->get()
+            ->keyBy('customer_id');
+
+        $search = trim((string) $request->input('search', ''));
+        $rows = [
+            ['DAFTAR PELANGGAN - RAJA FLEET'],
+            ['Filter Pencarian', $search !== '' ? $search : 'Semua Pelanggan'],
+            ['Tanggal Cetak', date('d M Y H:i')],
+            [],
+            ['No', 'Company Name', 'Company Address', 'PIC Name', 'Contact Number', 'Status Aktif', 'Order Aktif', 'Total Order', 'Terdaftar Sejak'],
+        ];
+
+        $totActive = 0;
+        $totOrders = 0;
+        foreach ($customers as $idx => $cust) {
+            $stats = $orderCounts->get($cust->id);
+            $act   = (int) ($stats->active_orders ?? 0);
+            $tot   = (int) ($stats->total_orders ?? 0);
+            $totActive += $act;
+            $totOrders += $tot;
+
+            $rows[] = [
+                $idx + 1,
+                $cust->company_name ?: $cust->name,
+                $cust->company_address ?: '-',
+                $cust->pic_name ?: '-',
+                $cust->contact_number ?: ($cust->phone ?: '-'),
+                $cust->is_active ? 'Ya' : 'Tidak',
+                $act,
+                $tot,
+                $cust->created_at ? Carbon::parse($cust->created_at)->format('d M Y') : '-',
+            ];
+        }
+
+        $count       = $customers->count();
+        $lastDataRow = 5 + $count;
+        $totalRow    = 6 + $count;
+        $rows[]      = ['', 'TOTAL (' . $count . ' Pelanggan)', '', '', '', '', $totActive, $totOrders, ''];
+
+        $stamp = date('Ymd-His');
+        if ($request->input('format') === 'csv') {
+            $filename = "daftar-pelanggan-{$stamp}.csv";
+            return response()->streamDownload(function () use ($rows) {
+                $out = fopen('php://output', 'w');
+                fwrite($out, "\xEF\xBB\xBF");
+                foreach ($rows as $r) {
+                    fputcsv($out, $r);
+                }
+                fclose($out);
+            }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+
+        $export = new StyledReportExport(
+            sheetTitle: 'Daftar Pelanggan',
+            rows: $rows,
+            headerRows: [5],
+            totalRows: [$totalRow],
+            tables: [['startRow' => 5, 'endRow' => $totalRow, 'colCount' => 9]],
+            integerRanges: ['G' => [6, $totalRow], 'H' => [6, $totalRow]],
+            centerRanges: ['A' => [6, $lastDataRow], 'F' => [6, $lastDataRow], 'I' => [6, $lastDataRow]],
+            stringColumns: ['E'],
+            dataStartRow: 6,
+            autoFilterRange: $count > 0 ? "A5:I{$lastDataRow}" : null,
+            freezePaneCell: 'A6',
+            wrapColumns: ['C'],
+            mergeRanges: ['A1:I1', 'B2:I2', 'B3:I3']
+        );
+
+        $binary = Excel::raw($export, \Maatwebsite\Excel\Excel::XLSX);
+
+        return response($binary, 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="daftar-pelanggan-' . $stamp . '.xlsx"',
+            'Cache-Control'       => 'max-age=0',
+        ]);
+    }
+
+    /**
+     * Build shared Customer search & sort query used by index() and download().
+     *
+     * @return array{0: \Illuminate\Database\Eloquent\Builder, 1: string, 2: string}
+     */
+    private function buildCustomerQuery(Request $request): array
+    {
         $query = Customer::with('rentals');
 
-        // Search functionality (includes company address & active status)
         $search = trim((string) $request->input('search', ''));
         if ($search !== '') {
             $lowerSearch = strtolower($search);
-            $query->where(function($q) use ($search, $lowerSearch) {
+            $query->where(function ($q) use ($search, $lowerSearch) {
                 $q->where('company_name', 'like', "%{$search}%")
                   ->orWhere('company_address', 'like', "%{$search}%")
                   ->orWhere('pic_name', 'like', "%{$search}%")
@@ -37,7 +148,6 @@ class CustomerController extends Controller
             });
         }
 
-        // Sorting — whitelist kolom yang boleh diurutkan
         $allowedSortColumns = ['company_name', 'company_address', 'pic_name', 'contact_number', 'is_active', 'name', 'created_at'];
         $allowedSortOrders  = ['asc', 'desc'];
 
@@ -53,13 +163,7 @@ class CustomerController extends Controller
             $query->orderBy($sortBy, $sortOrder);
         }
 
-        $customers = $query->paginate(20)->appends($request->except(['page', 'partial']));
-
-        if ($request->ajax() || $request->boolean('partial')) {
-            return view('customers.partials._list', compact('customers', 'sortBy', 'sortOrder'));
-        }
-
-        return view('customers.index', compact('customers', 'sortBy', 'sortOrder'));
+        return [$query, $sortBy, $sortOrder];
     }
 
     /**

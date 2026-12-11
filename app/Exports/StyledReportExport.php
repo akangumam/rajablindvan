@@ -6,6 +6,7 @@ use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
@@ -22,7 +23,8 @@ class StyledReportExport extends DefaultValueBinder implements
     WithTitle,
     ShouldAutoSize,
     WithEvents,
-    WithCustomValueBinder
+    WithCustomValueBinder,
+    WithStrictNullComparison
 {
     private const CURRENCY_FORMAT = '"Rp "#,##0;-"Rp "#,##0;"Rp "0';
     private const INTEGER_FORMAT = '#,##0';

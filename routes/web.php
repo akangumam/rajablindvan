@@ -200,6 +200,9 @@ Route::middleware(['auth', LocationFilter::class])->group(function () {
     Route::get('customers', [\App\Http\Controllers\CustomerController::class, 'index'])
         ->name('customers.index')
         ->middleware('role:super_admin,admin,manager,operator');
+    Route::get('customers/download', [\App\Http\Controllers\CustomerController::class, 'download'])
+        ->name('customers.download')
+        ->middleware('role:super_admin,admin,manager,operator');
     Route::middleware(['role:super_admin,admin,manager'])->group(function () {
         Route::get('customers/create', [\App\Http\Controllers\CustomerController::class, 'create'])
             ->name('customers.create');

@@ -481,7 +481,7 @@
     }
 </style>
 
-<div class="page-header">
+<div class="page-header flex-wrap gap-3">
     <div>
         <h1 class="page-title">
             <i class="fas fa-users"></i>
@@ -489,11 +489,20 @@
         </h1>
         <p class="page-subtitle">{{ __('common.manage_customer_info') }}</p>
     </div>
-    @if(auth()->user()->canManageCustomers())
-    <a href="{{ route('customers.create') }}" class="btn btn-primary">
-        <i class="fas fa-plus-circle"></i> {{ __('common.add_new_customer') }}
-    </a>
-    @endif
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ route('customers.download', request()->only(['search', 'sort_by', 'sort_order'])) }}"
+           id="btnDownloadCustomers"
+           class="btn btn-outline-success d-inline-flex align-items-center gap-2"
+           title="Download daftar pelanggan (Excel .xlsx)">
+            <i class="fas fa-file-excel"></i>
+            <span>Download List Pelanggan</span>
+        </a>
+        @if(auth()->user()->canManageCustomers())
+        <a href="{{ route('customers.create') }}" class="btn btn-primary d-inline-flex align-items-center gap-2">
+            <i class="fas fa-plus-circle"></i> {{ __('common.add_new_customer') }}
+        </a>
+        @endif
+    </div>
 </div>
 
 @if(session('success'))
@@ -544,6 +553,25 @@
 
 @push('scripts')
 <script>
+document.addEventListener('DOMContentLoaded', function () {
+    const downloadBtn = document.getElementById('btnDownloadCustomers');
+    if (downloadBtn) {
+        downloadBtn.addEventListener('click', function () {
+            const base = @js(route('customers.download'));
+            const cur = new URLSearchParams(window.location.search);
+            const searchVal = (document.getElementById('customerSearch')?.value || '').trim();
+            const out = new URLSearchParams();
+            if (searchVal !== '') {
+                out.set('search', searchVal);
+            }
+            if (cur.get('sort_by')) out.set('sort_by', cur.get('sort_by'));
+            if (cur.get('sort_order')) out.set('sort_order', cur.get('sort_order'));
+            const qs = out.toString();
+            downloadBtn.setAttribute('href', qs ? (base + '?' + qs) : base);
+        });
+    }
+});
+
 function confirmDelete(event, customerName) {
     return window.confirmFormSubmit(event, {
         title: @js(__('customer.delete_customer')),
