@@ -123,6 +123,8 @@ class VehicleController extends Controller
                 'brand' => 'required|string|max:255',
                 'model' => 'required|string|max:255',
                 'year' => 'nullable|string|max:4',
+                'purchase_price' => 'nullable|numeric|min:0',
+                'purchase_year' => 'nullable|integer|min:1980|max:' . (date('Y') + 1),
                 'license_plate' => 'nullable|string|max:20',
                 'vehicle_type' => 'nullable|string|max:255',
                 'chassis_number' => 'nullable|string|max:255',
@@ -179,8 +181,8 @@ class VehicleController extends Controller
                 $validated['investor_id'] = null;
             }
 
-            // Handle cover photo upload
-            Vehicle::ensurePhotoColumnExists();
+            // Handle cover photo & extended columns
+            Vehicle::ensureExtendedColumnsExist();
             if ($request->hasFile('cover_photo')) {
                 $coverFile = $request->file('cover_photo');
                 $validated['photo_path'] = ImageOptimizer::storeOptimized($coverFile, 'vehicle_photos', 1280, 82);
@@ -537,6 +539,8 @@ class VehicleController extends Controller
             'brand' => 'required|string|max:255',
             'model' => 'required|string|max:255',
             'year' => 'nullable|string|max:4',
+            'purchase_price' => 'nullable|numeric|min:0',
+            'purchase_year' => 'nullable|integer|min:1980|max:' . (date('Y') + 1),
             'license_plate' => 'nullable|string|max:20|unique:vehicles,license_plate,' . $vehicle->id,
             'vehicle_type' => 'nullable|string|max:255',
             'chassis_number' => 'nullable|string|max:255',
@@ -590,8 +594,8 @@ class VehicleController extends Controller
         }
         unset($validated['new_location_name']);
 
-        // Handle cover photo removal / upload
-        Vehicle::ensurePhotoColumnExists();
+        // Handle cover photo removal / upload & extended columns
+        Vehicle::ensureExtendedColumnsExist();
         if ($request->boolean('remove_cover_photo') && $vehicle->photo_path) {
             Storage::disk('public')->delete($vehicle->photo_path);
             $validated['photo_path'] = null;

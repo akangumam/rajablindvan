@@ -146,6 +146,16 @@
                 <div class="info-value">{{ $vehicle->year }}</div>
             </div>
             <div class="info-row">
+                <div class="info-label">Tahun Perolehan</div>
+                <div class="info-value">{{ $vehicle->purchase_year ?? '-' }}</div>
+            </div>
+            @if(auth()->user()?->canViewFinancials())
+            <div class="info-row">
+                <div class="info-label">Harga Perolehan</div>
+                <div class="info-value">{{ $vehicle->purchase_price > 0 ? 'Rp ' . number_format($vehicle->purchase_price, 0, ',', '.') : '-' }}</div>
+            </div>
+            @endif
+            <div class="info-row">
                 <div class="info-label">License Plate</div>
                 <div class="info-value"><strong>{{ $vehicle->license_plate }}</strong></div>
             </div>

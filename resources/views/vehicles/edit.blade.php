@@ -282,6 +282,8 @@
                 </div>
             </div>
 
+            @include('vehicles.partials._acquisition-fields', ['vehicle' => $vehicle])
+
             <!-- Row 3.5: Ownership / Kepemilikan -->
             <div class="row">
                 <div class="col-md-6 mb-4">

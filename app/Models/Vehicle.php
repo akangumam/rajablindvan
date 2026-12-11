@@ -10,13 +10,15 @@ use Illuminate\Support\Facades\Schema;
 
 class Vehicle extends Model
 {
-    protected static bool $photoColumnChecked = false;
+    protected static bool $extendedColumnsChecked = false;
 
     protected $fillable = [
         'name',
         'brand',
         'model',
         'year',
+        'purchase_price',
+        'purchase_year',
         'license_plate',
         'vehicle_type',
         'chassis_number',
@@ -46,6 +48,8 @@ class Vehicle extends Model
     ];
 
     protected $casts = [
+        'purchase_price' => 'decimal:2',
+        'purchase_year' => 'integer',
         'tank_capacity' => 'decimal:2',
         'odometer' => 'decimal:2',
         'is_active' => 'boolean',
@@ -333,24 +337,49 @@ class Vehicle extends Model
     }
 
     /**
-     * Ensure vehicles.photo_path column exists on deployments before migrate runs.
+     * Ensure newly added vehicle columns (photo_path, purchase_price, purchase_year) exist before writes.
      */
-    public static function ensurePhotoColumnExists(): void
+    public static function ensureExtendedColumnsExist(): void
     {
-        if (static::$photoColumnChecked) {
+        if (static::$extendedColumnsChecked) {
             return;
         }
-        static::$photoColumnChecked = true;
+        static::$extendedColumnsChecked = true;
 
         try {
-            if (Schema::hasTable('vehicles') && !Schema::hasColumn('vehicles', 'photo_path')) {
-                Schema::table('vehicles', function (Blueprint $table) {
-                    $table->string('photo_path')->nullable()->after('barcode_path');
+            if (!Schema::hasTable('vehicles')) {
+                return;
+            }
+
+            $needPhoto = !Schema::hasColumn('vehicles', 'photo_path');
+            $needPrice = !Schema::hasColumn('vehicles', 'purchase_price');
+            $needYear  = !Schema::hasColumn('vehicles', 'purchase_year');
+
+            if ($needPhoto || $needPrice || $needYear) {
+                Schema::table('vehicles', function (Blueprint $table) use ($needPhoto, $needPrice, $needYear) {
+                    if ($needPhoto) {
+                        $table->string('photo_path')->nullable()->after('barcode_path');
+                    }
+                    if ($needPrice) {
+                        $table->decimal('purchase_price', 15, 2)->nullable()->after('year');
+                    }
+                    if ($needYear) {
+                        $afterCol = $needPrice || Schema::hasColumn('vehicles', 'purchase_price') ? 'purchase_price' : 'year';
+                        $table->unsignedSmallInteger('purchase_year')->nullable()->after($afterCol);
+                    }
                 });
             }
         } catch (\Throwable $e) {
             // Non-fatal fallback
         }
+    }
+
+    /**
+     * Backward-compatible alias for ensureExtendedColumnsExist().
+     */
+    public static function ensurePhotoColumnExists(): void
+    {
+        static::ensureExtendedColumnsExist();
     }
 
     /**

@@ -1035,6 +1035,10 @@
                             <div class="v2-spec-val">{{ $vehicle->year ?? '-' }}</div>
                         </div>
                         <div>
+                            <div class="v2-spec-label">Tahun Perolehan</div>
+                            <div class="v2-spec-val">{{ $vehicle->purchase_year ?? '-' }}</div>
+                        </div>
+                        <div>
                             <div class="v2-spec-label">Tipe</div>
                             <div class="v2-spec-val">{{ $vehicle->vehicle_type ?? '-' }}</div>
                         </div>
@@ -1075,6 +1079,10 @@
                             <div class="v2-spec-val">{{ $vehicle->ownership_type === 'investor' ? 'Investor Owned' : 'Company Owned' }}</div>
                         </div>
                         @if(auth()->user()->canViewFinancials())
+                        <div>
+                            <div class="v2-spec-label">Harga Perolehan</div>
+                            <div class="v2-spec-val">{{ $vehicle->purchase_price > 0 ? 'Rp ' . number_format($vehicle->purchase_price, 0, ',', '.') : '-' }}</div>
+                        </div>
                         <div>
                             <div class="v2-spec-label">Tarif Harian</div>
                             <div class="v2-spec-val">{{ $vehicle->daily_rental_rate > 0 ? 'Rp ' . number_format($vehicle->daily_rental_rate, 0, ',', '.') : '-' }}</div>
