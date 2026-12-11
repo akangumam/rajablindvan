@@ -43,17 +43,17 @@
         </ul>
 
         <div class="rp-topbar-actions">
-            <button type="button" class="v2-btn" id="btnExportGeneral" title="Download ringkasan & kinerja kendaraan (CSV/Excel)">
+            <button type="button" class="v2-btn" id="btnExportGeneral" title="Download ringkasan & kinerja kendaraan (Excel .xlsx)">
                 <i class="fas fa-file-excel text-success"></i>
                 <span>Export Report</span>
             </button>
-            <button type="button" class="v2-btn d-none" id="btnExportDetail" title="Download detail transaksi terfilter (CSV/Excel)">
-                <i class="fas fa-download text-primary"></i>
+            <button type="button" class="v2-btn d-none" id="btnExportDetail" title="Download detail transaksi terfilter (Excel .xlsx)">
+                <i class="fas fa-file-excel text-success"></i>
                 <span>Export Detail</span>
             </button>
-            <button type="button" class="v2-btn d-none" id="btnExportVehicle" title="Download data lengkap semua kendaraan terpilih (CSV/Excel)">
+            <button type="button" class="v2-btn d-none" id="btnExportVehicle" title="Download data lengkap semua kendaraan terpilih (Excel .xlsx)">
                 <i class="fas fa-file-excel text-success"></i>
-                <span>Export CSV</span>
+                <span>Export Excel</span>
             </button>
         </div>
     </div>

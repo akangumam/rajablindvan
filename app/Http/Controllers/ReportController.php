@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\CustomersExport;
 use App\Exports\FinancialReportExport;
 use App\Exports\RentalsExport;
+use App\Exports\StyledReportExport;
 use App\Exports\VehiclesExport;
 use App\Http\Middleware\LocationFilter;
 use App\Models\Expense;
@@ -660,183 +661,313 @@ class ReportController extends Controller
     }
 
     /**
-     * Download filtered Performance Report summary & per-vehicle table as Excel-compatible CSV.
+     * Download filtered Performance Report summary & per-vehicle table as styled Excel (.xlsx) or CSV.
      */
     public function downloadGeneral(Request $request)
     {
         $data = $this->buildPerformanceReportData($request);
-        $filename = 'performance-report-' . date('Ymd-His') . '.csv';
+        [$rows, $export] = $this->buildGeneralReportExportConfig($data);
 
-        return response()->streamDownload(function () use ($data) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-
-            fputcsv($out, ['Performance Report - Raja Fleet']);
-            fputcsv($out, ['Kendaraan', $data['vehicleBtnLabel']]);
-            fputcsv($out, ['Periode', $data['periodLabel']]);
-            fputcsv($out, []);
-
-            fputcsv($out, ['Ringkasan Keuangan', 'Nominal (Rp)', 'Persentase thd Pendapatan']);
-            $pie = $data['pie'];
-            fputcsv($out, ['Total Pendapatan', $data['summary']['total_income'], $pie['total_income_pct'] . '%']);
-            fputcsv($out, ['Service', $data['summary']['service_cost'], $pie['service_pct'] . '%']);
-            fputcsv($out, ['Pengeluaran', $data['summary']['expense_cost'], $pie['expense_pct'] . '%']);
-            fputcsv($out, ['Total Biaya (Service + Pengeluaran)', $data['summary']['total_cost'], '']);
-            fputcsv($out, ['Laba / Rugi (Total Pendapatan - Total Biaya)', $data['summary']['profit'], $pie['profit_pct'] . '%']);
-            fputcsv($out, []);
-
-            fputcsv($out, ['No', 'Kepemilikan', 'Nama Panggilan', 'No. Plat', 'Status', 'Total Pendapatan', 'Service', 'Pengeluaran', 'Total Biaya', 'Laba / Rugi']);
-            foreach ($data['vehicleRows'] as $idx => $row) {
-                fputcsv($out, [
-                    $idx + 1,
-                    $row['ownership_label'],
-                    $row['name'],
-                    $row['license_plate'],
-                    $row['is_active'] ? 'Aktif' : 'Nonaktif',
-                    $row['income'],
-                    $row['service'],
-                    $row['expense'],
-                    $row['total_cost'],
-                    $row['profit'],
-                ]);
-            }
-            fputcsv($out, [
-                '',
-                'TOTAL',
-                '',
-                '',
-                '',
-                $data['summary']['total_income'],
-                $data['summary']['service_cost'],
-                $data['summary']['expense_cost'],
-                $data['summary']['total_cost'],
-                $data['summary']['profit'],
-            ]);
-
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return $this->respondWithReportDownload($request, 'performance-report', $export, $rows);
     }
 
     /**
-     * Download filtered transaction details as Excel-compatible CSV.
+     * Download filtered transaction details as styled Excel (.xlsx) or CSV.
      */
     public function downloadDetail(Request $request)
     {
         $data = $this->buildPerformanceReportData($request);
-        $filename = 'detail-transaksi-report-' . date('Ymd-His') . '.csv';
+        [$rows, $export] = $this->buildDetailReportExportConfig($data);
 
-        return response()->streamDownload(function () use ($data) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-
-            fputcsv($out, ['Detail Transaksi Performance Report']);
-            fputcsv($out, ['Kendaraan', $data['vehicleBtnLabel']]);
-            fputcsv($out, ['Periode', $data['periodLabel']]);
-            fputcsv($out, []);
-            fputcsv($out, ['Jenis', 'Tanggal', 'Kendaraan', 'Plat Nomor', 'Kategori / Pelanggan', 'Keterangan', 'Nominal (Rp)']);
-
-            foreach ($data['details']['incomes'] as $item) {
-                fputcsv($out, ['Pendapatan', $item['date'], $item['vehicle'], $item['plate'], $item['type'] . ($item['customer'] !== '-' ? ' (' . $item['customer'] . ')' : ''), $item['notes'], $item['amount']]);
-            }
-            foreach ($data['details']['services'] as $item) {
-                fputcsv($out, ['Service', $item['date'], $item['vehicle'], $item['plate'], $item['type'], $item['description'], -$item['amount']]);
-            }
-            foreach ($data['details']['expenses'] as $item) {
-                fputcsv($out, ['Pengeluaran', $item['date'], $item['vehicle'], $item['plate'], $item['category'], $item['description'], -$item['amount']]);
-            }
-
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return $this->respondWithReportDownload($request, 'detail-transaksi-report', $export, $rows);
     }
 
     /**
-     * Download CSV/Excel Vehicle Report (all PDF fields + Harga Perolehan & Tahun Perolehan).
+     * Download Vehicle Report (all PDF fields + Harga Perolehan & Tahun Perolehan) as styled Excel (.xlsx) or CSV.
      */
     public function downloadVehicle(Request $request)
     {
         $data = $this->buildPerformanceReportData($request);
-        $filename = 'vehicle-report-' . date('Ymd-His') . '.csv';
+        [$rows, $export] = $this->buildVehicleReportExportConfig($data);
 
-        return response()->streamDownload(function () use ($data) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
+        return $this->respondWithReportDownload($request, 'vehicle-report', $export, $rows);
+    }
 
-            fputcsv($out, ['Vehicle Report - Raja Fleet']);
-            fputcsv($out, ['Kendaraan', $data['vehicleBtnLabel']]);
-            fputcsv($out, ['Tanggal Cetak', date('d M Y H:i')]);
-            fputcsv($out, []);
-            fputcsv($out, [
-                'No',
-                'Vehicle Name',
-                'License Plate',
-                'Kepemilikan',
-                'Lokasi',
-                'Status',
-                'Brand',
-                'Type',
-                'Model',
-                'Year',
-                'Tahun Perolehan',
-                'Harga Perolehan (Rp)',
-                'Color',
-                'Chassis Number',
-                'Engine Number',
-                'STNK Number',
-                'STNK Expiry Date',
-                'KIR Number',
-                'KIR Expiry Date',
-                'GPS Expiry Date',
-                'Engine Type',
-                'Transmission',
-                'Tank Capacity (L)',
-                'Latest Odometer (km)',
-                'Total Fuel Fills',
-                'Avg Consumption (km/L)',
-                'Total Maintenance',
-                'Fuel Cost (Rp)',
-                'Cost Maintenance (Rp)',
-                'Total Expenses (Rp)',
-                'Notes',
-            ]);
+    private function respondWithReportDownload(Request $request, string $prefix, StyledReportExport $export, array $csvRows)
+    {
+        $stamp = date('Ymd-His');
+        if ($request->input('format') === 'csv') {
+            $filename = "{$prefix}-{$stamp}.csv";
+            return response()->streamDownload(function () use ($csvRows) {
+                $out = fopen('php://output', 'w');
+                fwrite($out, "\xEF\xBB\xBF");
+                foreach ($csvRows as $row) {
+                    fputcsv($out, $row);
+                }
+                fclose($out);
+            }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
 
-            foreach ($data['vehicleDetails'] as $index => $row) {
-                fputcsv($out, [
-                    $index + 1,
-                    $row['name'],
-                    $row['license_plate'],
-                    $row['ownership_label'],
-                    $row['location_name'],
-                    $row['status_label'],
-                    $row['brand'],
-                    $row['vehicle_type'],
-                    $row['model'],
-                    $row['year'] ?? '-',
-                    $row['purchase_year'] ?? '-',
-                    $row['purchase_price'] !== null ? $row['purchase_price'] : '-',
-                    $row['color'],
-                    $row['chassis_number'],
-                    $row['engine_number'],
-                    $row['stnk_number'],
-                    $row['stnk_expiry_date'],
-                    $row['kir_number'],
-                    $row['kir_expiry_date'],
-                    $row['gps_expiry_date'],
-                    $row['engine_type'],
-                    $row['transmission'],
-                    $row['tank_capacity'] !== null ? $row['tank_capacity'] : '-',
-                    $row['latest_odometer'],
-                    $row['total_fuel_fills'],
-                    $row['avg_fuel_efficiency'],
-                    $row['total_maintenance'],
-                    $row['fuel_cost'],
-                    $row['maintenance_cost'],
-                    $row['total_expenses'],
-                    $row['notes'],
-                ]);
-            }
+        $filename = "{$prefix}-{$stamp}.xlsx";
+        $binary = Excel::raw($export, \Maatwebsite\Excel\Excel::XLSX);
 
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return response($binary, 200, [
+            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Cache-Control'       => 'max-age=0',
+        ]);
+    }
+
+    /**
+     * @return array{0: array<int, array<int, mixed>>, 1: StyledReportExport}
+     */
+    private function buildGeneralReportExportConfig(array $data): array
+    {
+        $pie = $data['pie'];
+        $summary = $data['summary'];
+        $rows = [
+            ['PERFORMANCE REPORT - RAJA FLEET'],
+            ['Kendaraan', $data['vehicleBtnLabel']],
+            ['Periode', $data['periodLabel']],
+            [],
+            ['Ringkasan Keuangan', '', 'Nominal (Rp)', 'Persentase thd Pendapatan'],
+            ['Total Pendapatan', '', $summary['total_income'], $pie['total_income_pct'] . '%'],
+            ['Service', '', $summary['service_cost'], $pie['service_pct'] . '%'],
+            ['Pengeluaran', '', $summary['expense_cost'], $pie['expense_pct'] . '%'],
+            ['Total Biaya (Service + Pengeluaran)', '', $summary['total_cost'], '-'],
+            ['Laba / Rugi (Total Pendapatan - Total Biaya)', '', $summary['profit'], $pie['profit_pct'] . '%'],
+            [],
+            ['No', 'Kepemilikan', 'Nama Panggilan', 'No. Plat', 'Status', 'Total Pendapatan (Rp)', 'Service (Rp)', 'Pengeluaran (Rp)', 'Total Biaya (Rp)', 'Laba / Rugi (Rp)'],
+        ];
+
+        $vehStart = 13;
+        foreach ($data['vehicleRows'] as $idx => $row) {
+            $rows[] = [
+                $idx + 1,
+                $row['ownership_label'],
+                $row['name'],
+                $row['license_plate'],
+                $row['is_active'] ? 'Aktif' : 'Nonaktif',
+                $row['income'],
+                $row['service'],
+                $row['expense'],
+                $row['total_cost'],
+                $row['profit'],
+            ];
+        }
+
+        $totalRow = $vehStart + count($data['vehicleRows']);
+        $rows[] = [
+            '',
+            'TOTAL',
+            '',
+            '',
+            '',
+            $summary['total_income'],
+            $summary['service_cost'],
+            $summary['expense_cost'],
+            $summary['total_cost'],
+            $summary['profit'],
+        ];
+
+        $export = new StyledReportExport(
+            sheetTitle: 'Performance Report',
+            rows: $rows,
+            headerRows: [5, 12],
+            totalRows: [$totalRow],
+            tables: [
+                ['startRow' => 5, 'endRow' => 10, 'colCount' => 4],
+                ['startRow' => 12, 'endRow' => $totalRow, 'colCount' => 10],
+            ],
+            currencyRanges: [
+                'C' => [6, 10],
+                'F' => [$vehStart, $totalRow],
+                'G' => [$vehStart, $totalRow],
+                'H' => [$vehStart, $totalRow],
+                'I' => [$vehStart, $totalRow],
+                'J' => [$vehStart, $totalRow],
+            ],
+            integerRanges: ['A' => [$vehStart, $totalRow - 1]],
+            centerRanges: [
+                'D' => [6, 10],
+                'A' => [$vehStart, $totalRow - 1],
+                'E' => [$vehStart, $totalRow - 1],
+            ],
+            stringColumns: ['D'],
+            dataStartRow: $vehStart,
+            mergeRanges: ['A1:J1', 'B2:J2', 'B3:J3', 'A5:B5', 'A6:B6', 'A7:B7', 'A8:B8', 'A9:B9', 'A10:B10']
+        );
+
+        return [$rows, $export];
+    }
+
+    /**
+     * @return array{0: array<int, array<int, mixed>>, 1: StyledReportExport}
+     */
+    private function buildDetailReportExportConfig(array $data): array
+    {
+        $rows = [
+            ['DETAIL TRANSAKSI REPORT - RAJA FLEET'],
+            ['Kendaraan', $data['vehicleBtnLabel']],
+            ['Periode', $data['periodLabel']],
+            [],
+            ['Jenis', 'Tanggal', 'Kendaraan', 'Plat Nomor', 'Kategori / Pelanggan', 'Keterangan', 'Nominal (Rp)'],
+        ];
+
+        $netTotal = 0.0;
+        foreach ($data['details']['incomes'] as $item) {
+            $amt = (float) $item['amount'];
+            $netTotal += $amt;
+            $label = $item['type'] . ($item['customer'] !== '-' ? ' (' . $item['customer'] . ')' : '');
+            $rows[] = ['Pendapatan', $item['date'], $item['vehicle'], $item['plate'], $label, $item['notes'], $amt];
+        }
+        foreach ($data['details']['services'] as $item) {
+            $amt = (float) $item['amount'];
+            $netTotal -= $amt;
+            $rows[] = ['Service', $item['date'], $item['vehicle'], $item['plate'], $item['type'], $item['description'], -$amt];
+        }
+        foreach ($data['details']['expenses'] as $item) {
+            $amt = (float) $item['amount'];
+            $netTotal -= $amt;
+            $rows[] = ['Pengeluaran', $item['date'], $item['vehicle'], $item['plate'], $item['category'], $item['description'], -$amt];
+        }
+
+        $dataCount = count($rows) - 5;
+        $totalRow = 6 + $dataCount;
+        $rows[] = ['', '', '', '', '', 'TOTAL NET', $netTotal];
+
+        $export = new StyledReportExport(
+            sheetTitle: 'Detail Transaksi',
+            rows: $rows,
+            headerRows: [5],
+            totalRows: [$totalRow],
+            tables: [['startRow' => 5, 'endRow' => $totalRow, 'colCount' => 7]],
+            currencyRanges: ['G' => [6, $totalRow]],
+            centerRanges: ['A' => [6, 5 + $dataCount], 'B' => [6, 5 + $dataCount]],
+            stringColumns: ['D'],
+            dataStartRow: 6,
+            autoFilterRange: $dataCount > 0 ? 'A5:G' . (5 + $dataCount) : null,
+            freezePaneCell: 'A6',
+            wrapColumns: ['F'],
+            mergeRanges: ['A1:G1', 'B2:G2', 'B3:G3']
+        );
+
+        return [$rows, $export];
+    }
+
+    /**
+     * @return array{0: array<int, array<int, mixed>>, 1: StyledReportExport}
+     */
+    private function buildVehicleReportExportConfig(array $data): array
+    {
+        $rows = [
+            ['VEHICLE REPORT - RAJA FLEET'],
+            ['Kendaraan', $data['vehicleBtnLabel']],
+            ['Tanggal Cetak', date('d M Y H:i')],
+            [],
+            [
+                'No', 'Vehicle Name', 'License Plate', 'Kepemilikan', 'Lokasi', 'Status',
+                'Brand', 'Type', 'Model', 'Year', 'Tahun Perolehan', 'Harga Perolehan (Rp)',
+                'Color', 'Chassis Number', 'Engine Number', 'STNK Number', 'STNK Expiry Date',
+                'KIR Number', 'KIR Expiry Date', 'GPS Expiry Date', 'Engine Type', 'Transmission',
+                'Tank Capacity (L)', 'Latest Odometer (km)', 'Total Fuel Fills', 'Avg Consumption (km/L)',
+                'Total Maintenance', 'Fuel Cost (Rp)', 'Cost Maintenance (Rp)', 'Total Expenses (Rp)', 'Notes',
+            ],
+        ];
+
+        $totPrice = 0.0;
+        $totFuelFills = 0;
+        $totMaint = 0;
+        $totFuelCost = 0.0;
+        $totMaintCost = 0.0;
+        $totExpenses = 0.0;
+
+        foreach ($data['vehicleDetails'] as $index => $row) {
+            $totPrice += (float) ($row['purchase_price'] ?? 0);
+            $totFuelFills += (int) $row['total_fuel_fills'];
+            $totMaint += (int) $row['total_maintenance'];
+            $totFuelCost += (float) $row['fuel_cost'];
+            $totMaintCost += (float) $row['maintenance_cost'];
+            $totExpenses += (float) $row['total_expenses'];
+
+            $rows[] = [
+                $index + 1,
+                $row['name'],
+                $row['license_plate'],
+                $row['ownership_label'],
+                $row['location_name'],
+                $row['status_label'],
+                $row['brand'],
+                $row['vehicle_type'],
+                $row['model'],
+                $row['year'] ?? '-',
+                $row['purchase_year'] ?? '-',
+                $row['purchase_price'] !== null ? $row['purchase_price'] : '-',
+                $row['color'],
+                $row['chassis_number'],
+                $row['engine_number'],
+                $row['stnk_number'],
+                $row['stnk_expiry_date'],
+                $row['kir_number'],
+                $row['kir_expiry_date'],
+                $row['gps_expiry_date'],
+                $row['engine_type'],
+                $row['transmission'],
+                $row['tank_capacity'] !== null ? $row['tank_capacity'] : '-',
+                $row['latest_odometer'],
+                $row['total_fuel_fills'],
+                $row['avg_fuel_efficiency'],
+                $row['total_maintenance'],
+                $row['fuel_cost'],
+                $row['maintenance_cost'],
+                $row['total_expenses'],
+                $row['notes'],
+            ];
+        }
+
+        $vehCount = count($data['vehicleDetails']);
+        $totalRow = 6 + $vehCount;
+        $rows[] = [
+            '', 'TOTAL (' . $vehCount . ' Unit)', '', '', '', '', '', '', '', '', '',
+            $totPrice, '', '', '', '', '', '', '', '', '', '', '', '',
+            $totFuelFills, '', $totMaint, $totFuelCost, $totMaintCost, $totExpenses, '',
+        ];
+
+        $lastDataRow = 5 + $vehCount;
+        $export = new StyledReportExport(
+            sheetTitle: 'Vehicle Report',
+            rows: $rows,
+            headerRows: [5],
+            totalRows: [$totalRow],
+            tables: [['startRow' => 5, 'endRow' => $totalRow, 'colCount' => 31]],
+            currencyRanges: [
+                'L'  => [6, $totalRow],
+                'AB' => [6, $totalRow],
+                'AC' => [6, $totalRow],
+                'AD' => [6, $totalRow],
+            ],
+            integerRanges: [
+                'W'  => [6, $lastDataRow],
+                'X'  => [6, $lastDataRow],
+                'Y'  => [6, $totalRow],
+                'AA' => [6, $totalRow],
+            ],
+            decimalRanges: ['Z' => [6, $lastDataRow]],
+            centerRanges: [
+                'A' => [6, $lastDataRow],
+                'F' => [6, $lastDataRow],
+                'J' => [6, $lastDataRow],
+                'K' => [6, $lastDataRow],
+            ],
+            stringColumns: ['C', 'N', 'O', 'P', 'R'],
+            dataStartRow: 6,
+            autoFilterRange: $vehCount > 0 ? "A5:AE{$lastDataRow}" : null,
+            freezePaneCell: 'C6',
+            wrapColumns: ['AE'],
+            mergeRanges: ['A1:H1', 'B2:H2', 'B3:H3']
+        );
+
+        return [$rows, $export];
     }
 
     /**
