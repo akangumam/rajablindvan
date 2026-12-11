@@ -14,6 +14,7 @@ use App\Models\HistoryRecord;
 use App\Models\Income;
 use App\Models\Investor;
 use App\Models\Maintenance;
+use App\Models\Order;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\PeriodFilter;
@@ -41,6 +42,7 @@ class ReportController extends Controller
                 'pie'             => $reportData['pie'],
                 'vehicleRows'     => $reportData['vehicleRows'],
                 'vehicleDetails'  => $reportData['vehicleDetails'],
+                'orderDetails'    => $reportData['orderDetails'],
                 'details'         => $reportData['details'],
                 'vehicleBtnLabel' => $reportData['vehicleBtnLabel'],
                 'selectedTokens'  => $reportData['selectedTokens'],
@@ -71,6 +73,7 @@ class ReportController extends Controller
             'pie'             => $reportData['pie'],
             'vehicles'        => $reportData['vehicleRows'],
             'vehicleDetails'  => $reportData['vehicleDetails'],
+            'orderDetails'    => $reportData['orderDetails'],
             'details'         => $reportData['details'],
             'vehicleBtnLabel' => $reportData['vehicleBtnLabel'],
             'periodLabel'     => $reportData['periodLabel'],
@@ -131,6 +134,7 @@ class ReportController extends Controller
         $pie            = $this->computePieBreakdown($summary);
         $details        = $this->fetchTransactionDetails($selectedIds, $startDate, $endDate, $selectedVehicles);
         $vehicleDetails = $this->buildVehicleDetailRows($selectedVehicles);
+        $orderDetails   = $this->buildOrderDetailRows($selectedIds, $selectedVehicles);
 
         return [
             'isInvestorUser'  => $isInvestorUser,
@@ -147,6 +151,7 @@ class ReportController extends Controller
             'pie'             => $pie,
             'vehicleRows'     => $rows,
             'vehicleDetails'  => $vehicleDetails,
+            'orderDetails'    => $orderDetails,
             'details'         => $details,
         ];
     }
@@ -871,6 +876,94 @@ class ReportController extends Controller
     }
 
     /**
+     * Build detailed Order Report rows across selected vehicles (scoped identically to Vehicle Report).
+     *
+     * @param  array<int, int>  $vehicleIds
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildOrderDetailRows(array $vehicleIds, Collection $selectedVehicles): array
+    {
+        if (empty($vehicleIds)) {
+            return [];
+        }
+
+        $selectedVehicles->loadMissing(['location:id,name', 'investor:id,name']);
+        $vehicleMap = $selectedVehicles->keyBy('id');
+
+        $orders = Order::with([
+            'vehicle:id,name,license_plate,year,brand,daily_rental_rate,monthly_rental_rate,location_id,ownership_type,investor_id,is_active',
+            'vehicle.location:id,name',
+            'vehicle.investor:id,name',
+            'customer',
+        ])
+            ->withCount('photos')
+            ->whereIn('vehicle_id', $vehicleIds)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $rows = [];
+        foreach ($orders as $order) {
+            /** @var Order $order */
+            $veh        = $vehicleMap->get((int) $order->vehicle_id) ?? $order->vehicle;
+            $cust       = $order->customer;
+            $isInvestor = $veh?->ownership_type === 'investor';
+            $invName    = $veh?->investor?->name;
+            $ownLabel   = $isInvestor ? ($invName ? 'Investor - ' . $invName : 'Investor') : 'Milik Perusahaan';
+            $remDays    = $order->remaining_days;
+            $remLabel   = '-';
+            if ($remDays !== null) {
+                $remLabel = $remDays < 0
+                    ? ('Terlambat ' . abs($remDays) . ' hari')
+                    : ($remDays === 0 ? 'Jatuh tempo hari ini' : ('Sisa ' . $remDays . ' hari'));
+            }
+
+            $rows[] = [
+                'id'              => (int) $order->id,
+                'order_code'      => '#' . $order->id,
+                'url'             => route('orders.show', (int) $order->id),
+                'vehicle_id'      => (int) $order->vehicle_id,
+                'vehicle_url'     => $veh ? route('vehicles.show', (int) $veh->id) : '#',
+                'vehicle_name'    => $veh?->name ?: ($veh?->license_plate ?: '-'),
+                'license_plate'   => $veh?->license_plate ?: '-',
+                'vehicle_year'    => $veh?->year ? (int) $veh->year : null,
+                'brand_logo'      => $veh ? $veh->getBrandLogoUrl() : asset('images/brands/default.png'),
+                'ownership_type'  => $isInvestor ? 'investor' : 'company',
+                'ownership_label' => $ownLabel,
+                'location_name'   => $veh?->location?->name ?: '-',
+                'customer_name'   => $cust?->name ?: '-',
+                'company_name'    => $cust?->company_name ?: '-',
+                'pic_name'        => $cust?->pic_name ?: '-',
+                'contact_number'  => $cust?->contact_number ?: ($cust?->phone ?: '-'),
+                'customer_email'  => $cust?->email ?: '-',
+                'rental_type'     => $order->rental_type ?: '-',
+                'start_date'      => $this->formatDetailDate($order->start_date),
+                'start_date_sort' => $this->formatDetailDate($order->start_date, 'Y-m-d', ''),
+                'end_date'        => $this->formatDetailDate($order->end_date),
+                'end_date_sort'   => $this->formatDetailDate($order->end_date, 'Y-m-d', ''),
+                'total_days'      => (int) $order->total_days,
+                'remaining_days'  => $remDays,
+                'remaining_label' => $remLabel,
+                'daily_rate'      => (float) ($veh?->daily_rental_rate ?? 0),
+                'monthly_rate'    => (float) ($veh?->monthly_rental_rate ?? 0),
+                'total_price'     => (float) $order->total_price,
+                'status_raw'      => strtolower((string) $order->status),
+                'status_text'     => (string) $order->status_text,
+                'status_color'    => (string) $order->status_color,
+                'is_overdue'      => (bool) $order->isOverdue(),
+                'is_due_soon'     => $order->rental_type === 'Sewa Bulanan' && $remDays !== null && $remDays >= 0 && $remDays <= 7,
+                'completed_at'    => $order->completed_at ? Carbon::parse($order->completed_at)->format('d M Y H:i') : '-',
+                'completed_sort'  => $order->completed_at ? Carbon::parse($order->completed_at)->format('Y-m-d H:i:s') : '',
+                'photos_count'    => (int) ($order->photos_count ?? 0),
+                'created_at'      => $order->created_at ? Carbon::parse($order->created_at)->format('d M Y H:i') : '-',
+                'created_sort'    => $order->created_at ? Carbon::parse($order->created_at)->format('Y-m-d H:i:s') : '',
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
      * Download Vehicle Report (all PDF fields + Harga Perolehan & Tahun Perolehan) as styled Excel (.xlsx) or CSV.
      */
     public function downloadVehicle(Request $request)
@@ -879,6 +972,17 @@ class ReportController extends Controller
         [$rows, $export] = $this->buildVehicleReportExportConfig($data);
 
         return $this->respondWithReportDownload($request, 'vehicle-report', $export, $rows);
+    }
+
+    /**
+     * Download Order Report (all Order details across selected vehicles) as styled Excel (.xlsx) or CSV.
+     */
+    public function downloadOrder(Request $request)
+    {
+        $data = $this->buildPerformanceReportData($request);
+        [$rows, $export] = $this->buildOrderReportExportConfig($data, $request);
+
+        return $this->respondWithReportDownload($request, 'order-report', $export, $rows);
     }
 
     private function respondWithReportDownload(Request $request, string $prefix, StyledReportExport $export, array $csvRows)
@@ -1289,6 +1393,170 @@ class ReportController extends Controller
             autoFilterRange: $vehCount > 0 ? "A5:AE{$lastDataRow}" : null,
             freezePaneCell: 'C6',
             wrapColumns: ['AE'],
+            mergeRanges: ['A1:H1', 'B2:H2', 'B3:H3']
+        );
+
+        return [$rows, $export];
+    }
+
+    /**
+     * Filter & sort Order Report rows based on optional Order status, rental type, keyword, and sort params.
+     *
+     * @param  array<int, array<string, mixed>>  $orders
+     * @return array<int, array<string, mixed>>
+     */
+    private function filterOrderDetails(array $orders, ?Request $request): array
+    {
+        if (!$request) {
+            return $orders;
+        }
+
+        $statusFilter = trim((string) $request->input('order_status', 'all'));
+        $rentalType   = trim((string) $request->input('rental_type', 'all'));
+        $keyword      = mb_strtolower(trim((string) $request->input('q', '')));
+        $sortKey      = trim((string) $request->input('order_sort', 'created_desc'));
+
+        $filtered = [];
+        foreach ($orders as $row) {
+            if ($statusFilter !== '' && $statusFilter !== 'all') {
+                $matched = match ($statusFilter) {
+                    'active'    => ($row['status_raw'] ?? '') === 'active',
+                    'overdue'   => !empty($row['is_overdue']),
+                    'due_soon'  => !empty($row['is_due_soon']),
+                    'completed' => ($row['status_raw'] ?? '') === 'completed',
+                    'cancelled' => ($row['status_raw'] ?? '') === 'cancelled',
+                    default     => ($row['status_raw'] ?? '') === $statusFilter,
+                };
+                if (!$matched) {
+                    continue;
+                }
+            }
+
+            if ($rentalType !== '' && $rentalType !== 'all' && ($row['rental_type'] ?? '') !== $rentalType) {
+                continue;
+            }
+
+            if ($keyword !== '') {
+                $hay = mb_strtolower(implode(' ', [
+                    $row['order_code'] ?? '',
+                    $row['vehicle_name'] ?? '',
+                    $row['license_plate'] ?? '',
+                    $row['ownership_label'] ?? '',
+                    $row['location_name'] ?? '',
+                    $row['customer_name'] ?? '',
+                    $row['company_name'] ?? '',
+                    $row['pic_name'] ?? '',
+                    $row['contact_number'] ?? '',
+                    $row['rental_type'] ?? '',
+                    $row['status_text'] ?? '',
+                ]));
+                if (!str_contains($hay, $keyword)) {
+                    continue;
+                }
+            }
+
+            $filtered[] = $row;
+        }
+
+        usort($filtered, static function (array $a, array $b) use ($sortKey): int {
+            return match ($sortKey) {
+                'created_asc'   => strcmp($a['created_sort'], $b['created_sort']),
+                'start_desc'    => strcmp($b['start_date_sort'], $a['start_date_sort']),
+                'start_asc'     => strcmp($a['start_date_sort'], $b['start_date_sort']),
+                'end_desc'      => strcmp($b['end_date_sort'], $a['end_date_sort']),
+                'end_asc'       => strcmp($a['end_date_sort'], $b['end_date_sort']),
+                'price_desc'    => ($b['total_price'] <=> $a['total_price']),
+                'price_asc'     => ($a['total_price'] <=> $b['total_price']),
+                'vehicle_asc'   => strnatcasecmp((string) $a['vehicle_name'], (string) $b['vehicle_name']),
+                'vehicle_desc'  => strnatcasecmp((string) $b['vehicle_name'], (string) $a['vehicle_name']),
+                default         => strcmp($b['created_sort'], $a['created_sort']) ?: ($b['id'] <=> $a['id']),
+            };
+        });
+
+        return $filtered;
+    }
+
+    /**
+     * @return array{0: array<int, array<int, mixed>>, 1: StyledReportExport}
+     */
+    private function buildOrderReportExportConfig(array $data, ?Request $request = null): array
+    {
+        $orders = $this->filterOrderDetails($data['orderDetails'] ?? [], $request);
+        $rows = [
+            ['ORDER REPORT - RAJA FLEET'],
+            ['Kendaraan', $data['vehicleBtnLabel']],
+            ['Tanggal Cetak', date('d M Y H:i')],
+            [],
+            [
+                'No', 'ID Order', 'Nama Kendaraan', 'No. Plat', 'Tahun', 'Kepemilikan', 'Lokasi',
+                'Nama Pelanggan', 'Perusahaan', 'Nama PIC', 'No. Kontak', 'Jenis Sewa',
+                'Tgl Mulai', 'Tgl Selesai', 'Durasi (Hari)', 'Sisa / Keterlambatan', 'Status Order',
+                'Estimasi Biaya (Rp)', 'Tgl Selesai Aktual', 'Foto Serah Terima', 'Dibuat Pada',
+            ],
+        ];
+
+        $totPrice  = 0.0;
+        $totPhotos = 0;
+        foreach ($orders as $idx => $row) {
+            $totPrice  += (float) ($row['total_price'] ?? 0);
+            $totPhotos += (int) ($row['photos_count'] ?? 0);
+
+            $rows[] = [
+                $idx + 1,
+                $row['order_code'],
+                $row['vehicle_name'],
+                $row['license_plate'],
+                $row['vehicle_year'] ?? '-',
+                $row['ownership_label'],
+                $row['location_name'],
+                $row['customer_name'],
+                $row['company_name'],
+                $row['pic_name'],
+                $row['contact_number'],
+                $row['rental_type'],
+                $row['start_date'],
+                $row['end_date'],
+                $row['total_days'],
+                $row['remaining_label'],
+                $row['status_text'],
+                $row['total_price'],
+                $row['completed_at'],
+                $row['photos_count'],
+                $row['created_at'],
+            ];
+        }
+
+        $count    = count($orders);
+        $totalRow = 6 + $count;
+        $rows[]   = [
+            '', 'TOTAL (' . $count . ' Order)', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '',
+            $totPrice, '', $totPhotos, '',
+        ];
+
+        $lastDataRow = 5 + $count;
+        $export = new StyledReportExport(
+            sheetTitle: 'Order Report',
+            rows: $rows,
+            headerRows: [5],
+            totalRows: [$totalRow],
+            tables: [['startRow' => 5, 'endRow' => $totalRow, 'colCount' => 21]],
+            currencyRanges: ['R' => [6, $totalRow]],
+            integerRanges: ['O' => [6, $lastDataRow], 'T' => [6, $totalRow]],
+            centerRanges: [
+                'A' => [6, $lastDataRow],
+                'B' => [6, $lastDataRow],
+                'E' => [6, $lastDataRow],
+                'L' => [6, $lastDataRow],
+                'M' => [6, $lastDataRow],
+                'N' => [6, $lastDataRow],
+                'Q' => [6, $lastDataRow],
+                'S' => [6, $lastDataRow],
+                'U' => [6, $lastDataRow],
+            ],
+            stringColumns: ['B', 'D', 'K'],
+            dataStartRow: 6,
+            autoFilterRange: $count > 0 ? "A5:U{$lastDataRow}" : null,
+            freezePaneCell: 'C6',
             mergeRanges: ['A1:H1', 'B2:H2', 'B3:H3']
         );
 

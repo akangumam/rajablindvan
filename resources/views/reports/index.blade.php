@@ -40,6 +40,12 @@
                     <span class="rp-tab-badge" id="vehicleTabCountBadge">{{ count($vehicleDetails) }}</span>
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-order-btn" data-bs-toggle="tab" data-bs-target="#tabOrderReport" type="button" role="tab">
+                    <i class="fas fa-clipboard-list me-2"></i>Order Report
+                    <span class="rp-tab-badge" id="orderTabCountBadge">{{ count($orderDetails ?? []) }}</span>
+                </button>
+            </li>
         </ul>
 
         <div class="rp-topbar-actions">
@@ -52,6 +58,10 @@
                 <span>Detail Transaksi</span>
             </button>
             <button type="button" class="v2-btn d-none" id="btnExportVehicle" title="Download data lengkap semua kendaraan terpilih (Excel .xlsx)">
+                <i class="fas fa-file-excel text-success"></i>
+                <span>Export Excel</span>
+            </button>
+            <button type="button" class="v2-btn d-none" id="btnExportOrder" title="Download data lengkap semua order terpilih (Excel .xlsx)">
                 <i class="fas fa-file-excel text-success"></i>
                 <span>Export Excel</span>
             </button>
@@ -93,7 +103,7 @@
             </span>
             <span class="rp-meta-chip d-none" id="rpMetaVehicleSummaryChip">
                 <i class="fas fa-database me-1 text-primary"></i>
-                <span>Data Master, Perolehan &amp; Statistik Kumulatif Unit</span>
+                <span id="rpMetaVehicleSummaryText">Data Master, Perolehan &amp; Statistik Kumulatif Unit</span>
             </span>
             <span class="rp-meta-dot" id="rpMetaPeriodDot">•</span>
             <span class="rp-meta-chip">
@@ -705,6 +715,217 @@
                         </tfoot>
                         @else
                         <tfoot id="rpVehicleDetailFoot"></tfoot>
+                        @endif
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: ORDER REPORT -->
+        <div class="tab-pane fade" id="tabOrderReport" role="tabpanel">
+            @php
+                $orderItems = $orderDetails ?? [];
+                $ordActiveCount = 0;
+                $ordOverdueCount = 0;
+                $ordDoneCount = 0;
+                $ordTotPrice = 0.0;
+                $ordTotPhotos = 0;
+                foreach ($orderItems as $oi) {
+                    $ordTotPrice += (float) ($oi['total_price'] ?? 0);
+                    $ordTotPhotos += (int) ($oi['photos_count'] ?? 0);
+                    if (!empty($oi['is_overdue'])) {
+                        $ordOverdueCount++;
+                    }
+                    if (($oi['status_raw'] ?? '') === 'active') {
+                        $ordActiveCount++;
+                    } elseif (($oi['status_raw'] ?? '') === 'completed') {
+                        $ordDoneCount++;
+                    }
+                }
+            @endphp
+            <div class="rp-card">
+                <div class="rp-card-header flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rp-header-icon"><i class="fas fa-clipboard-list"></i></div>
+                        <div>
+                            <h5 class="rp-card-title mb-0">
+                                Detail Order
+                                <span class="badge bg-primary bg-opacity-10 text-primary ms-1" id="orderDetailCountBadge">{{ count($orderItems) }} Order</span>
+                            </h5>
+                            <small class="text-muted">Seluruh detail order kendaraan, pelanggan, durasi kontrak, tarif, status, dan serah terima</small>
+                        </div>
+                    </div>
+
+                    <div class="rp-log-summary-pills">
+                        <span class="rp-log-sum-chip is-income">
+                            Active: <strong id="orderSumActiveVal">{{ number_format($ordActiveCount) }}</strong>
+                        </span>
+                        <span class="rp-log-sum-chip is-cost">
+                            Lewat Jatuh Tempo: <strong id="orderSumOverdueVal">{{ number_format($ordOverdueCount) }}</strong>
+                        </span>
+                        <span class="rp-log-sum-chip">
+                            Selesai: <strong id="orderSumDoneVal">{{ number_format($ordDoneCount) }}</strong>
+                        </span>
+                        <span class="rp-log-sum-chip is-net">
+                            Estimasi Nilai: <strong id="orderSumPriceVal">{{ $fmtRp($ordTotPrice) }}</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Order Filter & Search Toolbar -->
+                <div class="rp-log-toolbar">
+                    <div class="rp-kind-pills" id="orderStatusPills" role="group" aria-label="Filter Status Order">
+                        <button type="button" class="rp-kind-pill is-active" data-order-status="all">Semua</button>
+                        <button type="button" class="rp-kind-pill" data-order-status="active">Active</button>
+                        <button type="button" class="rp-kind-pill" data-order-status="overdue">Lewat Jatuh Tempo</button>
+                        <button type="button" class="rp-kind-pill" data-order-status="due_soon">Due Soon</button>
+                        <button type="button" class="rp-kind-pill" data-order-status="completed">Completed</button>
+                        <button type="button" class="rp-kind-pill" data-order-status="cancelled">Cancelled</button>
+                    </div>
+
+                    <div class="rp-log-controls">
+                        <select id="orderRentalTypeFilter" class="form-select form-select-sm rp-log-select" title="Filter Jenis Sewa">
+                            <option value="all">Semua Jenis Sewa</option>
+                            <option value="Sewa Harian">Sewa Harian</option>
+                            <option value="Sewa Bulanan">Sewa Bulanan</option>
+                        </select>
+
+                        <select id="orderSortSelect" class="form-select form-select-sm rp-log-select" title="Urutan Order">
+                            <option value="created_desc">Dibuat (Terbaru)</option>
+                            <option value="created_asc">Dibuat (Terlama)</option>
+                            <option value="start_desc">Start Date (Terbaru)</option>
+                            <option value="start_asc">Start Date (Terlama)</option>
+                            <option value="end_asc">End Date (Terdekat)</option>
+                            <option value="end_desc">End Date (Terjauh)</option>
+                            <option value="price_desc">Estimasi Biaya (Terbesar)</option>
+                            <option value="price_asc">Estimasi Biaya (Terkecil)</option>
+                            <option value="vehicle_asc">Kendaraan (A-Z)</option>
+                        </select>
+
+                        <div class="input-group input-group-sm rp-log-search-group">
+                            <input type="text"
+                                   id="orderDetailSearchInput"
+                                   class="form-control"
+                                   placeholder="Cari ID, kendaraan, plat, pelanggan, PIC..."
+                                   autocomplete="off">
+                            <button type="button" class="btn btn-primary" id="orderSearchBtn" title="Cari order">
+                                <i class="fas fa-search me-1"></i>Cari
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary d-none" id="orderResetFilterBtn" title="Reset filter order">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rp-veh-detail-scroll">
+                    <table class="table rp-table mb-0" id="orderDetailReportTable">
+                        <thead>
+                            <tr>
+                                <th class="rp-col-sticky-no">#</th>
+                                <th class="rp-col-sticky-order">ID Order</th>
+                                <th class="rp-sortable" data-ord-sort="vehicle">Kendaraan <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th>Kepemilikan</th>
+                                <th>Lokasi</th>
+                                <th>Pelanggan</th>
+                                <th>PIC &amp; Kontak</th>
+                                <th>Jenis Sewa</th>
+                                <th class="rp-sortable" data-ord-sort="start">Start Date <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-ord-sort="end">End Date <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="text-end">Durasi</th>
+                                <th>Sisa / Keterlambatan</th>
+                                <th>Status</th>
+                                <th class="text-end rp-sortable" data-ord-sort="price">Estimasi Biaya <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th>Tgl Selesai Aktual</th>
+                                <th class="text-end">Foto</th>
+                                <th class="rp-sortable" data-ord-sort="created">Dibuat Pada <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="rpOrderDetailBody">
+                            @forelse($orderItems as $idx => $ord)
+                            @php
+                                $stClr = $ord['status_color'] ?? 'secondary';
+                                $stBadgeCls = match ($stClr) {
+                                    'danger'  => 'bg-danger bg-opacity-10 text-danger',
+                                    'warning' => 'bg-warning bg-opacity-10 text-warning',
+                                    'success' => 'bg-success bg-opacity-10 text-success',
+                                    default   => 'bg-secondary bg-opacity-10 text-secondary',
+                                };
+                            @endphp
+                            <tr>
+                                <td class="text-muted rp-col-sticky-no">{{ $idx + 1 }}</td>
+                                <td class="rp-col-sticky-order">
+                                    <a href="{{ $ord['url'] }}" class="rp-veh-link">{{ $ord['order_code'] }}</a>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="{{ $ord['brand_logo'] }}" alt="" class="rp-brand-logo">
+                                        <div>
+                                            <a href="{{ $ord['vehicle_url'] }}" class="rp-veh-link">{{ $ord['vehicle_name'] }}</a>
+                                            <div class="text-muted" style="font-size: 11.5px;">
+                                                {{ $ord['license_plate'] }}{{ $ord['vehicle_year'] ? ' • ' . $ord['vehicle_year'] : '' }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="rp-own-badge {{ $ord['ownership_type'] === 'investor' ? 'is-investor' : 'is-company' }}">{{ $ord['ownership_label'] }}</span>
+                                </td>
+                                <td>{{ $ord['location_name'] }}</td>
+                                <td>
+                                    <div class="fw-medium text-dark">{{ ($ord['company_name'] ?? '-') !== '-' ? $ord['company_name'] : $ord['customer_name'] }}</div>
+                                    @if(($ord['company_name'] ?? '-') !== '-' && $ord['customer_name'] !== $ord['company_name'])
+                                        <small class="text-muted">{{ $ord['customer_name'] }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="text-dark">{{ $ord['pic_name'] }}</div>
+                                    @if(($ord['contact_number'] ?? '-') !== '-')
+                                        <small class="text-muted">{{ $ord['contact_number'] }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    <span class="badge {{ $ord['rental_type'] === 'Sewa Harian' ? 'bg-info bg-opacity-10 text-info' : 'bg-warning bg-opacity-10 text-warning' }}">
+                                        {{ $ord['rental_type'] }}
+                                    </span>
+                                </td>
+                                <td>{{ $ord['start_date'] }}</td>
+                                <td>{{ $ord['end_date'] }}</td>
+                                <td class="text-end">{{ number_format($ord['total_days']) }} hari</td>
+                                <td class="small {{ !empty($ord['is_overdue']) ? 'text-danger fw-semibold' : 'text-muted' }}">{{ $ord['remaining_label'] }}</td>
+                                <td>
+                                    <span class="badge {{ $stBadgeCls }}">{{ $ord['status_text'] }}</span>
+                                </td>
+                                <td class="text-end fw-semibold text-primary">{{ $fmtRp($ord['total_price']) }}</td>
+                                <td class="text-muted small">{{ $ord['completed_at'] }}</td>
+                                <td class="text-end">
+                                    <a href="{{ $ord['url'] }}" class="text-decoration-none fw-medium">{{ number_format($ord['photos_count']) }} Foto</a>
+                                </td>
+                                <td class="text-muted small">{{ $ord['created_at'] }}</td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="17" class="text-center py-5 text-muted">
+                                    <i class="fas fa-clipboard-list fa-2x mb-2 opacity-25 d-block"></i>
+                                    Tidak ada data order pada filter ini
+                                </td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                        @if(count($orderItems) > 0)
+                        <tfoot id="rpOrderDetailFoot">
+                            <tr>
+                                <td class="rp-col-sticky-no"></td>
+                                <td class="rp-col-sticky-order fw-bold">TOTAL ({{ count($orderItems) }})</td>
+                                <td colspan="11"></td>
+                                <td class="text-end fw-bold text-primary">{{ $fmtRp($ordTotPrice) }}</td>
+                                <td></td>
+                                <td class="text-end fw-bold">{{ number_format($ordTotPhotos) }} Foto</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                        @else
+                        <tfoot id="rpOrderDetailFoot"></tfoot>
                         @endif
                     </table>
                 </div>
@@ -1656,6 +1877,25 @@
     border-color: #2563eb;
 }
 
+.rp-col-sticky-order {
+    position: sticky;
+    left: 46px;
+    min-width: 96px;
+    z-index: 2;
+    background: #fff;
+    box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08);
+}
+
+.rp-table thead th.rp-col-sticky-order,
+.rp-table tfoot td.rp-col-sticky-order {
+    background: #f8fafc;
+    z-index: 3;
+}
+
+.rp-table tbody tr:hover td.rp-col-sticky-order {
+    background: #f8fafc;
+}
+
 .rp-content-wrap.is-loading {
     opacity: 0.55;
     pointer-events: none;
@@ -1671,6 +1911,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const exportGeneralUrl = @json(route('reports.download.general'));
     const exportDetailUrl = @json(route('reports.download.detail'));
     const exportVehicleUrl = @json(route('reports.download.vehicle'));
+    const exportOrderUrl = @json(route('reports.download.order'));
 
     const state = {
         vehicles: @json($selectedTokens),
@@ -1679,6 +1920,7 @@ document.addEventListener('DOMContentLoaded', function () {
         end: @json($end ?? ''),
         rows: @json($vehicleRows),
         vehicleDetails: @json($vehicleDetails),
+        orderDetails: @json($orderDetails ?? []),
         logs: @json($details['logs'] ?? []),
         logCategories: @json($details['categories'] ?? []),
         sortKey: 'name',
@@ -1689,6 +1931,10 @@ document.addEventListener('DOMContentLoaded', function () {
         logCategory: 'all',
         logSort: 'entry_desc',
         logQuery: '',
+        orderStatus: 'all',
+        orderRentalType: 'all',
+        orderSort: 'created_desc',
+        orderQuery: '',
     };
 
     function escapeHtml(str) {
@@ -1729,30 +1975,39 @@ document.addEventListener('DOMContentLoaded', function () {
     const btnExportGeneral = document.getElementById('btnExportGeneral');
     const btnExportDetail = document.getElementById('btnExportDetail');
     const btnExportVehicle = document.getElementById('btnExportVehicle');
+    const btnExportOrder = document.getElementById('btnExportOrder');
     const periodTriggerEl = document.getElementById('rpPeriodTriggerBtn');
     const metaPeriodChipEl = document.getElementById('rpMetaPeriodChip');
     const metaPeriodDotEl = document.getElementById('rpMetaPeriodDot');
     const metaRecordDotEl = document.getElementById('rpMetaRecordDot');
     const metaRecordChipEl = document.getElementById('rpMetaRecordChip');
     const metaVehicleSummaryChipEl = document.getElementById('rpMetaVehicleSummaryChip');
+    const metaVehicleSummaryTextEl = document.getElementById('rpMetaVehicleSummaryText');
 
     function setActiveReportTab(tabName) {
         btnExportGeneral?.classList.toggle('d-none', tabName !== 'perf');
         btnExportDetail?.classList.toggle('d-none', tabName !== 'perf' && tabName !== 'detail');
         btnExportVehicle?.classList.toggle('d-none', tabName !== 'vehicle');
+        btnExportOrder?.classList.toggle('d-none', tabName !== 'order');
 
-        const isVehicleTab = tabName === 'vehicle';
-        periodTriggerEl?.classList.toggle('d-none', isVehicleTab);
-        metaPeriodChipEl?.classList.toggle('d-none', isVehicleTab);
-        metaPeriodDotEl?.classList.toggle('d-none', isVehicleTab);
-        metaRecordDotEl?.classList.toggle('d-none', isVehicleTab);
-        metaRecordChipEl?.classList.toggle('d-none', isVehicleTab);
-        metaVehicleSummaryChipEl?.classList.toggle('d-none', !isVehicleTab);
+        const hidePeriod = tabName === 'vehicle' || tabName === 'order';
+        periodTriggerEl?.classList.toggle('d-none', hidePeriod);
+        metaPeriodChipEl?.classList.toggle('d-none', hidePeriod);
+        metaPeriodDotEl?.classList.toggle('d-none', hidePeriod);
+        metaRecordDotEl?.classList.toggle('d-none', hidePeriod);
+        metaRecordChipEl?.classList.toggle('d-none', hidePeriod);
+        metaVehicleSummaryChipEl?.classList.toggle('d-none', !hidePeriod);
+        if (metaVehicleSummaryTextEl && hidePeriod) {
+            metaVehicleSummaryTextEl.textContent = tabName === 'order'
+                ? 'Seluruh Riwayat Order & Kontrak Sewa Unit'
+                : 'Data Master, Perolehan & Statistik Kumulatif Unit';
+        }
     }
 
     document.getElementById('tab-perf-btn')?.addEventListener('shown.bs.tab', () => setActiveReportTab('perf'));
     document.getElementById('tab-detail-btn')?.addEventListener('shown.bs.tab', () => setActiveReportTab('detail'));
     document.getElementById('tab-vehicle-btn')?.addEventListener('shown.bs.tab', () => setActiveReportTab('vehicle'));
+    document.getElementById('tab-order-btn')?.addEventListener('shown.bs.tab', () => setActiveReportTab('order'));
 
     btnExportGeneral?.addEventListener('click', function () {
         window.location.href = exportGeneralUrl + '?' + buildQueryParams().toString();
@@ -1767,6 +2022,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     btnExportVehicle?.addEventListener('click', function () {
         window.location.href = exportVehicleUrl + '?' + buildQueryParams().toString();
+    });
+    btnExportOrder?.addEventListener('click', function () {
+        const params = buildQueryParams();
+        if (state.orderStatus && state.orderStatus !== 'all') params.set('order_status', state.orderStatus);
+        if (state.orderRentalType && state.orderRentalType !== 'all') params.set('rental_type', state.orderRentalType);
+        if (state.orderQuery) params.set('q', state.orderQuery);
+        if (state.orderSort && state.orderSort !== 'created_desc') params.set('order_sort', state.orderSort);
+        window.location.href = exportOrderUrl + '?' + params.toString();
     });
 
     // ---- Vehicle Filter Modal (Gambar 2 interaction) ----
@@ -2249,6 +2512,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const p = data.pie;
             state.rows = data.vehicleRows || [];
             state.vehicleDetails = data.vehicleDetails || [];
+            state.orderDetails = data.orderDetails || [];
 
             // Header pills & meta
             document.getElementById('rpVehicleBtnLabel').textContent = data.vehicleBtnLabel;
@@ -2262,6 +2526,8 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('rpMetaRecordCount').textContent = new Intl.NumberFormat('id-ID').format(s.total_records);
             document.getElementById('detailTabCountBadge').textContent = new Intl.NumberFormat('id-ID').format(s.total_records);
             document.getElementById('vehicleTabCountBadge').textContent = state.vehicleDetails.length;
+            const orderTabBadge = document.getElementById('orderTabCountBadge');
+            if (orderTabBadge) orderTabBadge.textContent = state.orderDetails.length;
 
             // 5 Summary KPI Cards
             document.getElementById('kpiIncomeVal').textContent = fmtRp(s.total_income);
@@ -2321,6 +2587,7 @@ document.addEventListener('DOMContentLoaded', function () {
             initOrUpdatePie(p);
             renderVehicleTable();
             renderVehicleDetailTable();
+            renderOrderDetailTable();
             if (data.details) renderDetailsTables(data.details);
 
             const cleanQs = buildQueryParams().toString();
@@ -2470,6 +2737,199 @@ document.addEventListener('DOMContentLoaded', function () {
                 state.vehSortDir = 'asc';
             }
             renderVehicleDetailTable();
+        });
+    });
+
+    // ---- Order Report Tab: Filter, Search, Sort & Render ----
+    function renderOrderDetailTable() {
+        const tbody = document.getElementById('rpOrderDetailBody');
+        const tfoot = document.getElementById('rpOrderDetailFoot');
+        const badge = document.getElementById('orderDetailCountBadge');
+        const resetBtn = document.getElementById('orderResetFilterBtn');
+        if (!tbody || !tfoot) return;
+
+        const statusFilter = state.orderStatus || 'all';
+        const rentType = state.orderRentalType || 'all';
+        const kw = (state.orderQuery || '').trim().toLowerCase();
+        const sortMode = state.orderSort || 'created_desc';
+
+        const hasSub = statusFilter !== 'all' || rentType !== 'all' || kw !== '' || sortMode !== 'created_desc';
+        resetBtn?.classList.toggle('d-none', !hasSub);
+
+        let list = (state.orderDetails || []).filter(r => {
+            if (statusFilter !== 'all') {
+                if (statusFilter === 'active' && r.status_raw !== 'active') return false;
+                if (statusFilter === 'overdue' && !r.is_overdue) return false;
+                if (statusFilter === 'due_soon' && !r.is_due_soon) return false;
+                if (statusFilter === 'completed' && r.status_raw !== 'completed') return false;
+                if (statusFilter === 'cancelled' && r.status_raw !== 'cancelled') return false;
+            }
+            if (rentType !== 'all' && r.rental_type !== rentType) return false;
+            if (kw) {
+                const hay = [
+                    r.order_code, r.vehicle_name, r.license_plate, r.ownership_label,
+                    r.location_name, r.customer_name, r.company_name, r.pic_name,
+                    r.contact_number, r.rental_type, r.status_text
+                ].join(' ').toLowerCase();
+                if (!hay.includes(kw)) return false;
+            }
+            return true;
+        });
+
+        list = [...list].sort((a, b) => {
+            if (sortMode === 'created_asc') return String(a.created_sort).localeCompare(String(b.created_sort)) || (a.id - b.id);
+            if (sortMode === 'start_desc') return String(b.start_date_sort).localeCompare(String(a.start_date_sort));
+            if (sortMode === 'start_asc') return String(a.start_date_sort).localeCompare(String(b.start_date_sort));
+            if (sortMode === 'end_desc') return String(b.end_date_sort).localeCompare(String(a.end_date_sort));
+            if (sortMode === 'end_asc') return String(a.end_date_sort).localeCompare(String(b.end_date_sort));
+            if (sortMode === 'price_desc') return Number(b.total_price || 0) - Number(a.total_price || 0);
+            if (sortMode === 'price_asc') return Number(a.total_price || 0) - Number(b.total_price || 0);
+            if (sortMode === 'vehicle_asc') return String(a.vehicle_name).localeCompare(String(b.vehicle_name), 'id', { numeric: true });
+            if (sortMode === 'vehicle_desc') return String(b.vehicle_name).localeCompare(String(a.vehicle_name), 'id', { numeric: true });
+            return String(b.created_sort).localeCompare(String(a.created_sort)) || (b.id - a.id);
+        });
+
+        let actCnt = 0, ovdCnt = 0, doneCnt = 0, totPrice = 0, totPhotos = 0;
+        list.forEach(r => {
+            totPrice += Number(r.total_price || 0);
+            totPhotos += Number(r.photos_count || 0);
+            if (r.is_overdue) ovdCnt++;
+            if (r.status_raw === 'active') actCnt++;
+            else if (r.status_raw === 'completed') doneCnt++;
+        });
+
+        if (badge) badge.textContent = list.length + ' Order';
+        const elAct = document.getElementById('orderSumActiveVal');
+        const elOvd = document.getElementById('orderSumOverdueVal');
+        const elDon = document.getElementById('orderSumDoneVal');
+        const elPrc = document.getElementById('orderSumPriceVal');
+        if (elAct) elAct.textContent = fmtNumId(actCnt, 0);
+        if (elOvd) elOvd.textContent = fmtNumId(ovdCnt, 0);
+        if (elDon) elDon.textContent = fmtNumId(doneCnt, 0);
+        if (elPrc) elPrc.textContent = fmtRp(totPrice);
+
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="17" class="text-center py-5 text-muted"><i class="fas fa-clipboard-list fa-2x mb-2 opacity-25 d-block"></i>Tidak ada data order pada filter ini</td></tr>';
+            tfoot.innerHTML = '';
+            return;
+        }
+
+        const stMap = {
+            danger: 'bg-danger bg-opacity-10 text-danger',
+            warning: 'bg-warning bg-opacity-10 text-warning',
+            success: 'bg-success bg-opacity-10 text-success',
+        };
+
+        tbody.innerHTML = list.map((o, idx) => {
+            const ownCls = o.ownership_type === 'investor' ? 'is-investor' : 'is-company';
+            const stCls = stMap[o.status_color] || 'bg-secondary bg-opacity-10 text-secondary';
+            const rentCls = o.rental_type === 'Sewa Harian' ? 'bg-info bg-opacity-10 text-info' : 'bg-warning bg-opacity-10 text-warning';
+            const custTitle = (o.company_name && o.company_name !== '-') ? o.company_name : o.customer_name;
+            const custSub = (o.company_name && o.company_name !== '-' && o.customer_name !== o.company_name)
+                ? `<small class="text-muted">${escapeHtml(o.customer_name)}</small>` : '';
+            const contactSub = (o.contact_number && o.contact_number !== '-')
+                ? `<small class="text-muted">${escapeHtml(o.contact_number)}</small>` : '';
+            const vehYear = o.vehicle_year ? ' • ' + o.vehicle_year : '';
+
+            return `<tr>
+                <td class="text-muted rp-col-sticky-no">${idx + 1}</td>
+                <td class="rp-col-sticky-order"><a href="${escapeHtml(o.url)}" class="rp-veh-link">${escapeHtml(o.order_code)}</a></td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <img src="${escapeHtml(o.brand_logo)}" alt="" class="rp-brand-logo">
+                        <div>
+                            <a href="${escapeHtml(o.vehicle_url)}" class="rp-veh-link">${escapeHtml(o.vehicle_name)}</a>
+                            <div class="text-muted" style="font-size: 11.5px;">${escapeHtml(o.license_plate + vehYear)}</div>
+                        </div>
+                    </div>
+                </td>
+                <td><span class="rp-own-badge ${ownCls}">${escapeHtml(o.ownership_label)}</span></td>
+                <td>${escapeHtml(o.location_name)}</td>
+                <td><div class="fw-medium text-dark">${escapeHtml(custTitle)}</div>${custSub}</td>
+                <td><div class="text-dark">${escapeHtml(o.pic_name)}</div>${contactSub}</td>
+                <td><span class="badge ${rentCls}">${escapeHtml(o.rental_type)}</span></td>
+                <td>${escapeHtml(o.start_date)}</td>
+                <td>${escapeHtml(o.end_date)}</td>
+                <td class="text-end">${fmtNumId(o.total_days, 0)} hari</td>
+                <td class="small ${o.is_overdue ? 'text-danger fw-semibold' : 'text-muted'}">${escapeHtml(o.remaining_label)}</td>
+                <td><span class="badge ${stCls}">${escapeHtml(o.status_text)}</span></td>
+                <td class="text-end fw-semibold text-primary">${fmtRp(o.total_price)}</td>
+                <td class="text-muted small">${escapeHtml(o.completed_at)}</td>
+                <td class="text-end"><a href="${escapeHtml(o.url)}" class="text-decoration-none fw-medium">${fmtNumId(o.photos_count, 0)} Foto</a></td>
+                <td class="text-muted small">${escapeHtml(o.created_at)}</td>
+            </tr>`;
+        }).join('');
+
+        tfoot.innerHTML = `<tr>
+            <td class="rp-col-sticky-no"></td>
+            <td class="rp-col-sticky-order fw-bold">TOTAL (${list.length})</td>
+            <td colspan="11"></td>
+            <td class="text-end fw-bold text-primary">${fmtRp(totPrice)}</td>
+            <td></td>
+            <td class="text-end fw-bold">${fmtNumId(totPhotos, 0)} Foto</td>
+            <td></td>
+        </tr>`;
+    }
+
+    document.querySelectorAll('#orderStatusPills .rp-kind-pill').forEach(btn => {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('#orderStatusPills .rp-kind-pill').forEach(b => b.classList.remove('is-active'));
+            this.classList.add('is-active');
+            state.orderStatus = this.getAttribute('data-order-status') || 'all';
+            renderOrderDetailTable();
+        });
+    });
+
+    document.getElementById('orderRentalTypeFilter')?.addEventListener('change', function () {
+        state.orderRentalType = this.value || 'all';
+        renderOrderDetailTable();
+    });
+
+    document.getElementById('orderSortSelect')?.addEventListener('change', function () {
+        state.orderSort = this.value || 'created_desc';
+        renderOrderDetailTable();
+    });
+
+    const ordSearchInp = document.getElementById('orderDetailSearchInput');
+    ordSearchInp?.addEventListener('input', function () {
+        state.orderQuery = this.value;
+        renderOrderDetailTable();
+    });
+    ordSearchInp?.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            state.orderQuery = this.value;
+            renderOrderDetailTable();
+        }
+    });
+    document.getElementById('orderSearchBtn')?.addEventListener('click', function () {
+        state.orderQuery = ordSearchInp?.value || '';
+        renderOrderDetailTable();
+    });
+    document.getElementById('orderResetFilterBtn')?.addEventListener('click', function () {
+        state.orderStatus = 'all';
+        state.orderRentalType = 'all';
+        state.orderSort = 'created_desc';
+        state.orderQuery = '';
+        document.querySelectorAll('#orderStatusPills .rp-kind-pill').forEach(b => {
+            b.classList.toggle('is-active', b.getAttribute('data-order-status') === 'all');
+        });
+        const rtEl = document.getElementById('orderRentalTypeFilter');
+        const osEl = document.getElementById('orderSortSelect');
+        if (rtEl) rtEl.value = 'all';
+        if (osEl) osEl.value = 'created_desc';
+        if (ordSearchInp) ordSearchInp.value = '';
+        renderOrderDetailTable();
+    });
+
+    document.querySelectorAll('#orderDetailReportTable .rp-sortable[data-ord-sort]').forEach(th => {
+        th.addEventListener('click', function () {
+            const base = this.getAttribute('data-ord-sort');
+            if (!base) return;
+            state.orderSort = state.orderSort === `${base}_desc` ? `${base}_asc` : `${base}_desc`;
+            const osEl = document.getElementById('orderSortSelect');
+            if (osEl) osEl.value = state.orderSort;
+            renderOrderDetailTable();
         });
     });
 });
