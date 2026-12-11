@@ -30,8 +30,8 @@
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link" id="tab-detail-btn" data-bs-toggle="tab" data-bs-target="#tabDetail" type="button" role="tab">
-                    <i class="fas fa-list-ul me-2"></i>Detail Transaksi
-                    <span class="rp-tab-badge" id="detailTabCountBadge">{{ number_format($summary['total_records']) }}</span>
+                    <i class="fas fa-clock-rotate-left me-2"></i>Log Transaksi
+                    <span class="rp-tab-badge" id="detailTabCountBadge">{{ number_format(count($details['logs'] ?? [])) }}</span>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
@@ -47,8 +47,8 @@
                 <i class="fas fa-file-excel text-success"></i>
                 <span>Export Report</span>
             </button>
-            <button type="button" class="v2-btn d-none" id="btnExportDetail" title="Download detail transaksi terfilter (Excel .xlsx)">
-                <i class="fas fa-file-excel text-success"></i>
+            <button type="button" class="v2-btn" id="btnExportDetail" title="Download log transaksi terfilter (Excel .xlsx)">
+                <i class="fas fa-download text-primary"></i>
                 <span>Export Detail</span>
             </button>
             <button type="button" class="v2-btn d-none" id="btnExportVehicle" title="Download data lengkap semua kendaraan terpilih (Excel .xlsx)">
@@ -381,141 +381,170 @@
             </div>
         </div>
 
-        <!-- TAB 2: DETAIL TRANSAKSI -->
+        <!-- TAB 2: LOG TRANSAKSI (Unified chronological transaction log by entry order) -->
         <div class="tab-pane fade" id="tabDetail" role="tabpanel">
-            <div class="accordion" id="reportDetailAccordion">
-                <!-- Pendapatan -->
-                <div class="accordion-item rp-card mb-3 overflow-hidden">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDetailIncome">
-                            <i class="fas fa-arrow-trend-up text-success me-2"></i>
-                            Rincian Pendapatan
-                            <span class="badge bg-success bg-opacity-10 text-success ms-2" id="detailIncomeCountBadge">{{ count($details['incomes']) }}</span>
-                        </button>
-                    </h2>
-                    <div id="collapseDetailIncome" class="accordion-collapse collapse show" data-bs-parent="#reportDetailAccordion">
-                        <div class="accordion-body p-0">
-                            <div class="table-responsive">
-                                <table class="table rp-table mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Tanggal</th>
-                                            <th>Kendaraan</th>
-                                            <th>Pelanggan</th>
-                                            <th>Jenis</th>
-                                            <th>Catatan</th>
-                                            <th class="text-end">Nominal</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="detailIncomeBody">
-                                        @forelse($details['incomes'] as $item)
-                                        <tr>
-                                            <td>{{ $item['date'] }}</td>
-                                            <td>
-                                                <div class="fw-medium">{{ $item['vehicle'] }}</div>
-                                                <small class="text-muted">{{ $item['plate'] }}</small>
-                                            </td>
-                                            <td>{{ $item['customer'] }}</td>
-                                            <td><span class="badge bg-success bg-opacity-10 text-success">{{ $item['type'] }}</span></td>
-                                            <td class="text-muted small">{{ \Illuminate\Support\Str::limit($item['notes'], 60) }}</td>
-                                            <td class="text-end fw-semibold text-income">{{ $fmtRp($item['amount']) }}</td>
-                                        </tr>
-                                        @empty
-                                        <tr><td colspan="6" class="text-center py-4 text-muted">Tidak ada data pendapatan pada filter ini</td></tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
+            @php
+                $logItems = $details['logs'] ?? [];
+                $logCategories = $details['categories'] ?? [];
+                $logTotalIncome = 0.0;
+                $logTotalCost = 0.0;
+                foreach ($logItems as $li) {
+                    if (($li['kind'] ?? '') === 'income') {
+                        $logTotalIncome += (float) ($li['amount'] ?? 0);
+                    } else {
+                        $logTotalCost += (float) ($li['amount'] ?? 0);
+                    }
+                }
+                $logTotalNet = $logTotalIncome - $logTotalCost;
+            @endphp
+            <div class="rp-card">
+                <div class="rp-card-header flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rp-header-icon"><i class="fas fa-clock-rotate-left"></i></div>
+                        <div>
+                            <h5 class="rp-card-title mb-0">
+                                Log Transaksi
+                                <span class="badge bg-primary bg-opacity-10 text-primary ms-1" id="logCountBadge">{{ number_format(count($logItems)) }} Transaksi</span>
+                            </h5>
+                            <small class="text-muted">Seluruh transaksi pendapatan, service, dan pengeluaran digabung urut berdasarkan waktu entry</small>
+                        </div>
+                    </div>
+
+                    <div class="rp-log-summary-pills">
+                        <span class="rp-log-sum-chip is-income">
+                            Pendapatan: <strong id="logSumIncomeVal">{{ $fmtRp($logTotalIncome) }}</strong>
+                        </span>
+                        <span class="rp-log-sum-chip is-cost">
+                            Biaya: <strong id="logSumCostVal">{{ $fmtRp($logTotalCost) }}</strong>
+                        </span>
+                        <span class="rp-log-sum-chip {{ $logTotalNet < 0 ? 'is-loss' : 'is-net' }}" id="logSumNetChip">
+                            Net: <strong id="logSumNetVal">{{ $fmtRp($logTotalNet) }}</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Custom Filters & Search Bar -->
+                <div class="rp-log-toolbar">
+                    <div class="rp-kind-pills" id="logKindPills" role="group" aria-label="Filter Jenis Transaksi">
+                        <button type="button" class="rp-kind-pill is-active" data-kind="all">Semua</button>
+                        <button type="button" class="rp-kind-pill" data-kind="income">Pendapatan</button>
+                        <button type="button" class="rp-kind-pill" data-kind="service">Service</button>
+                        <button type="button" class="rp-kind-pill" data-kind="expense">Pengeluaran</button>
+                    </div>
+
+                    <div class="rp-log-controls">
+                        <select id="logCategoryFilter" class="form-select form-select-sm rp-log-select" title="Filter Kategori / Jenis Transaksi">
+                            <option value="all">Semua Kategori</option>
+                            @foreach($logCategories as $cat)
+                                <option value="{{ $cat }}">{{ $cat }}</option>
+                            @endforeach
+                        </select>
+
+                        <select id="logSortSelect" class="form-select form-select-sm rp-log-select" title="Urutan Log Transaksi">
+                            <option value="entry_desc">Urutan Entry (Terbaru)</option>
+                            <option value="entry_asc">Urutan Entry (Terlama)</option>
+                            <option value="date_desc">Tgl Transaksi (Terbaru)</option>
+                            <option value="date_asc">Tgl Transaksi (Terlama)</option>
+                            <option value="amount_desc">Nominal (Terbesar)</option>
+                            <option value="amount_asc">Nominal (Terkecil)</option>
+                        </select>
+
+                        <div class="input-group input-group-sm rp-log-search-group">
+                            <input type="text"
+                                   id="logSearchInput"
+                                   class="form-control"
+                                   placeholder="Cari kendaraan, plat, kategori, pelanggan, catatan..."
+                                   autocomplete="off">
+                            <button type="button" class="btn btn-primary" id="logSearchBtn" title="Cari transaksi">
+                                <i class="fas fa-search me-1"></i>Cari
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary d-none" id="logResetFilterBtn" title="Reset filter log">
+                                <i class="fas fa-times"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Service -->
-                <div class="accordion-item rp-card mb-3 overflow-hidden">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDetailService">
-                            <i class="fas fa-wrench text-danger me-2"></i>
-                            Rincian Service
-                            <span class="badge bg-danger bg-opacity-10 text-danger ms-2" id="detailServiceCountBadge">{{ count($details['services']) }}</span>
-                        </button>
-                    </h2>
-                    <div id="collapseDetailService" class="accordion-collapse collapse" data-bs-parent="#reportDetailAccordion">
-                        <div class="accordion-body p-0">
-                            <div class="table-responsive">
-                                <table class="table rp-table mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Tanggal</th>
-                                            <th>Kendaraan</th>
-                                            <th>Jenis Servis</th>
-                                            <th>Deskripsi</th>
-                                            <th class="text-end">Biaya</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="detailServiceBody">
-                                        @forelse($details['services'] as $item)
-                                        <tr>
-                                            <td>{{ $item['date'] }}</td>
-                                            <td>
-                                                <div class="fw-medium">{{ $item['vehicle'] }}</div>
-                                                <small class="text-muted">{{ $item['plate'] }}</small>
-                                            </td>
-                                            <td><span class="badge bg-danger bg-opacity-10 text-danger">{{ $item['type'] }}</span></td>
-                                            <td class="text-muted small">{{ \Illuminate\Support\Str::limit($item['description'], 70) }}</td>
-                                            <td class="text-end fw-semibold text-service">{{ $fmtRp($item['amount']) }}</td>
-                                        </tr>
-                                        @empty
-                                        <tr><td colspan="5" class="text-center py-4 text-muted">Tidak ada data servis pada filter ini</td></tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Pengeluaran -->
-                <div class="accordion-item rp-card mb-3 overflow-hidden">
-                    <h2 class="accordion-header">
-                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDetailExpense">
-                            <i class="fas fa-receipt text-warning me-2"></i>
-                            Rincian Pengeluaran
-                            <span class="badge bg-warning bg-opacity-10 text-warning ms-2" id="detailExpenseCountBadge">{{ count($details['expenses']) }}</span>
-                        </button>
-                    </h2>
-                    <div id="collapseDetailExpense" class="accordion-collapse collapse" data-bs-parent="#reportDetailAccordion">
-                        <div class="accordion-body p-0">
-                            <div class="table-responsive">
-                                <table class="table rp-table mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Tanggal</th>
-                                            <th>Kendaraan</th>
-                                            <th>Kategori</th>
-                                            <th>Deskripsi</th>
-                                            <th class="text-end">Nominal</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="detailExpenseBody">
-                                        @forelse($details['expenses'] as $item)
-                                        <tr>
-                                            <td>{{ $item['date'] }}</td>
-                                            <td>
-                                                <div class="fw-medium">{{ $item['vehicle'] }}</div>
-                                                <small class="text-muted">{{ $item['plate'] }}</small>
-                                            </td>
-                                            <td><span class="badge bg-warning bg-opacity-10 text-warning">{{ $item['category'] }}</span></td>
-                                            <td class="text-muted small">{{ \Illuminate\Support\Str::limit($item['description'], 70) }}</td>
-                                            <td class="text-end fw-semibold text-expense">{{ $fmtRp($item['amount']) }}</td>
-                                        </tr>
-                                        @empty
-                                        <tr><td colspan="5" class="text-center py-4 text-muted">Tidak ada data pengeluaran pada filter ini</td></tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+                <div class="table-responsive">
+                    <table class="table rp-table mb-0" id="transactionLogTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 46px;">#</th>
+                                <th class="rp-sortable" data-log-sort="entry">Waktu Entry <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th class="rp-sortable" data-log-sort="date">Tgl Transaksi <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                                <th>Jenis</th>
+                                <th>Kendaraan</th>
+                                <th>Kategori / Pelanggan</th>
+                                <th>Keterangan</th>
+                                <th class="text-end">Odometer</th>
+                                <th class="text-end rp-sortable" data-log-sort="amount">Nominal <i class="fas fa-sort ms-1 opacity-50"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="rpTransactionLogBody">
+                            @forelse($logItems as $idx => $item)
+                            @php
+                                $kind = $item['kind'] ?? 'expense';
+                                $kindCls = $kind === 'income' ? 'is-income' : ($kind === 'service' ? 'is-service' : 'is-expense');
+                                $amtCls = $kind === 'income' ? 'text-income' : ($kind === 'service' ? 'text-service' : 'text-expense');
+                                $signedAmt = (float) ($item['signed_amount'] ?? 0);
+                            @endphp
+                            <tr>
+                                <td class="text-muted">{{ $idx + 1 }}</td>
+                                <td>
+                                    <div class="fw-medium text-dark">{{ $item['entry_at'] }}</div>
+                                    @if(($item['user_name'] ?? '-') !== '-')
+                                        <small class="text-muted"><i class="far fa-user me-1"></i>{{ $item['user_name'] }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div>{{ $item['date'] }}</div>
+                                    @if(!empty($item['time']))
+                                        <small class="text-muted">{{ $item['time'] }}</small>
+                                    @endif
+                                </td>
+                                <td>
+                                    <span class="rp-kind-badge {{ $kindCls }}">{{ $item['kind_label'] }}</span>
+                                </td>
+                                <td>
+                                    <div class="fw-medium">{{ $item['vehicle'] }}</div>
+                                    <small class="text-muted">{{ $item['plate'] }}</small>
+                                </td>
+                                <td>
+                                    <div class="fw-medium text-dark">{{ $item['category'] }}</div>
+                                    @if(($item['customer'] ?? '-') !== '-')
+                                        <small class="text-muted"><i class="far fa-building me-1"></i>{{ $item['customer'] }}</small>
+                                    @endif
+                                </td>
+                                <td class="rp-note-cell text-muted small" title="{{ $item['description'] }}">
+                                    {{ \Illuminate\Support\Str::limit($item['description'], 80) }}
+                                </td>
+                                <td class="text-end text-muted">
+                                    {{ ($item['odometer'] ?? 0) > 0 ? number_format($item['odometer'], 0, ',', '.') . ' km' : '-' }}
+                                </td>
+                                <td class="text-end fw-semibold {{ $amtCls }}">
+                                    {{ $signedAmt > 0 ? '+' . $fmtRp($signedAmt) : $fmtRp($signedAmt) }}
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="9" class="text-center py-5 text-muted">
+                                    <i class="fas fa-inbox fa-2x mb-2 opacity-25 d-block"></i>
+                                    Tidak ada data transaksi pada filter ini
+                                </td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                        @if(count($logItems) > 0)
+                        <tfoot id="rpTransactionLogFoot">
+                            <tr>
+                                <td colspan="8" class="fw-bold text-dark">TOTAL NET ({{ count($logItems) }} Transaksi)</td>
+                                <td class="text-end fw-bold {{ $logTotalNet < 0 ? 'text-danger' : 'text-primary' }}">{{ $fmtRp($logTotalNet) }}</td>
+                            </tr>
+                        </tfoot>
+                        @else
+                        <tfoot id="rpTransactionLogFoot"></tfoot>
+                        @endif
+                    </table>
                 </div>
             </div>
         </div>
@@ -1337,6 +1366,123 @@
     text-overflow: ellipsis;
 }
 
+/* Log Transaksi Toolbar & Badges */
+.rp-log-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.rp-kind-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.rp-kind-pill {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.rp-kind-pill:hover {
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+.rp-kind-pill.is-active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+}
+
+.rp-log-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rp-log-select {
+    width: auto;
+    min-width: 170px;
+    border-radius: 8px;
+    height: 33px;
+    font-size: 12.5px;
+}
+
+.rp-log-search-group {
+    flex: 1 1 260px;
+    max-width: 380px;
+}
+
+.rp-log-search-group .form-control {
+    height: 33px;
+    border-top-left-radius: 8px;
+    border-bottom-left-radius: 8px;
+    font-size: 12.5px;
+}
+
+.rp-log-search-group .btn {
+    height: 33px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.rp-log-summary-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rp-log-sum-chip {
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+}
+
+.rp-log-sum-chip.is-income strong { color: #16a34a; }
+.rp-log-sum-chip.is-cost strong { color: #dc2626; }
+.rp-log-sum-chip.is-net strong { color: #2563eb; }
+.rp-log-sum-chip.is-loss strong { color: #dc2626; }
+
+.rp-kind-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.rp-kind-badge.is-income {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.rp-kind-badge.is-service {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.rp-kind-badge.is-expense {
+    background: #fef3c7;
+    color: #b45309;
+}
+
 /* Vehicle Modal (Raja Fleet Blue Theme - NOT Drivvo green) */
 .rp-modal-card {
     border: none;
@@ -1526,10 +1672,16 @@ document.addEventListener('DOMContentLoaded', function () {
         end: @json($end ?? ''),
         rows: @json($vehicleRows),
         vehicleDetails: @json($vehicleDetails),
+        logs: @json($details['logs'] ?? []),
+        logCategories: @json($details['categories'] ?? []),
         sortKey: 'name',
         sortDir: 'asc',
         vehSortKey: 'name',
         vehSortDir: 'asc',
+        logKind: 'all',
+        logCategory: 'all',
+        logSort: 'entry_desc',
+        logQuery: '',
     };
 
     function escapeHtml(str) {
@@ -1579,7 +1731,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function setActiveReportTab(tabName) {
         btnExportGeneral?.classList.toggle('d-none', tabName !== 'perf');
-        btnExportDetail?.classList.toggle('d-none', tabName !== 'detail');
+        btnExportDetail?.classList.toggle('d-none', tabName !== 'perf' && tabName !== 'detail');
         btnExportVehicle?.classList.toggle('d-none', tabName !== 'vehicle');
 
         const isVehicleTab = tabName === 'vehicle';
@@ -1599,7 +1751,12 @@ document.addEventListener('DOMContentLoaded', function () {
         window.location.href = exportGeneralUrl + '?' + buildQueryParams().toString();
     });
     btnExportDetail?.addEventListener('click', function () {
-        window.location.href = exportDetailUrl + '?' + buildQueryParams().toString();
+        const params = buildQueryParams();
+        if (state.logKind && state.logKind !== 'all') params.set('kind', state.logKind);
+        if (state.logCategory && state.logCategory !== 'all') params.set('category', state.logCategory);
+        if (state.logQuery) params.set('q', state.logQuery);
+        if (state.logSort && state.logSort !== 'entry_desc') params.set('log_sort', state.logSort);
+        window.location.href = exportDetailUrl + '?' + params.toString();
     });
     btnExportVehicle?.addEventListener('click', function () {
         window.location.href = exportVehicleUrl + '?' + buildQueryParams().toString();
@@ -1897,48 +2054,176 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    function renderDetailsTables(details) {
-        const incCountEl = document.getElementById('detailIncomeCountBadge');
-        const svcCountEl = document.getElementById('detailServiceCountBadge');
-        const expCountEl = document.getElementById('detailExpenseCountBadge');
-        if (incCountEl) incCountEl.textContent = details.incomes.length;
-        if (svcCountEl) svcCountEl.textContent = details.services.length;
-        if (expCountEl) expCountEl.textContent = details.expenses.length;
-
-        const incBody = document.getElementById('detailIncomeBody');
-        if (incBody) {
-            incBody.innerHTML = details.incomes.length ? details.incomes.map(it => `<tr>
-                <td>${escapeHtml(it.date)}</td>
-                <td><div class="fw-medium">${escapeHtml(it.vehicle)}</div><small class="text-muted">${escapeHtml(it.plate)}</small></td>
-                <td>${escapeHtml(it.customer)}</td>
-                <td><span class="badge bg-success bg-opacity-10 text-success">${escapeHtml(it.type)}</span></td>
-                <td class="text-muted small">${escapeHtml(String(it.notes).slice(0, 60))}</td>
-                <td class="text-end fw-semibold text-income">${fmtRp(it.amount)}</td>
-            </tr>`).join('') : '<tr><td colspan="6" class="text-center py-4 text-muted">Tidak ada data pendapatan pada filter ini</td></tr>';
-        }
-
-        const svcBody = document.getElementById('detailServiceBody');
-        if (svcBody) {
-            svcBody.innerHTML = details.services.length ? details.services.map(it => `<tr>
-                <td>${escapeHtml(it.date)}</td>
-                <td><div class="fw-medium">${escapeHtml(it.vehicle)}</div><small class="text-muted">${escapeHtml(it.plate)}</small></td>
-                <td><span class="badge bg-danger bg-opacity-10 text-danger">${escapeHtml(it.type)}</span></td>
-                <td class="text-muted small">${escapeHtml(String(it.description).slice(0, 70))}</td>
-                <td class="text-end fw-semibold text-service">${fmtRp(it.amount)}</td>
-            </tr>`).join('') : '<tr><td colspan="5" class="text-center py-4 text-muted">Tidak ada data servis pada filter ini</td></tr>';
-        }
-
-        const expBody = document.getElementById('detailExpenseBody');
-        if (expBody) {
-            expBody.innerHTML = details.expenses.length ? details.expenses.map(it => `<tr>
-                <td>${escapeHtml(it.date)}</td>
-                <td><div class="fw-medium">${escapeHtml(it.vehicle)}</div><small class="text-muted">${escapeHtml(it.plate)}</small></td>
-                <td><span class="badge bg-warning bg-opacity-10 text-warning">${escapeHtml(it.category)}</span></td>
-                <td class="text-muted small">${escapeHtml(String(it.description).slice(0, 70))}</td>
-                <td class="text-end fw-semibold text-expense">${fmtRp(it.amount)}</td>
-            </tr>`).join('') : '<tr><td colspan="5" class="text-center py-4 text-muted">Tidak ada data pengeluaran pada filter ini</td></tr>';
-        }
+    function populateLogCategories() {
+        const sel = document.getElementById('logCategoryFilter');
+        if (!sel) return;
+        const cats = state.logCategories || [];
+        const current = state.logCategory || 'all';
+        const options = ['<option value="all">Semua Kategori</option>']
+            .concat(cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`));
+        sel.innerHTML = options.join('');
+        state.logCategory = cats.includes(current) ? current : 'all';
+        sel.value = state.logCategory;
     }
+
+    function renderTransactionLogTable() {
+        const tbody = document.getElementById('rpTransactionLogBody');
+        const tfoot = document.getElementById('rpTransactionLogFoot');
+        const badge = document.getElementById('logCountBadge');
+        const resetBtn = document.getElementById('logResetFilterBtn');
+        if (!tbody || !tfoot) return;
+
+        const kind = state.logKind || 'all';
+        const cat = (state.logCategory || 'all').toLowerCase();
+        const kw = (state.logQuery || '').trim().toLowerCase();
+        const sortMode = state.logSort || 'entry_desc';
+
+        const hasSubFilter = kind !== 'all' || cat !== 'all' || kw !== '' || sortMode !== 'entry_desc';
+        resetBtn?.classList.toggle('d-none', !hasSubFilter);
+
+        let list = (state.logs || []).filter(r => {
+            if (kind !== 'all' && r.kind !== kind) return false;
+            if (cat !== 'all' && String(r.category || '').toLowerCase() !== cat) return false;
+            if (kw) {
+                const hay = [
+                    r.entry_at, r.date, r.kind_label, r.vehicle,
+                    r.plate, r.category, r.customer, r.description, r.user_name
+                ].join(' ').toLowerCase();
+                if (!hay.includes(kw)) return false;
+            }
+            return true;
+        });
+
+        list = [...list].sort((a, b) => {
+            if (sortMode === 'entry_asc') return String(a.entry_sort).localeCompare(String(b.entry_sort));
+            if (sortMode === 'date_desc') return String(b.date_sort).localeCompare(String(a.date_sort)) || String(b.entry_sort).localeCompare(String(a.entry_sort));
+            if (sortMode === 'date_asc') return String(a.date_sort).localeCompare(String(b.date_sort)) || String(a.entry_sort).localeCompare(String(b.entry_sort));
+            if (sortMode === 'amount_desc') return (Number(b.amount) - Number(a.amount)) || String(b.entry_sort).localeCompare(String(a.entry_sort));
+            if (sortMode === 'amount_asc') return (Number(a.amount) - Number(b.amount)) || String(b.entry_sort).localeCompare(String(a.entry_sort));
+            return String(b.entry_sort).localeCompare(String(a.entry_sort));
+        });
+
+        let sumInc = 0, sumCost = 0;
+        list.forEach(r => {
+            if (r.kind === 'income') sumInc += Number(r.amount || 0);
+            else sumCost += Number(r.amount || 0);
+        });
+        const sumNet = sumInc - sumCost;
+
+        if (badge) badge.textContent = new Intl.NumberFormat('id-ID').format(list.length) + ' Transaksi';
+        const sumIncEl = document.getElementById('logSumIncomeVal');
+        const sumCostEl = document.getElementById('logSumCostVal');
+        const sumNetEl = document.getElementById('logSumNetVal');
+        const sumNetChip = document.getElementById('logSumNetChip');
+        if (sumIncEl) sumIncEl.textContent = fmtRp(sumInc);
+        if (sumCostEl) sumCostEl.textContent = fmtRp(sumCost);
+        if (sumNetEl) sumNetEl.textContent = fmtRp(sumNet);
+        if (sumNetChip) sumNetChip.className = 'rp-log-sum-chip ' + (sumNet < 0 ? 'is-loss' : 'is-net');
+
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-5 text-muted"><i class="fas fa-inbox fa-2x mb-2 opacity-25 d-block"></i>Tidak ada data transaksi pada filter ini</td></tr>';
+            tfoot.innerHTML = '';
+            return;
+        }
+
+        tbody.innerHTML = list.map((it, idx) => {
+            const kindCls = it.kind === 'income' ? 'is-income' : (it.kind === 'service' ? 'is-service' : 'is-expense');
+            const amtCls = it.kind === 'income' ? 'text-income' : (it.kind === 'service' ? 'text-service' : 'text-expense');
+            const signed = Number(it.signed_amount || 0);
+            const signedText = signed > 0 ? ('+' + fmtRp(signed)) : fmtRp(signed);
+            const odoText = Number(it.odometer || 0) > 0 ? (new Intl.NumberFormat('id-ID').format(Math.round(it.odometer)) + ' km') : '-';
+            const userHtml = (it.user_name && it.user_name !== '-') ? `<small class="text-muted"><i class="far fa-user me-1"></i>${escapeHtml(it.user_name)}</small>` : '';
+            const timeHtml = it.time ? `<small class="text-muted">${escapeHtml(it.time)}</small>` : '';
+            const custHtml = (it.customer && it.customer !== '-') ? `<small class="text-muted"><i class="far fa-building me-1"></i>${escapeHtml(it.customer)}</small>` : '';
+            const descShort = String(it.description || '-').slice(0, 80);
+
+            return `<tr>
+                <td class="text-muted">${idx + 1}</td>
+                <td><div class="fw-medium text-dark">${escapeHtml(it.entry_at)}</div>${userHtml}</td>
+                <td><div>${escapeHtml(it.date)}</div>${timeHtml}</td>
+                <td><span class="rp-kind-badge ${kindCls}">${escapeHtml(it.kind_label)}</span></td>
+                <td><div class="fw-medium">${escapeHtml(it.vehicle)}</div><small class="text-muted">${escapeHtml(it.plate)}</small></td>
+                <td><div class="fw-medium text-dark">${escapeHtml(it.category)}</div>${custHtml}</td>
+                <td class="rp-note-cell text-muted small" title="${escapeHtml(it.description)}">${escapeHtml(descShort)}</td>
+                <td class="text-end text-muted">${escapeHtml(odoText)}</td>
+                <td class="text-end fw-semibold ${amtCls}">${escapeHtml(signedText)}</td>
+            </tr>`;
+        }).join('');
+
+        tfoot.innerHTML = `<tr>
+            <td colspan="8" class="fw-bold text-dark">TOTAL NET (${list.length} Transaksi)</td>
+            <td class="text-end fw-bold ${sumNet < 0 ? 'text-danger' : 'text-primary'}">${fmtRp(sumNet)}</td>
+        </tr>`;
+    }
+
+    function renderDetailsTables(details) {
+        state.logs = (details && details.logs) ? details.logs : [];
+        state.logCategories = (details && details.categories) ? details.categories : [];
+        populateLogCategories();
+        renderTransactionLogTable();
+    }
+
+    document.querySelectorAll('#logKindPills .rp-kind-pill').forEach(btn => {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('#logKindPills .rp-kind-pill').forEach(b => b.classList.remove('is-active'));
+            this.classList.add('is-active');
+            state.logKind = this.getAttribute('data-kind') || 'all';
+            renderTransactionLogTable();
+        });
+    });
+
+    document.getElementById('logCategoryFilter')?.addEventListener('change', function () {
+        state.logCategory = this.value || 'all';
+        renderTransactionLogTable();
+    });
+
+    document.getElementById('logSortSelect')?.addEventListener('change', function () {
+        state.logSort = this.value || 'entry_desc';
+        renderTransactionLogTable();
+    });
+
+    const logSearchInp = document.getElementById('logSearchInput');
+    logSearchInp?.addEventListener('input', function () {
+        state.logQuery = this.value;
+        renderTransactionLogTable();
+    });
+    logSearchInp?.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            state.logQuery = this.value;
+            renderTransactionLogTable();
+        }
+    });
+    document.getElementById('logSearchBtn')?.addEventListener('click', function () {
+        state.logQuery = logSearchInp?.value || '';
+        renderTransactionLogTable();
+    });
+    document.getElementById('logResetFilterBtn')?.addEventListener('click', function () {
+        state.logKind = 'all';
+        state.logCategory = 'all';
+        state.logSort = 'entry_desc';
+        state.logQuery = '';
+        document.querySelectorAll('#logKindPills .rp-kind-pill').forEach(b => {
+            b.classList.toggle('is-active', b.getAttribute('data-kind') === 'all');
+        });
+        const catEl = document.getElementById('logCategoryFilter');
+        const sortEl = document.getElementById('logSortSelect');
+        if (catEl) catEl.value = 'all';
+        if (sortEl) sortEl.value = 'entry_desc';
+        if (logSearchInp) logSearchInp.value = '';
+        renderTransactionLogTable();
+    });
+
+    document.querySelectorAll('#transactionLogTable .rp-sortable[data-log-sort]').forEach(th => {
+        th.addEventListener('click', function () {
+            const base = this.getAttribute('data-log-sort');
+            if (!base) return;
+            state.logSort = state.logSort === `${base}_desc` ? `${base}_asc` : `${base}_desc`;
+            const sortEl = document.getElementById('logSortSelect');
+            if (sortEl) sortEl.value = state.logSort;
+            renderTransactionLogTable();
+        });
+    });
 
     async function refreshReport() {
         const wrap = document.getElementById('rpLoadingOverlay');
